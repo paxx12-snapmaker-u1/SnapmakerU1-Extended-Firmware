@@ -4,16 +4,60 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
 
 import argparse
+import configparser
 import glob
 import json
 import os
 import re
 import subprocess
+import threading
 import time
 import fcntl
 import yaml
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse
+
+EXTENDED_CFG = "/home/lava/printer_data/config/extended/extended2.cfg"
+
+# A page load requests status, settings, links and actions in parallel, and
+# each evaluates many get_cmd/if/status commands, often Python scripts of
+# ~10 MB each. Cap how many of these short checks run at once so the service
+# stays within its 64 MB memory limit. User-triggered actions are not limited.
+COMMAND_SLOTS = threading.BoundedSemaphore(2)
+
+def condition_values(operand):
+    """An `is`/`not` operand as config text: YAML booleans are true/false."""
+    return [str(v).lower() if isinstance(v, bool) else str(v)
+            for v in (operand if isinstance(operand, list) else [operand])]
+
+def validate_condition(cond):
+    """Raise ValueError unless `cond` and every condition nested in it is valid."""
+    def scalar(v):
+        return isinstance(v, (str, int, float))
+
+    def text(v):
+        return isinstance(v, str) and v.strip() != ""
+
+    if text(cond):
+        return
+    if isinstance(cond, dict):
+        keys = set(cond)
+        for form in ("any", "all"):
+            if keys == {form} and isinstance(cond[form], list) and cond[form]:
+                for child in cond[form]:
+                    validate_condition(child)
+                return
+        config = cond.get("config")
+        compare = [k for k in ("is", "not") if k in cond]
+        if (keys <= {"config", "default", "is", "not", "file"}
+                and isinstance(config, list) and len(config) == 2
+                and all(map(text, config)) and len(compare) == 1
+                and scalar(cond.get("default", "")) and text(cond.get("file", EXTENDED_CFG))):
+            operand = cond[compare[0]]
+            values = operand if isinstance(operand, list) else [operand]
+            if values and all(map(scalar, values)):
+                return
+    raise ValueError(f"invalid condition: {cond!r}")
 
 def deep_merge(base, override):
     """Deep merge override into base, modifying base in place."""
@@ -70,6 +114,7 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        self._config_cache = {}
         path = urlparse(self.path).path
         if path == "/api/status":
             self.handle_status()
@@ -85,6 +130,7 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
+        self._config_cache = {}
         parsed = urlparse(self.path)
         if parsed.path == "/api/upgrade/url":
             self.handle_upgrade_url()
@@ -226,18 +272,75 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
 
     def _run_status_cmd(self, cmd):
         try:
-            result = subprocess.run(
-                cmd, shell=True, capture_output=True, text=True, timeout=5
-            )
+            with COMMAND_SLOTS:
+                result = subprocess.run(
+                    cmd, shell=True, capture_output=True, text=True, timeout=5
+                )
             return result.stdout.strip() if result.returncode == 0 else None
         except Exception:
             return None
 
-    def _check_condition(self, cmd):
+    def _config_value(self, path, section, key, default=None):
+        """In-process `extended-config.py get`: same parser and defaults, without
+        starting a Python process per value. Each file is parsed once per
+        request. Returns None where the script would fail."""
         try:
-            result = subprocess.run(cmd, shell=True, capture_output=True, timeout=5)
-            return result.returncode == 0
+            cfg = self._config_cache.get(path)
+            if cfg is None:
+                cfg = configparser.ConfigParser()
+                cfg.read(path)
+                self._config_cache[path] = cfg
+            if default is None and not (cfg.has_section(section) and cfg.has_option(section, key)):
+                return None
+            return cfg.get(section, key, fallback=default).strip()
         except Exception:
+            return None
+
+    def _run_get_cmd(self, cmd):
+        """A setting's current value, or None when its get_cmd fails."""
+        if (isinstance(cmd, list) and len(cmd) in (5, 6) and cmd[1] == "get"
+                and os.path.basename(cmd[0]) == "extended-config.py"):
+            return self._config_value(*cmd[2:])
+        try:
+            with COMMAND_SLOTS:
+                result = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+            return result.stdout.strip() if result.returncode == 0 else None
+        except Exception:
+            return None
+
+    def _evaluate(self, cond):
+        """Evaluate a condition that passed validate_condition(). Raises when
+        it cannot be evaluated; a command that exits non-zero is just False."""
+        if isinstance(cond, str):
+            with COMMAND_SLOTS:
+                result = subprocess.run(cond, shell=True, capture_output=True, timeout=5)
+            return result.returncode == 0
+        if "any" in cond:
+            return any(self._evaluate(c) for c in cond["any"])
+        if "all" in cond:
+            return all(self._evaluate(c) for c in cond["all"])
+        path = cond.get("file", EXTENDED_CFG)
+        default = condition_values(cond.get("default", ""))[0]
+        value = self._config_value(path, *cond["config"], default)
+        if value is None:
+            raise ValueError(f"cannot read {cond['config']} from {path}")
+        if "is" in cond:
+            return value in condition_values(cond["is"])
+        return value not in condition_values(cond["not"])
+
+    def _visible(self, entry_id, entry):
+        """Whether an entry's `if` passes. Without one it is always shown; one
+        that is invalid or fails to evaluate hides it."""
+        try:
+            if "if" not in entry:
+                return True
+            cond = entry["if"]
+            if isinstance(cond, list):
+                cond = {"all": cond}
+            validate_condition(cond)
+            return self._evaluate(cond)
+        except Exception as e:
+            log(f"Hiding {entry_id}, condition failed: {e}")
             return False
 
     def handle_status(self):
@@ -246,8 +349,7 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
             result = {}
 
             for section_key, section_cfg in status_config.items():
-                if_cmd = section_cfg.get('if_cmd')
-                if if_cmd and not self._check_condition(if_cmd):
+                if not self._visible(section_key, section_cfg):
                     continue
 
                 section_items = []
@@ -261,7 +363,7 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
                         'value': value
                     })
 
-                if if_cmd and not has_value:
+                if 'if' in section_cfg and not has_value:
                     continue
 
                 result[section_key] = {
@@ -292,19 +394,11 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
                 items = group_cfg.get('items', {})
                 settings_list = []
                 for setting_id, config in items.items():
-                    if_cmd = config.get('if_cmd')
-                    if if_cmd and not self._check_condition(if_cmd):
+                    if not self._visible(setting_id, config):
                         continue
 
-                    try:
-                        cmd_result = subprocess.run(
-                            config["get_cmd"],
-                            capture_output=True,
-                            text=True,
-                            timeout=5
-                        )
-                        current_value = cmd_result.stdout.strip() if cmd_result.returncode == 0 else config.get("default", "")
-                    except Exception:
+                    current_value = self._run_get_cmd(config.get("get_cmd"))
+                    if current_value is None:
                         current_value = config.get("default", "")
 
                     options_data = {}
@@ -341,47 +435,15 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
     def handle_get_links(self):
         try:
             links = self.functions.get('links', {})
-            settings_cache = {}
-
-            for _, link_config in links.items():
-                condition = link_config.get("condition")
-                if condition:
-                    setting_key = condition["setting"]
-                    if setting_key not in settings_cache:
-                        setting_config = self._get_setting_config(setting_key)
-                        if setting_config:
-                            try:
-                                result = subprocess.run(
-                                    setting_config["get_cmd"],
-                                    capture_output=True,
-                                    text=True,
-                                    timeout=5
-                                )
-                                settings_cache[setting_key] = result.stdout.strip() if result.returncode == 0 else setting_config.get("default", "")
-                            except Exception:
-                                settings_cache[setting_key] = setting_config.get("default", "")
-
-            links_list = []
-            for _, link_config in links.items():
-                condition = link_config.get("condition")
-
-                if condition is None:
-                    links_list.append({
-                        "url": link_config["url"],
-                        "icon": link_config["icon"],
-                        "label": link_config["label"]
-                    })
-                else:
-                    setting_key = condition["setting"]
-                    required_value = condition["value"]
-                    current_value = settings_cache.get(setting_key)
-
-                    if current_value == required_value:
-                        links_list.append({
-                            "url": link_config["url"],
-                            "icon": link_config["icon"],
-                            "label": link_config["label"]
-                        })
+            links_list = [
+                {
+                    "url": link_config["url"],
+                    "icon": link_config["icon"],
+                    "label": link_config["label"]
+                }
+                for link_id, link_config in links.items()
+                if self._visible(link_id, link_config)
+            ]
 
             self.send_json(links_list)
         except Exception as e:
@@ -405,8 +467,7 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
                 items = group_cfg.get('items', {})
                 actions_list = []
                 for action_id, cfg in items.items():
-                    if_cmd = cfg.get('if_cmd')
-                    if if_cmd and not self._check_condition(if_cmd):
+                    if not self._visible(action_id, cfg):
                         continue
 
                     actions_list.append({

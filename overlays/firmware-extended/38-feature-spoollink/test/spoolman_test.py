@@ -38,6 +38,7 @@ COMPONENT = os.path.join(FEATURE_DIR, "root/home/lava/moonraker/moonraker/compon
 MIGRATE = os.path.join(FEATURE_DIR, "root/usr/local/bin/spoollink_migrate.py")
 FUNCTIONS = os.path.join(FEATURE_DIR, "root/usr/local/share/firmware-config/functions")
 EXTENDED_CONFIG = os.path.join(OVERLAYS_DIR, "02-firmware-config/root/usr/local/bin/extended-config.py")
+FIRMWARE_CONFIG = os.path.join(OVERLAYS_DIR, "02-firmware-config/root/usr/local/bin/firmware-config.py")
 EXTENDED_CFG = os.path.join(OVERLAYS_DIR, "02-firmware-config/root/usr/local/share/firmware-config/extended/extended2.cfg")
 
 URL = ""
@@ -293,13 +294,21 @@ def test_firmware_config(native):
         setting = settings["settings"]["integrations"]["items"]["spoolman_tag_store"]
         retry = actions["actions"]["troubleshooting"]["items"]["spoollink-retry-migration"]
 
+        spec = importlib.util.spec_from_file_location("firmware_config", FIRMWARE_CONFIG)
+        firmware_config = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(firmware_config)
+        handler = object.__new__(firmware_config.FirmwareConfigHandler)
+
         def current():
-            return run(setting["get_cmd"]).stdout.strip()
+            handler._config_cache = {}
+            return handler._run_get_cmd([setting["get_cmd"][0], *map(localize, setting["get_cmd"][1:])])
 
         check("setting visible", (setting.get("hidden"), retry.get("hidden")), (None, None))
         check("native marked experimental", "(Experimental)" in setting["options"]["native"]["label"], True)
+        handler._config_cache = {}
         check("shown with Spoolman enabled",
-              subprocess.run(localize(setting["if_cmd"]), shell=True).returncode, 0)
+              [handler._visible("test", {"if": dict(e["if"], file=cfg)}) for e in (setting, retry)],
+              [True, True])
         check("defaults to card_uids", current(), "card_uids")
 
         result = run(setting["options"]["native"]["cmd"])

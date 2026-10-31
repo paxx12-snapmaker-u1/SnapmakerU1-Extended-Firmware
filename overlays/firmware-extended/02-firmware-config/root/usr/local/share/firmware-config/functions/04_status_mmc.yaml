@@ -5,7 +5,7 @@
 status:
   mmc:
     title: eMMC & Performance
-    if_cmd: test -d /sys/bus/mmc/devices/mmc0:*
+    if: test -d /sys/bus/mmc/devices/mmc0:*
     items:
       - label: Uptime
         cmd: |-

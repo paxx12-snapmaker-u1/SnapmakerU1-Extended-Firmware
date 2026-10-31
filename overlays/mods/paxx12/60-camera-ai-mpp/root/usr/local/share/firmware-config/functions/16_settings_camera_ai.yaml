@@ -7,9 +7,7 @@ links:
     url: /detect-http/
     icon: "🤖"
     label: AI Detection
-    condition:
-      setting: camera-internal
-      value: paxx12-ai
+    if: {config: [camera, internal], default: paxx12, is: paxx12-ai}
 
 settings:
   camera:

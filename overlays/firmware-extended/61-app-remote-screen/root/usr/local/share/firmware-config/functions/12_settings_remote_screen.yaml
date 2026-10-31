@@ -7,9 +7,7 @@ links:
     url: /screen/
     icon: "🖥️"
     label: Remote Screen
-    condition:
-      setting: remote-screen
-      value: "true"
+    if: {config: [web, remote_screen], default: 'false', is: 'true'}
 
 settings:
   web:

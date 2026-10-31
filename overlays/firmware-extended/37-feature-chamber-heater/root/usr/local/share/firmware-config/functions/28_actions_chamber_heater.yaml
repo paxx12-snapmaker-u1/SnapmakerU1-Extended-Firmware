@@ -11,7 +11,7 @@ quick_actions:
         # Only shown while Panda Breath is the active chamber-heater integration and
         # DragonBreath is not already enabled. Purely opt-in — nothing runs this
         # automatically, and declining leaves Panda Breath untouched.
-        if_cmd: test -f /oem/printer_data/config/extended/klipper/panda_breath.cfg -a ! -f /oem/printer_data/config/extended/klipper/dragonbreath.cfg
+        if: test -f /oem/printer_data/config/extended/klipper/panda_breath.cfg -a ! -f /oem/printer_data/config/extended/klipper/dragonbreath.cfg
         confirm: |
           MIGRATE YOUR CHAMBER HEATER TO DRAGONBREATH (over Wi-Fi — no USB)
 
