@@ -24,6 +24,14 @@ settings:
               - |
                 /usr/local/bin/extended-config.py add /home/lava/printer_data/config/extended/extended2.cfg remote_access ssh true &&
                 /etc/init.d/S50dropbear restart
+          "pubkey_only":
+            label: Enabled (Public key only)
+            cmd:
+              - bash
+              - -xc
+              - |
+                /usr/local/bin/extended-config.py add /home/lava/printer_data/config/extended/extended2.cfg remote_access ssh pubkey_only &&
+                /etc/init.d/S50dropbear restart
           "false":
             label: Disabled
             cmd:

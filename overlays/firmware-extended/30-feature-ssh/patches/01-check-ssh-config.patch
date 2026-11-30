@@ -1,18 +1,55 @@
 --- a/etc/init.d/S50dropbear
 +++ b/etc/init.d/S50dropbear
-@@ -14,7 +14,15 @@ log()
+@@ -14,8 +14,19 @@ log()
  	echo "$1"
  }
- 
+
 +EXTENDED_CFG="/home/lava/printer_data/config/extended/extended2.cfg"
 +SSH_ENABLED=$(/usr/local/bin/extended-config.py get "$EXTENDED_CFG" remote_access ssh false)
 +
  start() {
-+	if [ "$SSH_ENABLED" != "true" ]; then
++	if [ "$SSH_ENABLED" != "true" ] && [ "$SSH_ENABLED" != "pubkey_only" ]; then
 +		echo "SSH is disabled in extended2.cfg, not starting."
 +		return
 +	fi
 +
  	DROPBEAR_ARGS="$DROPBEAR_ARGS -R"
- 
++	if [ "$SSH_ENABLED" = "pubkey_only" ]; then
++		DROPBEAR_ARGS="$DROPBEAR_ARGS -s"
++	fi
+
  	# If /etc/dropbear is a symlink to /var/run/dropbear, and
+ 	#   - the filesystem is RO (i.e. we can not rm the symlink),
+@@ -34,6 +45,32 @@
+ 		fi
+ 	fi
+
++	DROPBEAR_ED25519_KEY="/oem/printer_data/dropbear/dropbear_ed25519_host_key"
++	OLD_ED25519_KEY="/etc/dropbear/dropbear_ed25519_host_key"
++	mkdir -p "$(dirname "$DROPBEAR_ED25519_KEY")"
++	# An existing key in /oem is kept; a stale /etc copy is left in place in that case.
++	if [ -f "$OLD_ED25519_KEY" ] && [ ! -e "$DROPBEAR_ED25519_KEY" ]; then
++		log "Migrating ed25519 host key to $DROPBEAR_ED25519_KEY"
++		mv "$OLD_ED25519_KEY" "$DROPBEAR_ED25519_KEY" || log "Failed to migrate ed25519 host key"
++	fi
++	if [ ! -e "$DROPBEAR_ED25519_KEY" ]; then
++		umask 077
++		log "Generating ed25519 host key at $DROPBEAR_ED25519_KEY"
++		dropbearkey -t ed25519 -f "$DROPBEAR_ED25519_KEY" >/dev/null || log "Failed to generate ed25519 host key"
++	fi
++	DROPBEAR_ARGS="$DROPBEAR_ARGS -r $DROPBEAR_ED25519_KEY"
++	for entry in root:/root lava:/home/lava; do
++		user=${entry%%:*}
++		home=${entry#*:}
++		ak="$home/.ssh/authorized_keys"
++		store="/oem/printer_data/dropbear/authorized_keys_$user"
++		if [ -e "$ak" ] || [ -L "$ak" ]; then
++			continue
++		fi
++		log "Setting up persistent $ak -> $store"
++		mkdir -p "$home/.ssh" && touch "$store" && chown "$user" "$home/.ssh" "$store" && chmod 700 "$home/.ssh" "$store" && ln -s "$store" "$ak" && chown -h "$user" "$ak" || log "Failed to set up $ak"
++	done
++
+ 	log "Starting dropbear sshd: "
+ 	umask 077
+
