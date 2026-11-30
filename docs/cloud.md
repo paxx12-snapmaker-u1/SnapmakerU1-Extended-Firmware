@@ -58,8 +58,8 @@ cloud: octoeverywhere
   thumbnails
 - Alternatively registers with a custom, Connect-compatible server on
   your own network (chosen in Konnect's onboarding page)
-- Built on Prusa's open printer SDK; the U1 advertises as a Prusa XL
-  (toolchanger profile)
+- Built on Prusa's open printer SDK. On Prusa Connect the U1 advertises as
+  a Prusa XL (toolchanger profile); a self-hosted server lists it as a U1
 
 ### Using firmware-config Web UI (preferred)
 
@@ -88,3 +88,22 @@ cloud: konnect
 (printer type, identity, server), click **Get code** and approve the code on
 the server's add-printer page. Registration state persists in Moonraker's
 database; disabling the provider stops the service without unregistering.
+
+### Self-hosted server (advanced)
+
+An operator can pin a self-hosted server in `extended/extended2.cfg`
+instead of choosing it in the onboarding page:
+
+```ini
+[konnect]
+pcl_host: 192.168.1.50
+pcl_port: 8080
+```
+
+A self-hosted Prusa Connect built with the community
+[Snapmaker U1 driver](https://github.com/hanzov69/pcl-u1-driver) can list the
+printer as a Snapmaker U1, with its files and thumbnails, time left, chamber
+and fans. Add `backend: u1` to the section above to pair with that driver
+instead of registering as a Prusa-style printer. The pairing code is then
+shown at `http://<printer-ip>/konnect/` and approved on the server's
+add-printer page. The default, `backend: pcl`, works with any server build.

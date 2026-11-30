@@ -26,20 +26,29 @@ export HOME=/home/lava
 # Defaults: konnect's own (the official Prusa Connect; HT90 profile).
 # An operator may pin a custom Connect-compatible server in
 # extended2.cfg ([konnect] pcl_host/pcl_port/pcl_tls) — only then is
-# konnect.cfg seeded for it, with the XL toolchanger profile (the U1 is
-# a 4-head toolchanger and custom servers profile Buddy device models).
+# konnect.cfg seeded for it, with the native U1 profile (a custom server
+# lists the printer under the name it registers with; Prusa XL emulation
+# remains a choice in konnect's onboarding page).
 # Normally the server choice is made in konnect's onboarding page and
 # no config file is needed at all. Seeding is a heredoc because this
 # image's extended-config.py refuses to create a missing file.
 PCL_HOST=$("$CONFIG_TOOL" get "$EXTENDED_CFG" konnect pcl_host "")
 PCL_PORT=$("$CONFIG_TOOL" get "$EXTENDED_CFG" konnect pcl_port "8080")
 PCL_TLS=$("$CONFIG_TOOL" get "$EXTENDED_CFG" konnect pcl_tls "false")
+# backend: pcl registers over the xBuddy dialect (works with any server
+# build; uploads and print start work; the server lists a Prusa-shaped
+# printer). u1 pairs with the server's Snapmaker U1 driver instead, and
+# the server lists a Snapmaker U1 (needs a server built with
+# github.com/hanzov69/pcl-u1-driver).
+PCL_BACKEND=$("$CONFIG_TOOL" get "$EXTENDED_CFG" konnect backend "pcl")
+PCL_CONNECTOR=$("$CONFIG_TOOL" get "$EXTENDED_CFG" konnect pcl_connector "u1")
 if [[ -n "$PCL_HOST" ]]; then
     if [[ ! -f "$KONNECT_CFG" ]]; then
         cat > "$KONNECT_CFG" <<EOF
 [konnect]
-backend = pcl
-printer_type = XL
+backend = $PCL_BACKEND
+pcl_connector = $PCL_CONNECTOR
+printer_type = U1
 pcl_host = $PCL_HOST
 pcl_port = $PCL_PORT
 pcl_tls = $PCL_TLS
@@ -50,6 +59,8 @@ EOF
         "$CONFIG_TOOL" add "$KONNECT_CFG" konnect pcl_host "$PCL_HOST"
         "$CONFIG_TOOL" add "$KONNECT_CFG" konnect pcl_port "$PCL_PORT"
         "$CONFIG_TOOL" add "$KONNECT_CFG" konnect pcl_tls "$PCL_TLS"
+        "$CONFIG_TOOL" add "$KONNECT_CFG" konnect backend "$PCL_BACKEND"
+        "$CONFIG_TOOL" add "$KONNECT_CFG" konnect pcl_connector "$PCL_CONNECTOR"
     fi
 fi
 
