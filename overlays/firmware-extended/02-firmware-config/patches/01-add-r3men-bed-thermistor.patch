@@ -1,0 +1,17 @@
+diff -uNr rootfs.original/home/lava/origin_printer_data/config/printer.cfg rootfs/home/lava/origin_printer_data/config/printer.cfg
+--- rootfs.original/home/lava/origin_printer_data/config/printer.cfg
++++ rootfs/home/lava/origin_printer_data/config/printer.cfg
+@@ -208,6 +208,13 @@
+ uart_address: 0
+ driver_SGTHRS: 110
+ run_current: 0.85
++
++# R3men graphite bed thermistor
++# Used when R3men Graphite Bed is selected in Firmware Config.
++[thermistor R3men_bed]
++temperature1: 25
++resistance1: 100000
++beta: 4157.62
+ 
+ [heater_bed]
+ heater_pin: PE9
