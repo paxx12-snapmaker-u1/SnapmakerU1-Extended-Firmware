@@ -5,8 +5,10 @@
 
 # Launcher for konnect on the Snapmaker U1, modeled on octoeverywhered.
 # konnect bridges the U1's Klipper/Moonraker to Prusa Connect — the
-# official cloud by default, or a custom Connect-compatible server
-# chosen in konnect's onboarding page (http://<printer>/konnect/).
+# official cloud by default, or a self-hosted server chosen in konnect's
+# onboarding page (http://<printer>/konnect/). On a self-hosted server
+# built with the Snapmaker U1 driver it can instead pair with that driver
+# (backend: u1 below) and be listed as a Snapmaker U1.
 
 APP_DIR="/oem/apps/konnect"
 PYTHON="$APP_DIR/venv/bin/python3"

@@ -93,5 +93,6 @@ settings:
                 echo
                 echo "Konnect enabled. Open http://<printer-ip>/konnect/ to register"
                 echo "this printer with Prusa Connect - or choose 'Custom server'"
-                echo "there to use your own Connect-compatible server."
+                echo "there to use your own self-hosted Prusa Connect."
+                echo "To be listed there as a Snapmaker U1, see 'backend: u1' in docs/cloud.md."
         default: none
