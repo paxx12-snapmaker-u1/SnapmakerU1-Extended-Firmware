@@ -3,12 +3,12 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 @hanzov69
 
 PKG_LABEL="Konnect"
-PKG_VERSION=0.4.0
+PKG_VERSION=0.4.1
 # A release ASSET, not a tag archive: GitHub tag archives are not
 # guaranteed byte-stable, release assets are. scripts/release-u1.sh in
 # the konnect repo builds the asset and prints the checksum.
 PKG_URL="https://github.com/hanzov69/konnect/releases/download/u1-${PKG_VERSION}/konnect-u1-${PKG_VERSION}.zip"
-PKG_SHA256=97947f17cf2d12c90e4ef678d799fdf3533babb97c191d3643f25fbed708061a
+PKG_SHA256=0bd58a05dd28d94845b62ce2203ab4ebb1c80bb5fc90b59a581efa652a60a4f1
 # The asset unpacks to `konnect-u1-<version>`.
 PKG_PREFIX="konnect-u1"
 

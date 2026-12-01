@@ -60,8 +60,11 @@ Connect: Prusa's cloud, or a Prusa Connect server you host yourself.
 printer shows on the dashboard with telemetry for all four toolheads, job
 state and remote start/pause/stop, and its file listing with thumbnails.
 Prusa's cloud only knows Prusa's own printers, so the U1 advertises as one of
-them. The printer type is chosen in Konnect's onboarding page; Prusa XL is
-the toolchanger profile.
+them: a Prusa XL, the toolchanger profile, which Konnect's onboarding page
+pre-selects. Files uploaded from Connect's web page do not reach a printer
+registered as an XL; send them from the slicer or Fluidd/Mainsail and they
+appear in Connect's file list. The onboarding page also offers the Prusa Pro
+HT90 type, which takes uploads from Connect but shows a single toolhead.
 
 **On a self-hosted Prusa Connect** there are two ways, set by Konnect's
 `backend`:

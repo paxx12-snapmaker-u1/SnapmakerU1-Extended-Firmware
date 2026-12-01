@@ -25,7 +25,8 @@ fi
 # gcodes, logs); the service account on the U1 is lava.
 export HOME=/home/lava
 
-# Defaults: konnect's own (the official Prusa Connect; HT90 profile).
+# Defaults: konnect's own (the official Prusa Connect; the onboarding
+# page pre-selects the Prusa XL toolchanger profile on a U1).
 # An operator may pin a custom Connect-compatible server in
 # extended2.cfg ([konnect] pcl_host/pcl_port/pcl_tls) — only then is
 # konnect.cfg seeded for it, with the native U1 profile (a custom server
