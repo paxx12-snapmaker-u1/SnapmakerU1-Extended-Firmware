@@ -3,13 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
 // 
 import {
+  CHANNELS,
   cached,
-  findAsset,
-  findRelease,
+  findReleaseAsset,
   jsonResponse,
 } from "../../../_lib/github-releases.js";
 
-const CHANNELS = ["stable", "testing", "develop"];
 const BIN_ASSET_PREFIX = "U1_";
 const BIN_ASSET_SUFFIX = "_upgrade.bin";
 
@@ -38,38 +37,16 @@ export async function onRequestGet(context) {
     ));
   }
 
-  // A build profile not published on the requested channel (e.g. the
-  // rolling-only `extended-multiace`/`extended-afc` images on `stable`)
-  // falls through to each less-stable channel in `CHANNELS` order — never
-  // to a different profile, which would silently strip that image's
-  // features on install. The device already runs a build that only exists
-  // further down, so that's the only upgrade it can ever be offered; once
-  // the profile ships on the requested channel, it is picked there first.
   let release;
   let binAsset;
   let resolvedChannel;
-  for (const candidate of CHANNELS.slice(CHANNELS.indexOf(channel))) {
-    let candidateRelease;
-    try {
-      candidateRelease = await findRelease(candidate, env);
-    } catch (err) {
-      const status = err.status || 502;
-      return cached(cache, waitUntil, request, jsonResponse({ code: status, msg: String(err.message || err), data: null }, status));
-    }
-
-    binAsset = findAsset(candidateRelease, `${BIN_ASSET_PREFIX}${buildProfile}_`, BIN_ASSET_SUFFIX);
-    if (binAsset) {
-      release = candidateRelease;
-      resolvedChannel = candidate;
-      break;
-    }
-  }
-
-  if (!binAsset) {
-    return cached(cache, waitUntil, request, jsonResponse(
-      { code: 404, msg: `no '${buildProfile}' asset on the '${channel}' channel or any less-stable one`, data: null },
-      404,
+  try {
+    ({ release, asset: binAsset, channel: resolvedChannel } = await findReleaseAsset(
+      channel, `${BIN_ASSET_PREFIX}${buildProfile}_`, BIN_ASSET_SUFFIX, env,
     ));
+  } catch (err) {
+    const status = err.status || 502;
+    return cached(cache, waitUntil, request, jsonResponse({ code: status, msg: String(err.message || err), data: null }, status));
   }
 
   let newVersion = (release.name || release.tag_name).replace(/^(?:Rolling:\s*)?v/, "");

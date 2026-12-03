@@ -48,7 +48,7 @@ defaulting to `extended`)
 picks which release asset to offer — `findAsset()` in
 `_lib/github-releases.js` matches on the `U1_<profile>_` filename prefix CI
 gives each profile and the shared `_upgrade.bin` suffix. When the requested
-channel's release has no asset for that profile, the endpoint tries each
+channel's release has no asset for that profile, `findReleaseAsset()` tries each
 less-stable channel in turn (`stable` → `testing` → `develop`) and offers the
 first match. It never switches to a different profile, because that would
 remove the image's features on install. This covers the rolling-only
