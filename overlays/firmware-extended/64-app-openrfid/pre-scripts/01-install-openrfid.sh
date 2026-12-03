@@ -4,7 +4,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
 
 GIT_URL=https://github.com/suchmememanyskill/OpenRFID.git
-GIT_SHA=a13bc9e181374e182f61db4e69abf9fa1786cc29
+GIT_SHA=302f63e32b30c41dc47792b5351650d88bb48c2a
 
 if [[ -z "$CREATE_FIRMWARE" ]]; then
   echo "Error: This script should be run within the create_firmware.sh environment."
