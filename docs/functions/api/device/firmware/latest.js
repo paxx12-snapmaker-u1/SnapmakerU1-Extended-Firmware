@@ -38,19 +38,36 @@ export async function onRequestGet(context) {
     ));
   }
 
+  // A build profile not published on the requested channel (e.g. the
+  // rolling-only `extended-multiace`/`extended-afc` images on `stable`)
+  // falls through to each less-stable channel in `CHANNELS` order — never
+  // to a different profile, which would silently strip that image's
+  // features on install. The device already runs a build that only exists
+  // further down, so that's the only upgrade it can ever be offered; once
+  // the profile ships on the requested channel, it is picked there first.
   let release;
-  try {
-    release = await findRelease(channel, env);
-  } catch (err) {
-    const status = err.status || 502;
-    return cached(cache, waitUntil, request, jsonResponse({ code: status, msg: String(err.message || err), data: null }, status));
-  }
+  let binAsset;
+  let resolvedChannel;
+  for (const candidate of CHANNELS.slice(CHANNELS.indexOf(channel))) {
+    let candidateRelease;
+    try {
+      candidateRelease = await findRelease(candidate, env);
+    } catch (err) {
+      const status = err.status || 502;
+      return cached(cache, waitUntil, request, jsonResponse({ code: status, msg: String(err.message || err), data: null }, status));
+    }
 
-  const binAsset = findAsset(release, `${BIN_ASSET_PREFIX}${buildProfile}_`, BIN_ASSET_SUFFIX);
+    binAsset = findAsset(candidateRelease, `${BIN_ASSET_PREFIX}${buildProfile}_`, BIN_ASSET_SUFFIX);
+    if (binAsset) {
+      release = candidateRelease;
+      resolvedChannel = candidate;
+      break;
+    }
+  }
 
   if (!binAsset) {
     return cached(cache, waitUntil, request, jsonResponse(
-      { code: 404, msg: `release '${release.tag_name}' has no '${buildProfile}' asset`, data: null },
+      { code: 404, msg: `no '${buildProfile}' asset on the '${channel}' channel or any less-stable one`, data: null },
       404,
     ));
   }
@@ -83,6 +100,12 @@ export async function onRequestGet(context) {
       modifiedDate: toApiTimestamp(release.published_at || release.created_at),
     },
   };
+
+  // Kept out of `msg` (left exactly `success`, as stock `unisrv` gets it
+  // from Snapmaker's own API) so only our own quick action surfaces it.
+  if (resolvedChannel !== channel) {
+    body.notice = `No '${buildProfile}' build is published on the '${channel}' channel; offering the '${resolvedChannel}' build instead.`;
+  }
 
   return cached(cache, waitUntil, request, jsonResponse(body));
 }
