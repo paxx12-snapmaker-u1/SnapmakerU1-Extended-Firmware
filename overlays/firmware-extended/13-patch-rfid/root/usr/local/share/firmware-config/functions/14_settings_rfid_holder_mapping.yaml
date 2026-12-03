@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
+
+settings:
+  filament_detection:
+    items:
+      rfid_holder_top_left:
+        label: RFID Mapping — Top Left Holder
+        description: Choose which toolhead receives this holder's tag. Choosing an occupied toolhead swaps the two readers.
+        help_url: https://snapmakeru1-extended-firmware.pages.dev/design/rfid.html#holder-mapping
+        get_cmd: [/usr/local/bin/rfid_reader_mapping.py, get, "0"]
+        options:
+          "0":
+            label: Toolhead 1
+            confirm: Changing RFID routing restarts Klipper (and OpenRFID when active). Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, set, "0", "0"]
+          "1":
+            label: Toolhead 2
+            confirm: Changing RFID routing restarts Klipper (and OpenRFID when active). Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, set, "0", "1"]
+          "2":
+            label: Toolhead 3
+            confirm: Changing RFID routing restarts Klipper (and OpenRFID when active). Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, set, "0", "2"]
+          "3":
+            label: Toolhead 4
+            confirm: Changing RFID routing restarts Klipper (and OpenRFID when active). Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, set, "0", "3"]
+        default: "0"
+      rfid_holder_bottom_left:
+        label: RFID Mapping — Bottom Left Holder
+        description: Choosing an occupied toolhead swaps the two readers.
+        get_cmd: [/usr/local/bin/rfid_reader_mapping.py, get, "1"]
+        options:
+          "0":
+            label: Toolhead 1
+            confirm: Changing RFID routing restarts Klipper (and OpenRFID when active). Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, set, "1", "0"]
+          "1":
+            label: Toolhead 2
+            confirm: Changing RFID routing restarts Klipper (and OpenRFID when active). Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, set, "1", "1"]
+          "2":
+            label: Toolhead 3
+            confirm: Changing RFID routing restarts Klipper (and OpenRFID when active). Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, set, "1", "2"]
+          "3":
+            label: Toolhead 4
+            confirm: Changing RFID routing restarts Klipper (and OpenRFID when active). Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, set, "1", "3"]
+        default: "1"
+      rfid_holder_top_right:
+        label: RFID Mapping — Top Right Holder
+        description: Choosing an occupied toolhead swaps the two readers.
+        get_cmd: [/usr/local/bin/rfid_reader_mapping.py, get, "2"]
+        options:
+          "0":
+            label: Toolhead 1
+            confirm: Changing RFID routing restarts Klipper (and OpenRFID when active). Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, set, "2", "0"]
+          "1":
+            label: Toolhead 2
+            confirm: Changing RFID routing restarts Klipper (and OpenRFID when active). Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, set, "2", "1"]
+          "2":
+            label: Toolhead 3
+            confirm: Changing RFID routing restarts Klipper (and OpenRFID when active). Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, set, "2", "2"]
+          "3":
+            label: Toolhead 4
+            confirm: Changing RFID routing restarts Klipper (and OpenRFID when active). Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, set, "2", "3"]
+        default: "2"
+      rfid_holder_bottom_right:
+        label: RFID Mapping — Bottom Right Holder
+        description: Choosing an occupied toolhead swaps the two readers.
+        get_cmd: [/usr/local/bin/rfid_reader_mapping.py, get, "3"]
+        options:
+          "0":
+            label: Toolhead 1
+            confirm: Changing RFID routing restarts Klipper (and OpenRFID when active). Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, set, "3", "0"]
+          "1":
+            label: Toolhead 2
+            confirm: Changing RFID routing restarts Klipper (and OpenRFID when active). Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, set, "3", "1"]
+          "2":
+            label: Toolhead 3
+            confirm: Changing RFID routing restarts Klipper (and OpenRFID when active). Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, set, "3", "2"]
+          "3":
+            label: Toolhead 4
+            confirm: Changing RFID routing restarts Klipper (and OpenRFID when active). Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, set, "3", "3"]
+        default: "3"
+      rfid_external_channel_mode:
+        label: External Reader Channels
+        description: External readers usually send the destination toolhead. Select Reader/holder only when their channel is the physical holder number.
+        help_url: https://snapmakeru1-extended-firmware.pages.dev/design/rfid.html#holder-mapping
+        get_cmd: [/usr/local/bin/rfid_reader_mapping.py, external]
+        options:
+          toolhead:
+            label: Toolhead destination (default)
+            confirm: Changing RFID routing restarts Klipper. Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, external, toolhead]
+          reader:
+            label: Physical holder (apply mapping)
+            confirm: Changing RFID routing restarts Klipper. Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, external, reader]
+        default: toolhead
