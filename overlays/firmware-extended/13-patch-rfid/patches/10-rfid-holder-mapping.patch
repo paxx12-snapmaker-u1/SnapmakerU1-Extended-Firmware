@@ -1,13 +1,10 @@
 --- rootfs.original/home/lava/klipper/klippy/extras/filament_detect.py
 +++ rootfs/home/lava/klipper/klippy/extras/filament_detect.py
-@@ -37,1 +37,4 @@ class FilamentDetector:
-         self._channel_nums = FILAMENT_DT_CHANNEL_NUMS
-+        self._reader_to_head = list(range(self._channel_nums))
-+        self._head_to_reader = list(range(self._channel_nums))
-+        self._load_rfid_reader_mapping()
-@@ -55,1 +58,25 @@ class FilamentDetector:
+@@ -55,1 +55,28 @@ class FilamentDetector:
 -    def _ready(self):
 +    def _load_rfid_reader_mapping(self):
++        self._reader_to_head = list(range(self._channel_nums))
++        self._head_to_reader = list(range(self._channel_nums))
 +        import configparser
 +        config = configparser.RawConfigParser(interpolation=None)
 +        config.read("/oem/printer_data/config/extended/extended2.cfg")
@@ -32,6 +29,7 @@
 +        return channel
 +
 +    def _ready(self):
++        self._load_rfid_reader_mapping()
 @@ -128,6 +155,7 @@ class FilamentDetector:
          if channel < 0 or channel >= self._channel_nums:
              return
