@@ -86,7 +86,7 @@ MULTIACE_CONFIG_FILE="$CONFIG_FILE"
 TEST_BIN="$TEST_DIR/bin"
 mkdir -p "$TEST_BIN" "$MULTIACE_APP_ROOT/config/extended" \
     "$MULTIACE_APP_ROOT/tools" "$MULTIACE_STATE_DIR"
-printf '%s\n' '1.91' > "$MULTIACE_APP_ROOT/VERSION"
+printf '%s\n' '1.97' > "$MULTIACE_APP_ROOT/VERSION"
 cat > "$MULTIACE_APP_ROOT/config/extended/ace.cfg" <<'EOF'
 [ace]
 new_default_option: true
@@ -99,7 +99,7 @@ if ! multiace_merge_config 2>"$TEST_DIR/missing-merge-helper.log"; then
     exit 1
 fi
 cmp -s "$CONFIG_FILE" "$TEST_DIR/before-merge.cfg"
-grep -Fqx '1.91' "$MULTIACE_CONFIG_MERGE_WARNING_VERSION"
+grep -Fqx '1.97' "$MULTIACE_CONFIG_MERGE_WARNING_VERSION"
 
 cat > "$TEST_BIN/python3" <<'EOF'
 #!/bin/sh
@@ -123,7 +123,7 @@ export PATH
 multiace_merge_config
 grep -q '^ace_device_count: 2$' "$CONFIG_FILE"
 grep -Fq '# refreshed with the package template' "$CONFIG_FILE"
-grep -Fqx '1.91' "$MULTIACE_CONFIG_TEMPLATE_VERSION"
+grep -Fqx '1.97' "$MULTIACE_CONFIG_TEMPLATE_VERSION"
 [ ! -e "$MULTIACE_CONFIG_MERGE_WARNING_VERSION" ]
 
 # A failed merge must leave the user's original file intact and avoid marking
@@ -170,9 +170,9 @@ grep -Fq 'value: multiace' "$LINKS_FILE"
 # Keep the package pin on the provider's published release and validate the
 # extra files required by the current managed payload.
 PACKAGE_FILE="$OVERLAY_DIR/root/usr/local/share/extended-pkg/multiace"
-grep -Fqx 'PKG_VERSION="1.91"' "$PACKAGE_FILE"
-grep -Fqx 'PKG_URL="https://github.com/decay71/multiACE/releases/download/v1.91/multiace-managed-1.91.tar.gz"' "$PACKAGE_FILE"
-grep -Fqx 'PKG_SHA256="c657a5fb4bebd7e84e3973a7d0d399ed738a6084a675a6b1f05d3e7d91ec9cbb"' "$PACKAGE_FILE"
+grep -Fqx 'PKG_VERSION="1.97"' "$PACKAGE_FILE"
+grep -Fqx 'PKG_URL="https://github.com/decay71/multiACE/releases/download/v1.97/multiace-managed-1.97.tar.gz"' "$PACKAGE_FILE"
+grep -Fqx 'PKG_SHA256="e50ce0f02ec7b47b9eb3c4389632dc4f87e534ddaf53c0281ba12c4acdad3252"' "$PACKAGE_FILE"
 grep -Fq 'klipper/extras/ace_gen1_tunnel.py' "$PACKAGE_FILE"
 grep -Fq 'tools/post_process_virtual_toolheads.py' "$PACKAGE_FILE"
 grep -Fq 'requirements.txt" || return 1' "$PACKAGE_FILE"
@@ -186,7 +186,7 @@ grep -Fq 'tools/merge_ace_cfg.py' "$COMMON_FILE"
 grep -Fq 'if ! multiace_merge_config; then' "$COMMON_FILE"
 grep -Fq 'ace_gen1_tunnel.py' "$COMMON_FILE"
 DOCS_FILE="$OVERLAY_DIR/../../../../docs/multiace.md"
-grep -Fq 'v1.91' "$DOCS_FILE"
+grep -Fq 'v1.97' "$DOCS_FILE"
 grep -Fq 'ships `tools/merge_ace_cfg.py`' "$DOCS_FILE"
 ! grep -Fq 'v1.11b-test' "$DOCS_FILE"
 
