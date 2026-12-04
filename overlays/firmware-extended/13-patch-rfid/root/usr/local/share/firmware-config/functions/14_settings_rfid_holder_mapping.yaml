@@ -5,20 +5,10 @@
 settings:
   filament_detection:
     items:
-      rfid_holder_mapping_summary:
-        label: Current RFID Mapping
-        description: Each toolhead is assigned exactly one holder. To change the routing, swap two holders below.
-        get_cmd: [/usr/local/bin/rfid_reader_mapping.py, summary]
-        readonly: true
-      rfid_holder_swap:
-        label: Swap Holder Assignments
-        description: Choose the two physical holders whose toolhead assignments should exchange.
-        get_cmd: [/usr/local/bin/rfid_reader_mapping.py, action]
+      rfid_holder_mapping:
+        label: RFID Holder Mapping
+        get_cmd: [/usr/local/bin/rfid_reader_mapping.py, mapping]
         options:
-          choose:
-            label: Choose two holders to swap…
-            hidden: true
-            cmd: [/bin/true]
           top_left_bottom_left:
             label: Top Left ↔ Bottom Left
             confirm: This swaps the toolhead assignments for these holders and keeps the mapping one-to-one. Klipper restarts; do not apply during a print.
@@ -43,7 +33,6 @@ settings:
             label: Top Right ↔ Bottom Right
             confirm: This swaps the toolhead assignments for these holders and keeps the mapping one-to-one. Klipper restarts; do not apply during a print.
             cmd: [/usr/local/bin/rfid_reader_mapping.py, swap, "2", "3"]
-        default: choose
       rfid_external_channel_mode:
         label: External Reader Channels
         description: Only used with External detection. Leave on Toolhead destination if the external reader sends the destination toolhead number.

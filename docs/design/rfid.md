@@ -137,11 +137,11 @@ enabled by default. Add the processor to the same file to use them:
 
 ## RFID Holder Mapping
 
-Firmware Config shows the current holder-to-toolhead map under **Filament
-Detection** and lets you swap two holders' assignments. A swap always preserves
-the one-to-one mapping, so the interface cannot assign two holders to the same
-toolhead. The map is stored in `extended2.cfg` and is independent of the
-selected detection provider and multiACE mode.
+Under **Filament Detection**, the four tiles show the physical holders and
+their assigned toolheads. Select two holders to preview the new assignments,
+then choose **Apply swap**. Each toolhead is assigned to exactly one holder.
+The map is stored in `extended2.cfg` and is independent of the selected
+detection provider and multiACE mode.
 
 - **Snapmaker:** a request for a toolhead reads its mapped physical holder, and
   the result is stored under that toolhead.
