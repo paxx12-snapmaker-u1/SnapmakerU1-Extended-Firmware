@@ -172,7 +172,6 @@
             <pre class="modal-log" id="action-log"></pre>
             <div class="modal-buttons">
                 <button class="btn btn-primary" id="action-download-btn" style="display:none" onclick="downloadFile()">Download File</button>
-                <button class="btn btn-primary" id="action-refresh-btn" hidden onclick="refreshSavedSettings(loadSettings)">Retry refresh</button>
                 <button class="btn btn-secondary" id="action-close-btn" disabled onclick="hideActionModal()">Close</button>
             </div>
         </div>
@@ -516,7 +515,6 @@
             $('action-progress-fill').classList.remove('indeterminate');
             $('action-progress-info').classList.remove('visible');
             $('action-download-btn').style.display = 'none';
-            $('action-refresh-btn').hidden = true;
             $('action-close-btn').disabled = true;
             $('action-modal').classList.add('visible');
         }
@@ -794,7 +792,7 @@
                     opts.body = JSON.stringify(inputValues);
                 }
                 const resp = await apiFetch(`api/settings/${key}/${value}`, opts);
-                const saved = await streamResponse(resp, null, () => refreshSavedSettings(refreshAll));
+                const saved = await streamResponse(resp, null, refreshSavedSettings);
                 if (!saved) refreshAll();
             } catch (e) {
                 appendLog(`\nERROR: ${e.message}`);
@@ -804,18 +802,13 @@
             }
         }
 
-        async function refreshSavedSettings(refreshSettings) {
-            const retry = $('action-refresh-btn');
-            retry.hidden = true;
-            $('action-close-btn').disabled = true;
+        async function refreshSavedSettings() {
             setMessage('Refreshing settings…');
-            if (await refreshSettings()) {
+            if (await refreshAll()) {
                 setMessage('Completed successfully', 'var(--success)');
             } else {
-                setMessage('Saved. Could not refresh settings.', 'var(--warning)');
-                retry.hidden = false;
+                setMessage('Saved. Could not refresh settings. Close this dialog and use Refresh to reload.', 'var(--warning)');
             }
-            enableCloseButton();
         }
 
         // ========================================
