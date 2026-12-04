@@ -47,8 +47,16 @@ the workflow fills in with every PR merged into `develop` that isn't in
 defaulting to `extended`)
 picks which release asset to offer — `findAsset()` in
 `_lib/github-releases.js` matches on the `U1_<profile>_` filename prefix CI
-gives each profile and the shared `_upgrade.bin` suffix. The
-`extended-multiace` image is rolling-only, like the experimental AFC image.
+gives each profile and the shared `_upgrade.bin` suffix. When the requested
+channel's release has no asset for that profile, `findReleaseAsset()` tries each
+less-stable channel in turn (`stable` → `testing` → `develop`) and offers the
+first match. It never switches to a different profile, because that would
+remove the image's features on install. This covers the rolling-only
+`extended-multiace` and `extended-afc` images (`.github/rolling-profiles.txt`)
+on printers set to `stable` or `testing`. A fallback response carries an extra
+top-level `notice` string, which the "Check for Firmware Upgrade" quick action
+prints; `msg` stays exactly `success` for `unisrv`. If no channel has the
+profile, the endpoint responds with `404`.
 `?build_version=` is the device's own `/etc/BUILD_VERSION`
 (`<fullversion>-<git abbrev>`, e.g. `1.4.1-paxx12-20-gabcdef1`); if it
 already starts with the resolved release's version, the device is already
