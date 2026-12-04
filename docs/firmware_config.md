@@ -53,7 +53,7 @@ Toggle settings directly from the web interface:
 | Remote Screen | Enabled, Disabled | Enable remote screen access |
 | Klipper Metrics Exporter | Enabled, Disabled | Enable Prometheus metrics |
 | VPN Provider | None, Tailscale | Enable VPN remote access (Experimental) |
-| Cloud | None, OctoEverywhere | Enable Cloud-based remote access (Experimental) |
+| Cloud | None, OctoEverywhere, Konnect | Enable Cloud-based remote access (Experimental) |
 | Tweaks | Max Speed, TMC AutoTune, TMC Reduced Current, Object Processing, AFC Stub | Experimental Klipper tweaks ([tweaks](tweaks.md)) |
 | Troubleshooting | Faulty Toolhead Bypass | Temporary toolhead thermistor bypass so the remaining toolheads can still be used ([faulty_toolhead](faulty_toolhead.md)) |
 | RFID Detection System | External, Snapmaker, OpenRFID, OpenRFID (force generic vendor) | Set how filament is detected ([RFID Format & Reader Design](design/rfid.md)) |
@@ -194,6 +194,7 @@ See [VPN Remote Access](vpn.md) for setup instructions.
 **cloud**
 - `none` (default) - No cloud providers enabled.
 - `octoeverywhere` - [OctoEverywhere.com](https://octoeverywhere.com) remote access
+- `konnect` - [Prusa Connect](https://connect.prusa3d.com) or a self-hosted Prusa Connect, via [Konnect](https://github.com/hanzov69/konnect)
 
 See the [3D Printing Clouds](cloud.md) for setup instructions.
 
@@ -239,9 +240,10 @@ ssh: false
 # VPN provider for remote access: none, tailscale
 # Must SSH and run "tailscale up" to complete login flow
 vpn: none
-# Cloud: none, octoeverywhere
+# Cloud: none, octoeverywhere, konnect
 # - none - No cloud services enabled.
 # - octoeverywhere - OctoEverywhere.com remote access
+# - konnect - Prusa Connect, or a self-hosted Prusa Connect
 cloud: none
 
 [monitoring]
