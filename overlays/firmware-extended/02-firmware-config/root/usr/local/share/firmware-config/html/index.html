@@ -332,10 +332,10 @@
         }
 
         const holders = [
-            { id: 'top_left', label: 'Top left' },
-            { id: 'bottom_left', label: 'Bottom left' },
-            { id: 'top_right', label: 'Top right' },
-            { id: 'bottom_right', label: 'Bottom right' }
+            { id: 'top_left', label: 'Holder 1 · Upper left' },
+            { id: 'bottom_left', label: 'Holder 2 · Lower left' },
+            { id: 'top_right', label: 'Holder 3 · Upper right' },
+            { id: 'bottom_right', label: 'Holder 4 · Lower right' }
         ];
 
         function renderHolderMap(current) {
@@ -345,7 +345,7 @@
             const heads = current.split(',').map(Number);
             return `<section class="holder-map" data-holder-map aria-labelledby="holder-map-title">
                 <h3 id="holder-map-title">RFID holder mapping</h3>
-                <p class="row-desc">Select two holders to swap their toolheads.</p>
+                <p class="row-desc">Spool holder positions are shown from the front (touchscreen side). Select two holders to swap their toolheads.</p>
                 <div class="holder-grid">
                     ${[0, 2, 1, 3].map(index => `<button class="holder-tile" type="button" data-holder="${index}" aria-pressed="false">
                         <span class="row-desc">${holders[index].label}</span>
@@ -379,7 +379,7 @@
                 clear.disabled = selected.length === 0;
                 apply.disabled = !ready;
                 preview.textContent = ready
-                    ? `${holders[first].label} → Toolhead ${heads[second] + 1} · ${holders[second].label} → Toolhead ${heads[first] + 1}`
+                    ? `Holder ${first + 1} → Toolhead ${heads[second] + 1} · Holder ${second + 1} → Toolhead ${heads[first] + 1}`
                     : selected.length ? 'Select one more holder.' : '';
             }
 
