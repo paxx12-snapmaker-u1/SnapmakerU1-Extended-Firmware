@@ -111,8 +111,9 @@ This feature can **only** be configured via Firmware Configuration web interface
 ## Heated Bed Type
 
 Select **R3men Graphite Bed** to install `extended/klipper/r3men_bed.cfg`
-with its bed heater and Z-axis settings (the thermistor is predefined in `printer.cfg`). Select **Stock** to remove
-that file. Klipper restarts after either selection.
+with its bed heater and Z-axis settings. The thermistor is predefined in a
+firmware-provided Klipper hook. Select **Stock** to remove that file. Klipper
+restarts after either selection.
 
 Only select the R3men option when that bed is installed. Switching to Stock
 does not physically change the installed bed.
