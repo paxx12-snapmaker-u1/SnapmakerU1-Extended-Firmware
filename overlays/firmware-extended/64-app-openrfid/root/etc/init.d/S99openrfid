@@ -24,6 +24,9 @@ start() {
             ;;
     esac
 
+    /usr/local/bin/rfid_reader_mapping.py generate-openrfid
+    MAPPING_CONFIG=/oem/printer_data/config/extended/rfid_reader_mapping.cfg
+
     if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
         echo "OpenRFID already running"
         return 0
@@ -44,7 +47,8 @@ start() {
         /tmp/openrfid.cfg \
         /usr/local/share/openrfid/extended/openrfid_u1_base.cfg \
         $DETECT_CONFIG \
-        $ADDITIONAL_CONFIG
+        $ADDITIONAL_CONFIG \
+        $MAPPING_CONFIG
     echo "OK"
 }
 
