@@ -1,7 +1,7 @@
 diff -uNr rootfs.original/home/lava/origin_printer_data/config/printer.cfg rootfs/home/lava/origin_printer_data/config/printer.cfg
 --- rootfs.original/home/lava/origin_printer_data/config/printer.cfg	2025-12-30 05:40:32.000000000 +0100
 +++ rootfs/home/lava/origin_printer_data/config/printer.cfg	2026-01-05 12:12:28.551843832 +0100
-@@ -1261,6 +1261,11 @@
+@@ -1261,6 +1261,12 @@
  #################################################################
  [defect_detection]
  
@@ -9,6 +9,7 @@ diff -uNr rootfs.original/home/lava/origin_printer_data/config/printer.cfg rootf
 +###    extended custom includes
 +#################################################################
 +[include extended/klipper/*.cfg]
++[include /usr/local/share/firmware-config/hooks/klipper.conf.d/*.cfg]
 +
  #*# <---------------------- SAVE_CONFIG ---------------------->
  #*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.

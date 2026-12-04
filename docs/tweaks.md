@@ -108,6 +108,16 @@ used alongside Max Speed; the two no longer change any setting in common.
 **Configuration:**
 This feature can **only** be configured via Firmware Configuration web interface. Manual configuration is not supported.
 
+## Heated Bed Type
+
+Select **R3men Graphite Bed** to install `extended/klipper/r3men_bed.cfg`
+with its bed heater and Z-axis settings. The thermistor is predefined in a
+firmware-provided Klipper hook. Select **Stock** to remove that file. Klipper
+restarts after either selection.
+
+Only select the R3men option when that bed is installed. Switching to Stock
+does not physically change the installed bed.
+
 ## Object Processing for Adaptive Mesh
 
 Enables object processing in Moonraker's file manager to support adaptive mesh features.
@@ -157,6 +167,7 @@ These tweaks work by adding or removing configuration files from `/oem/printer_d
 - `klipper/tmc_autotune.cfg` - TMC AutoTune parameters
 - `klipper/tmc_current.cfg` - Reduced current settings
 - `klipper/10_max_speed.cfg` - Max Speed motion limits and tool change speeds (either tier installs to this one file)
+- `klipper/r3men_bed.cfg` - R3men graphite bed heater and Z-axis settings
 - `moonraker/object_processing.cfg` - Moonraker object processing settings
 
 These files are automatically included by the main printer configuration if present. Manual editing of these files is not recommended as they will be overwritten by the Firmware Configuration interface.
