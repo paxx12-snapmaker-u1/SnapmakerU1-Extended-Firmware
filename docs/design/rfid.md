@@ -137,11 +137,11 @@ enabled by default. Add the processor to the same file to use them:
 
 ## RFID Holder Mapping
 
-Firmware Config exposes four **RFID Mapping** settings under **Filament
-Detection**. Each physical holder can be assigned to a toolhead, and choosing
-a toolhead already assigned to another holder swaps those two assignments so
-the mapping stays one-to-one. The mapping is stored in `extended2.cfg` and is
-independent of the selected detection provider and multiACE mode.
+Firmware Config shows the current holder-to-toolhead map under **Filament
+Detection** and lets you swap two holders' assignments. A swap always preserves
+the one-to-one mapping, so the interface cannot assign two holders to the same
+toolhead. The map is stored in `extended2.cfg` and is independent of the
+selected detection provider and multiACE mode.
 
 - **Snapmaker:** a request for a toolhead reads its mapped physical holder, and
   the result is stored under that toolhead.
@@ -150,9 +150,11 @@ independent of the selected detection provider and multiACE mode.
   Firmware Config mapping takes precedence over custom `slot_0_reader` through
   `slot_3_reader` sections there. Other OpenRFID options, such as tag-processor
   keys, are unaffected.
-- **External:** external readers normally send the destination toolhead in the
-  API `channel` field, so the default preserves that behavior. Select **Physical
-  holder (apply mapping)** only if the external reader sends the holder index.
+- **External:** the **External Reader Channels** option is shown only when
+  External detection is selected. External readers normally send the
+  destination toolhead in the API `channel` field, so the default preserves
+  that behavior. Select **Physical holder (apply mapping)** only if the external
+  reader sends the holder index.
 
 Changing a mapping saves it and restarts Klipper; OpenRFID also restarts when it
 is active. Apply changes only while no print is running.

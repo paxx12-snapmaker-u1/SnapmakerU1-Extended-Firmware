@@ -308,7 +308,7 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
                         current_value = config.get("default", "")
 
                     options_data = {}
-                    for opt_key, opt_val in config["options"].items():
+                    for opt_key, opt_val in config.get("options", {}).items():
                         opt_info = {"label": opt_val["label"]}
                         if "confirm" in opt_val:
                             opt_info["confirm"] = opt_val["confirm"]
@@ -325,6 +325,7 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
                         "help_url": config.get("help_url"),
                         "current": current_value,
                         "hidden": config.get("hidden", False),
+                        "readonly": config.get("readonly", False),
                         "options": options_data
                     })
                 if settings_list:
@@ -438,11 +439,12 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
                 self.send_error(400, "Invalid setting key")
                 return
 
-            if value not in config["options"]:
-                self.send_error(400, f"Invalid value. Must be one of: {', '.join(config['options'].keys())}")
+            options = config.get("options", {})
+            if value not in options:
+                self.send_error(400, f"Invalid value. Must be one of: {', '.join(options.keys())}")
                 return
 
-            option_config = config["options"][value]
+            option_config = options[value]
 
             input_values = {}
             content_length = int(self.headers.get('Content-Length', 0))

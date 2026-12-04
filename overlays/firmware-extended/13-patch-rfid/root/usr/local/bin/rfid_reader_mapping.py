@@ -43,6 +43,31 @@ def set_reader_target(mapping, reader, target):
     return tuple(mapping)
 
 
+def swap_reader_assignments(mapping, first_reader, second_reader):
+    """Swap two physical holders while preserving the one-to-one mapping."""
+    mapping = list(mapping)
+    if sorted(mapping) != list(range(4)):
+        raise ValueError("mapping must be a permutation of 0, 1, 2, 3")
+    if first_reader not in range(4) or second_reader not in range(4):
+        raise ValueError("reader numbers must be between 0 and 3")
+    if first_reader == second_reader:
+        raise ValueError("choose two different holders")
+    mapping[first_reader], mapping[second_reader] = mapping[second_reader], mapping[first_reader]
+    return tuple(mapping)
+
+
+def format_mapping(mapping):
+    """Format the current reader-to-toolhead map for the read-only UI summary."""
+    mapping = tuple(mapping)
+    if len(mapping) != 4 or sorted(mapping) != list(range(4)):
+        raise ValueError("mapping must be a permutation of 0, 1, 2, 3")
+    holder_names = ("Top Left", "Bottom Left", "Top Right", "Bottom Right")
+    return "\n".join(
+        f"{holder_names[reader]} → Toolhead {toolhead + 1}"
+        for reader, toolhead in enumerate(mapping)
+    )
+
+
 def render_openrfid_mapping(mapping):
     """Build OpenRFID slot sections so each head reads its assigned physical holder."""
     mapping = tuple(mapping)
@@ -121,6 +146,14 @@ def main(argv=None):
     get_cmd = commands.add_parser("get", help="get a reader's assigned toolhead")
     get_cmd.add_argument("reader", type=int, choices=range(4))
 
+    commands.add_parser("summary", help="show the current holder-to-toolhead mapping")
+    commands.add_parser("action", help="reset the swap action selector")
+    commands.add_parser("is-external", help="succeed only when External RFID detection is selected")
+
+    swap_cmd = commands.add_parser("swap", help="swap two holders' toolhead assignments")
+    swap_cmd.add_argument("first_reader", type=int, choices=range(4))
+    swap_cmd.add_argument("second_reader", type=int, choices=range(4))
+
     set_cmd = commands.add_parser("set", help="assign a reader to a toolhead")
     set_cmd.add_argument("reader", type=int, choices=range(4))
     set_cmd.add_argument("toolhead", type=int, choices=range(4))
@@ -135,6 +168,16 @@ def main(argv=None):
 
     if args.command == "get":
         print(mapping[args.reader])
+    elif args.command == "summary":
+        print(format_mapping(mapping))
+    elif args.command == "action":
+        print("choose")
+    elif args.command == "is-external":
+        sys.exit(0 if rfid_mode == "external" else 1)
+    elif args.command == "swap":
+        new_mapping = swap_reader_assignments(mapping, args.first_reader, args.second_reader)
+        _write_setting("rfid_mapping", ",".join(str(value) for value in new_mapping))
+        _apply_settings(new_mapping, rfid_mode)
     elif args.command == "set":
         new_mapping = set_reader_target(mapping, args.reader, args.toolhead)
         _write_setting("rfid_mapping", ",".join(str(value) for value in new_mapping))
