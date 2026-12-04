@@ -56,7 +56,13 @@ remove the image's features on install. This covers the rolling-only
 on printers set to `stable` or `testing`. A fallback response carries an extra
 top-level `notice` string, which the "Check for Firmware Upgrade" quick action
 prints; `msg` stays exactly `success` for `unisrv`. If no channel has the
-profile, the endpoint responds with `404`.
+profile (a fork's or a local build's, e.g. `extended-<user>`), the endpoint
+answers that the device is already up to date: its `note` points to
+`upgrade_desc?current=<fullversion>`, which echoes the device's own
+`?fullversion=` back. `unisrv` retries a failed check every 60 seconds for
+as long as it is connected to the cloud, but after a check that finds its
+own version it waits a day, so an error here would keep such printers
+polling every minute. Without `?fullversion=` it still responds with `404`.
 `?build_version=` is the device's own `/etc/BUILD_VERSION`
 (`<fullversion>-<git abbrev>`, e.g. `1.4.1-paxx12-20-gabcdef1`); if it
 already starts with the resolved release's version, the device is already
