@@ -10,6 +10,7 @@ settings:
         description: >-
           Enable or disable the paxx12 firmware upgrade feature. Requires usage of Snapmaker Cloud.
         help_url: https://snapmakeru1-extended-firmware.pages.dev/firmware_upgrade
+        if_cmd: test ! -e /etc/FIRMWARE_UPGRADE_DISABLED
         get_cmd:
           - /usr/local/bin/extended-config.py
           - get

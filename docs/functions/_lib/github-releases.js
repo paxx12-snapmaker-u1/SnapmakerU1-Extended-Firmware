@@ -101,6 +101,7 @@ export async function findReleaseAsset(channel, prefix, suffix, env) {
 
   const err = new Error(`no '${prefix}*${suffix}' asset on the '${channel}' channel or any less-stable one`);
   err.status = 404;
+  err.noAsset = true;
   throw err;
 }
 

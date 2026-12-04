@@ -5,6 +5,12 @@
 if [ "$1" = start ]; then
     EXTENDED_CFG="/home/lava/printer_data/config/extended/extended2.cfg"
     FIRMWARE_IMPOSTER=$(/usr/local/bin/extended-config.py get "$EXTENDED_CFG" components upgrade none)
+    if [ -e /etc/FIRMWARE_UPGRADE_DISABLED ]; then
+        # Not an upstream build: the mirror publishes no image for it, and
+        # a failing check makes `unisrv` retry every minute, so never ask.
+        cat /etc/FIRMWARE_UPGRADE_DISABLED
+        FIRMWARE_IMPOSTER=none
+    fi
     export LD_PRELOAD="/usr/local/lib/libfirmware-imposter.so${LD_PRELOAD:+:$LD_PRELOAD}"
     export FW_UPDATE_URL="/api/device/firmware/latest"
 
