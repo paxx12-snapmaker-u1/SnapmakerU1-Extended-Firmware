@@ -172,6 +172,7 @@
             <pre class="modal-log" id="action-log"></pre>
             <div class="modal-buttons">
                 <button class="btn btn-primary" id="action-download-btn" style="display:none" onclick="downloadFile()">Download File</button>
+                <button class="btn btn-primary" id="action-refresh-btn" hidden onclick="refreshSavedSettings(loadSettings)">Retry refresh</button>
                 <button class="btn btn-secondary" id="action-close-btn" disabled onclick="hideActionModal()">Close</button>
             </div>
         </div>
@@ -204,6 +205,7 @@
         // Global state
         let selectedFile = null;
         let actionsData = [];
+        let settingsLoadId = 0;
         let currentAction = '';
         const showHidden = new URLSearchParams(window.location.search).has('hidden') || window.location.hash.includes('hidden');
 
@@ -322,15 +324,17 @@
         }
 
         async function loadSettings() {
+            const loadId = ++settingsLoadId;
             const container = $('settings-container');
             const card = container.closest('.card');
             try {
-                const grouped = await (await apiFetch('api/settings')).json();
+                const grouped = await (await apiFetch('api/settings', { cache: 'no-store' })).json();
+                if (loadId !== settingsLoadId) return false;
                 const groups = Object.entries(grouped);
 
                 if (groups.length === 0) {
                     card.style.display = 'none';
-                    return;
+                    return true;
                 }
 
                 card.style.display = 'block';
@@ -354,8 +358,17 @@
                     </div>`
                 ).join('');
             } catch (e) {
-                container.innerHTML = `<div class="loading" style="color:var(--error)">Error: ${e.message}</div>`;
+                if (loadId === settingsLoadId) {
+                    card.style.display = 'block';
+                    const error = document.createElement('div');
+                    error.className = 'loading';
+                    error.style.color = 'var(--error)';
+                    error.textContent = `Error: ${e.message}`;
+                    container.replaceChildren(error);
+                }
+                return false;
             }
+            return true;
         }
 
         // ========================================
@@ -503,6 +516,7 @@
             $('action-progress-fill').classList.remove('indeterminate');
             $('action-progress-info').classList.remove('visible');
             $('action-download-btn').style.display = 'none';
+            $('action-refresh-btn').hidden = true;
             $('action-close-btn').disabled = true;
             $('action-modal').classList.add('visible');
         }
@@ -698,7 +712,7 @@
             }
         }
 
-        async function streamResponse(resp, actionId = null) {
+        async function streamResponse(resp, actionId = null, onSuccess = null) {
             const reader = resp.body.getReader();
             const decoder = new TextDecoder();
             let fullLog = '';
@@ -717,10 +731,14 @@
             const isSuccess = lastLine.startsWith('SUCCESS:');
             const isFailed = lastLine.startsWith('ERROR:');
 
-            if (isSuccess) {
+            if (isSuccess && onSuccess) {
+                await onSuccess();
+            } else if (isSuccess) {
                 setMessage('Completed successfully', 'var(--success)');
             } else if (isFailed) {
                 setMessage('Failed', 'var(--error)');
+            } else if (onSuccess) {
+                setMessage('Could not confirm the save', 'var(--error)');
             } else {
                 setMessage('Completed');
             }
@@ -734,6 +752,7 @@
                     $('action-download-btn').style.display = 'inline-block';
                 }
             }
+            return isSuccess;
         }
 
         // ========================================
@@ -775,12 +794,28 @@
                     opts.body = JSON.stringify(inputValues);
                 }
                 const resp = await apiFetch(`api/settings/${key}/${value}`, opts);
-                await streamResponse(resp);
-                refreshAll();
+                const saved = await streamResponse(resp, null, () => refreshSavedSettings(refreshAll));
+                if (!saved) refreshAll();
             } catch (e) {
                 appendLog(`\nERROR: ${e.message}`);
-                setMessage('Failed', 'var(--error)');
+                setMessage('Could not confirm the save', 'var(--error)');
+                enableCloseButton();
+                refreshAll();
             }
+        }
+
+        async function refreshSavedSettings(refreshSettings) {
+            const retry = $('action-refresh-btn');
+            retry.hidden = true;
+            $('action-close-btn').disabled = true;
+            setMessage('Refreshing settings…');
+            if (await refreshSettings()) {
+                setMessage('Completed successfully', 'var(--success)');
+            } else {
+                setMessage('Saved. Could not refresh settings.', 'var(--warning)');
+                retry.hidden = false;
+            }
+            enableCloseButton();
         }
 
         // ========================================
@@ -817,23 +852,27 @@
         // Refresh All
         // ========================================
 
-        async function refreshAll() {
+        let pageRefreshId = 0;
+
+        function refreshAll() {
+            const refreshId = ++pageRefreshId;
             const btn = document.querySelector('h1 .btn');
             btn.innerHTML = '<span class="spinner"></span> Refresh';
             btn.disabled = true;
             actionsData = [];
-            try {
-                await Promise.all([
-                    loadStatus(),
-                    loadLinks(),
-                    loadSettings(),
-                    loadActions('quick-actions-container', 'api/quick-actions', 'quick-actions-card'),
-                    loadActions('actions-container', 'api/actions')
-                ]);
-            } finally {
+            const settings = loadSettings();
+            Promise.allSettled([
+                settings,
+                loadStatus(),
+                loadLinks(),
+                loadActions('quick-actions-container', 'api/quick-actions', 'quick-actions-card'),
+                loadActions('actions-container', 'api/actions')
+            ]).then(() => {
+                if (refreshId !== pageRefreshId) return;
                 btn.innerHTML = '&#x21bb; Refresh';
                 btn.disabled = false;
-            }
+            });
+            return settings;
         }
 
         // ========================================
