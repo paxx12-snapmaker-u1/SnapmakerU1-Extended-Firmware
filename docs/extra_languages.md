@@ -2,7 +2,9 @@
 
 Extra languages for the stock Snapmaker U1 touchscreen, installed from a USB stick or the firmware-config web page (up to 2 added
 languages). The factory languages stay and
-`/usr/bin/gui` is not modified on disk. All code and files are in the external repository below (by U1LAB).
+`/usr/bin/gui` is not modified on disk. The overlay is part of the extended firmware
+(`overlays/firmware-extended/43-feature-u1lab-languages`, by U1LAB), with ready Polish, Italian and Portuguese
+translations (JSON and ready language files) in its `languages/` folder. The same code is also kept in the repository below.
 
 ## Repository
 - [Description: how it works, safety, tests](https://github.com/u1lab/u1lab-usb-upgrade-language#readme)
