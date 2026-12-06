@@ -38,10 +38,21 @@ if [ "$1" = start ]; then
 		# Keep settings under the extended config dir, which survives a firmware upgrade;
 		# `$HELIX_ROOT` doesn't.
 		export HELIX_CONFIG_DIR="$HELIX_CFG_DIR"
-		if [ ! -d "$HELIX_CFG_DIR" ]; then
-			mkdir -p "$HELIX_CFG_DIR"
-			chown -R lava:lava "$HELIX_CFG_DIR"
-		fi
+		# HelixScreen runs as root and creates subdirectories (notably
+		# `themes/`, on first theme save) with mode 750 under a root
+		# umask of 027; Moonraker runs as `lava` and cannot list them,
+		# so its recursive config scan aborts on `os.listdir()` with
+		# PermissionError (#860, #716). Pre-create the known subdir here
+		# and repair the whole tree on every start, so a bad directory
+		# never survives a reboot and HelixScreen never has to create it
+		# itself. The repair that runs before Moonraker's scan lives in
+		# the moonraker.d hook (`30-helixscreen-themes.sh`): S61moonraker
+		# starts before S90lmd, so this hook alone would be too late for
+		# the scan that fails.
+		mkdir -p "$HELIX_CFG_DIR/themes"
+		chown -R lava:lava "$HELIX_CFG_DIR"
+		find "$HELIX_CFG_DIR" -type d -exec chmod 755 {} \;
+		find "$HELIX_CFG_DIR" -type f -exec chmod 644 {} \;
 
 		# HelixScreen never writes to `/dev/fb0`, so mirror its frames there for `fb-http`.
 		export HELIX_REMOTE_SCREEN_FB0=/dev/fb0
