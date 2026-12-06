@@ -110,6 +110,8 @@ error. The first successful assignment remains authoritative until that channel 
 
 The same rule applies to hardware reads: if a read returns a `CARD_UID` that another channel already holds, the read is discarded for this channel (the live record is reset to defaults). Slots 3/4 share one reader chip, so one slot's coil can wake the neighbour's tag; without this check the neighbour's spool would be assigned to both channels.
 
+When a hardware read is discarded as a duplicate, the incumbent channel is re-read once. If its tag is physically gone (a transient cross-read), the re-read resets its live record to defaults, so the genuine read can land on its next scan. The re-read is plain — it never clears the stored value, which is corrected by the next load/boot read or the genuine channel's next accepted read. No re-read is requested when there is no reader to answer.
+
 A load or boot re-read that finds no tag at all (tag activation fails) clears the channel's stored spool value instead of keeping it. A spool with no tag must read as empty — the previous behaviour kept the last stored value forever, so one bad read could stick for the life of the printer. A tag that is present but unreadable (read error, unknown card type, parse error) deliberately does not clear: the stored value may still be right.
 
 ## openrfid Integration

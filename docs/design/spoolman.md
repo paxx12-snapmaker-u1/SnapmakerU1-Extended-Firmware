@@ -223,6 +223,16 @@ it does not maintain its own WebSocket connection.
 8. Klipper stores the metadata in `print_task_config` and notifies subscribers.
    `AFC_lane.get_status()` surfaces `spool_id` to Fluidd/Mainsail.
 
+A card UID may only be live on one channel at a time. Before applying a resolved
+spool, `spoollink` checks the latest `filament_detect` report it already
+subscribes to: if the UID is currently live on a different channel, the apply is
+refused with an error status and nothing is written to `print_task_config`. This
+closes the ordering race where a cross-read wins the first report and the genuine
+read is discarded as the duplicate — the wrong spool never lands, and the genuine
+read applies when it is reported. (See `filament_detect.md` for the matching
+Klipper-side rule, which additionally re-reads the incumbent channel when a
+duplicate hardware read is discarded.)
+
 
 # Testing
 
@@ -233,3 +243,8 @@ it does not maintain its own WebSocket connection.
 the firmware-config commands against a temporary `extended2.cfg`. It covers both card
 UID stores, migration in both directions, and native tags being refused on an older
 Spoolman. It needs Docker and Python 3, and PyYAML for the firmware-config checks.
+
+`spoollink_guard_test.py` covers the per-channel CARD_UID guard (refusing an apply
+when the UID is live on another channel, including the ordering race where a
+cross-read resolve is still in flight when the genuine read lands) as a stdlib-only
+unit test — no Docker, no live Spoolman: `python3 spoollink_guard_test.py`.

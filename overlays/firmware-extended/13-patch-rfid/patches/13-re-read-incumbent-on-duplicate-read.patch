@@ -1,0 +1,32 @@
+--- rootfs.original/home/lava/klipper/klippy/extras/filament_detect.py
++++ rootfs/home/lava/klipper/klippy/extras/filament_detect.py
+@@ -211,6 +211,7 @@
+                 # up the neighbour's tag (slots 3/4 share one reader chip),
+                 # so do not trust it for this channel.
+                 uid = filament_info.get('CARD_UID')
++                duplicate_channel = None
+                 if isinstance(uid, (list, tuple)) and len(uid) > 0:
+                     for other_channel in range(self._channel_nums):
+                         if other_channel == channel:
+@@ -221,7 +222,21 @@
+                                         "ignoring duplicate read",
+                                         channel, list(uid), other_channel)
+                             filament_info = dict(filament_protocol.FILAMENT_INFO_STRUCT)
++                            duplicate_channel = other_channel
+                             break
++                if duplicate_channel is not None and self._fm175xx_reader is not None:
++                    # One of the two claims is wrong. Re-read the incumbent:
++                    # if its tag is physically gone (a transient cross-read),
++                    # the re-read resets its live record to defaults, so the
++                    # genuine read can land on its next scan. Plain re-read
++                    # only — it never clears the stored value, which is
++                    # corrected by the next load/boot read or the genuine
++                    # channel's next accepted read. The reader flag is a
++                    # bitmask, so a re-read already in flight is not
++                    # duplicated; and no re-read is requested when there is
++                    # no reader to answer (a channel must never be left
++                    # stuck at DETECTING).
++                    self.request_update_filament_info(duplicate_channel)
+ 
+         self._state[channel] = FILAMENT_DT_STATE_IDLE
+         self._filament_info_update(channel, filament_info, is_clear)
