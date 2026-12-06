@@ -29,6 +29,11 @@ Patch set in `overlays/firmware-extended/13-rfid-support/patches`:
   - Adds `CARD_EVENT_TIME` (`self.reactor.monotonic()`, `float`) to `FILAMENT_INFO_STRUCT`,
     stamped in `_filament_info_update` and directly in `_handle_filament_detect_set` on every
     write to a channel's record.
+- `10-clear-stale-spool-on-load-and-reject-duplicate-uid.patch`
+  - Clears a channel's stored spool value when a load or boot re-read finds no tag at all
+    (tag activation fails), instead of keeping the stale value forever.
+  - Rejects a tag UID that is already assigned to another channel, both on hardware reads
+    (the read is discarded for that channel) and on `filament_detect/set` (API error).
 
 ## API Contract
 
