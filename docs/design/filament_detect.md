@@ -21,7 +21,7 @@ Writable fields:
 |---|---|---|---|
 | `VENDOR` | `string` | Any string | |
 | `MAIN_TYPE` | `string` | `PLA`, `PETG`, `ABS`, `TPU`, `PVA` | Other values accepted but not RFID-protocol-mapped |
-| `SUB_TYPE` | `string` | `Basic`, `Matte`, `SnapSpeed`, `Silk`, `Support`, `HF`, `95A`, `95A HF` | Other values accepted but not RFID-protocol-mapped |
+| `SUB_TYPE` | `string` | `Basic`, `Matte`, `SnapSpeed`, `Silk`, `Support`, `HF`, `95A`, `95A HF`, `90A`, `85A`, `Wood`, `Translucent`, `Full Spectrum`, `Glow`, `Rainbow`, `Marble`, `Starlight`, `Aero` | Other values accepted but not RFID-protocol-mapped |
 | `RGB_1` | `int` | Integer RGB value | |
 | `RGB_2` | `int` | Integer RGB value | Requires `COLOR_NUMS` >= 2 on read |
 | `RGB_3` | `int` | Integer RGB value | Requires `COLOR_NUMS` >= 3 on read |
@@ -105,6 +105,8 @@ The endpoint has three modes determined by the filament fields present in `info`
 
 `CARD_UID` and `CARD_TYPE` are both popped before `has_params` is computed, so they never contribute to `OFFICIAL`. `CARD_TYPE` is populated automatically on hardware reads (`NTAG` via `filament_protocol_ndef`, `M1` via `filament_protocol`).
 
+When `filament_detect/set` receives no SKU (or SKU 0) together with a `CARD_UID`, the endpoint derives a stable per-tag SKU from the card UID (first 4 bytes of its SHA-256, never 0), so distinct tags differ. Without this, every OpenRFID-decoded tag stored SKU 0 and `print_task_config`'s dedup guard (same SKU + same OFFICIAL) swallowed every later spool swap on the channel. A poster-supplied non-zero SKU is kept as-is. OpenSpool tags decoded by `filament_protocol_ndef` get the same derivation from their card UID.
+
 ## openrfid Integration
 
 `openrfid_u1_base.cfg` registers two webhook exporters that drive `filament_detect/set` automatically:
@@ -113,6 +115,8 @@ The endpoint has three modes determined by the filament fields present in `info`
 |---|---|---|---|
 | `parse_error_exporter` | `tag_parse_error` | `{"channel": N, "info": {"CARD_UID": [...]}}` | UID-only set; captures the hardware UID even when the tag payload cannot be decoded |
 | `not_present_exporter` | `tag_not_present` | `{"channel": N}` | Clear; resets the slot when no tag is present |
+
+The OpenRFID Snapmaker decoder recognises subtype codes 0-18, matching stock Klipper's table (`90A`, `85A`, `Wood`, `Translucent`, `Full Spectrum`, `Glow`, `Rainbow`, `Marble`, `Starlight`, `Aero` were added; codes 9-18 used to be rejected as unknown, so current Snapmaker spools showed UNKNOWN). A tag whose subtype code is still unknown is not rejected: it decodes with its real type, colours, temperatures and SKU, and the subtype falls back to `Basic`. The decoder is patched at build time from `64-app-openrfid/patches/`; the upstream OpenRFID pin is unchanged.
 
 ## OpenSpool U1 Extended Format Input
 
