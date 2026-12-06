@@ -70,6 +70,29 @@ detection, `SET_PURIFIER`/`SET_PURIFIER_MODE`/`GET_PURIFIER`, the
 `control/purifier` webhook) is unchanged — only how the fans are configured
 and addressed changes.
 
+## Why the `M106` mapping for the exhaust fan was removed (#706)
+
+Patch 01 also gave the exhaust fan a raw `M106` fan number
+(`exhaust_fan: exhaust_fan` / `exhaust_fan_id: 3` in `[fan]`), so it could
+be addressed like any other fan. That turned out to change the meaning of a
+G-code command the slicer already emits: Snapmaker Orca appends
+`M106 P3 S178` (exhaust fan, 70%) right after `PRINT_END`. On stock that
+command is ignored — the stock `[fan]` defines no `exhaust_fan_id`, so
+Klipper only answers "M106: Unsupported fan ID: 3". With the mapping, the
+trailing `M106 P3 S178` switched the exhaust fan on at 70% the moment the
+print ended and cancelled its switch-off timer, while the circulation fan
+was still on its 10-minute post-print filtration run — venting fumes
+before they were fully filtered.
+
+Patch 02
+(`patches/home/lava/origin_printer_data/config/02-remove-exhaust-fan-m106-mapping.patch`)
+removes those two lines, restoring the stock behaviour: `M106 P3` is
+ignored again, and the exhaust fan is driven only by the purifier's own
+controls (`SET_PURIFIER` / `SET_PURIFIER_MODE` / `SET_FAN_SPEED
+FAN=exhaust_fan`). Nothing else changes: both `[fan_generic]` sections,
+the `PurifierFanRouter`, the fan panels, and all purifier mode/delay-off
+behaviour are untouched, and `M106 P2` (cavity/aux fan) still works as
+before.
 
 ## Provenance
 
