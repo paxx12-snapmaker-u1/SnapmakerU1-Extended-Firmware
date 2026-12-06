@@ -17,6 +17,10 @@ settings:
             - bash
             - -xc
             - |
+              if test -e /oem/printer_data/config/extended/klipper/afc.cfg; then
+                echo "AFC Lite is enabled; disabling it (full AFC-Klipper-Add-On replaces it)."
+                rm -f /oem/printer_data/config/extended/klipper/afc.cfg
+              fi
               sh /home/lava/AFC-Klipper-Add-On/include/U1_extended_firmware_install.sh -e
           disabled:
             label: Disable
