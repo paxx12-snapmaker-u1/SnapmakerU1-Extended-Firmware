@@ -135,6 +135,18 @@ enabled by default. Add the processor to the same file to use them:
 [spoolease_tag_processor]
 ```
 
+**Moonraker socket exporter (force_logins safe)**
+
+OpenRFID reports tag reads to Moonraker through its unix socket
+(`/oem/printer_data/comms/moonraker.sock`) using the
+`moonraker_socket_exporter` (vendored from upstream OpenRFID PR #45;
+see overlay `18-openrfid-socket-exporter`), not over HTTP. Moonraker
+treats socket connections as trusted, so filament types keep being set
+even with Web Authentication (`force_logins: true`) enabled — the old
+HTTP webhook posted with no auth header and was rejected with 401
+(#660). No API key is stored anywhere and no endpoint is exempted from
+HTTP auth.
+
 ## Manual Commands
 
 - Read tag: `FILAMENT_DT_UPDATE CHANNEL=<n>`
