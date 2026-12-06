@@ -1,0 +1,68 @@
+--- rootfs.original/etc/init.d/S49mqtt-broker	2026-11-10 03:28:46.000000000 +0000
++++ rootfs/etc/init.d/S49mqtt-broker	2026-12-06 19:52:52.544970821 +0000
+@@ -8,9 +8,21 @@
+ MQTT_CONF=/home/lava/printer_data/mqtt
+ PASSWD_FILE=$MQTT_CONF/users.conf
+ 
+-FULL_VERSION=$(cat /etc/FULLVERSION)
+-BUILD_DATE=${FULL_VERSION#*_}
+-BUILD_DATE=${BUILD_DATE:0:8}
++# /etc/BASE_VERSION holds the stock version string on extended firmware
++# (01-store-version moves FULLVERSION there at build time); prefer it so
++# the certificate date is the true base build date. Stock firmware has no
++# BASE_VERSION, so FULLVERSION is used there as before.
++if [ -r /etc/BASE_VERSION ]; then
++	FULL_VERSION=$(cat /etc/BASE_VERSION)
++else
++	FULL_VERSION=$(cat /etc/FULLVERSION)
++fi
++# Take the first 8-digit run as the build date (YYYYMMDD). The old
++# ${FULL_VERSION#*_} parse assumed the stock "<version>_<date>" format;
++# extended firmware writes "2.0.0-paxx12-24" there, which parsed as
++# "2.0.0-pa" and made every ca_tool.py generate call fail (#864).
++BUILD_DATE=$(echo "$FULL_VERSION" | grep -oE '[0-9]{8}' | head -n1)
++[ -z "$BUILD_DATE" ] && BUILD_DATE=20250101
+ 
+ VALID=3650
+ 
+@@ -39,10 +51,36 @@
+ 		log "TLS certificates missing or invalid. Generating self-signed certificates..."
+ 		mkdir -p $CERTS_DIR
+ 		chown -R lava:lava $CERTS_DIR
+-		rm -rf $CERTS_DIR/mqtt_*
+-		python $CA_TOOL generate $CERTS_DIR $BUILD_DATE $VALID ca mqtt_ca
+-		python $CA_TOOL generate $CERTS_DIR $BUILD_DATE $VALID server mqtt_server
+-		python $CA_TOOL generate $CERTS_DIR $BUILD_DATE $VALID client mqtt_cli0
++		# Clean up temp dirs left behind by a crashed earlier run
++		# (only our own prefix, never live certificates).
++		rm -rf "$CERTS_DIR"/.mqtt-tmp.*
++		# Generate into a temp dir on the same filesystem and replace the
++		# live certificates only once all three have succeeded. The old
++		# code deleted the live certificates first (rm -rf $CERTS_DIR/mqtt_*)
++		# and then generated into place, so a failed generation left the
++		# printer with no certificates at all and mosquitto unable to
++		# start on every boot (#864).
++		TMP_CERTS_DIR=$(mktemp -d "$CERTS_DIR/.mqtt-tmp.XXXXXX")
++		if [ -z "$TMP_CERTS_DIR" ] || [ ! -d "$TMP_CERTS_DIR" ]; then
++			log "Failed to create temp certificate directory, leaving existing certificates untouched."
++			return 1
++		fi
++		if ! python $CA_TOOL generate "$TMP_CERTS_DIR" $BUILD_DATE $VALID ca mqtt_ca || \
++		   ! python $CA_TOOL generate "$TMP_CERTS_DIR" $BUILD_DATE $VALID server mqtt_server || \
++		   ! python $CA_TOOL generate "$TMP_CERTS_DIR" $BUILD_DATE $VALID client mqtt_cli0 || \
++		   [ ! -f "$TMP_CERTS_DIR/mqtt_ca.crt" ] || [ ! -f "$TMP_CERTS_DIR/mqtt_ca.key" ] || \
++		   [ ! -f "$TMP_CERTS_DIR/mqtt_server.crt" ] || [ ! -f "$TMP_CERTS_DIR/mqtt_server.key" ] || \
++		   [ ! -f "$TMP_CERTS_DIR/mqtt_cli0.crt" ] || [ ! -f "$TMP_CERTS_DIR/mqtt_cli0.key" ]; then
++			log "Certificate generation failed, leaving existing certificates untouched."
++			rm -rf "$TMP_CERTS_DIR"
++			return 1
++		fi
++		chown lava:lava "$TMP_CERTS_DIR"/mqtt_*
++		mv "$TMP_CERTS_DIR"/mqtt_ca.crt "$TMP_CERTS_DIR"/mqtt_ca.key \
++		   "$TMP_CERTS_DIR"/mqtt_server.crt "$TMP_CERTS_DIR"/mqtt_server.key \
++		   "$TMP_CERTS_DIR"/mqtt_cli0.crt "$TMP_CERTS_DIR"/mqtt_cli0.key \
++		   "$CERTS_DIR"/
++		rm -rf "$TMP_CERTS_DIR"
+ 		sync
+ 	fi
+ 	chown -R lava:lava $CERTS_DIR
