@@ -29,7 +29,7 @@ Patch set in `overlays/firmware-extended/13-rfid-support/patches`:
   - Adds `CARD_EVENT_TIME` (`self.reactor.monotonic()`, `float`) to `FILAMENT_INFO_STRUCT`,
     stamped in `_filament_info_update` and directly in `_handle_filament_detect_set` on every
     write to a channel's record.
-- `11-derive-sku-from-card-uid-on-filament-detect-set.patch`
+- `12-derive-sku-from-card-uid-on-filament-detect-set.patch`
   - When `filament_detect/set` receives no SKU (or SKU 0) with a `CARD_UID`,
     derives a stable per-tag SKU from the card UID (first 4 bytes of its
     SHA-256, never 0), so distinct tags differ and `print_task_config`'s
