@@ -87,6 +87,7 @@ Request shape:
 |---|---|---|---|
 | `channel` | Yes | `int` | `0..3` |
 | `info` | No | `object` | See set semantics below |
+| `clear` | No | `bool` / `int` | `true` (or `1`): the caller asserts the tag is really gone; required for a bare post to clear an officially-filled slot |
 
 Response:
 
@@ -95,13 +96,16 @@ Response:
 
 ### Set semantics
 
-The endpoint has three modes determined by the filament fields present in `info`. `CARD_UID` is orthogonal — it can appear in any mode to record that a physical tag is present, even when the tag carries no filament data:
+The endpoint has four modes determined by the filament fields present in `info` and the top-level `clear` flag. `CARD_UID` is orthogonal — it can appear in any mode to record that a physical tag is present, even when the tag carries no filament data:
 
 | Mode | `info` content | `OFFICIAL` | Update path |
 |---|---|---|---|
 | Full update | One or more filament fields (± `CARD_UID`) | `true` | `_filament_info_update` called; `print_task_config` mirrored |
-| Tag present, no data | `CARD_UID` only | `false` | Direct assignment; if the slot was previously official, `_filament_info_update` is called to clear it |
-| Clear | Missing or empty | `false` | Direct assignment; filament fields reset to `FILAMENT_INFO_STRUCT` defaults |
+| Tag present, no data | `CARD_UID` only | `false` | Direct assignment: the UID is recorded in the live record (so SpoolLink can resolve the spool from it) but `print_task_config` is left untouched |
+| Explicit clear | Missing or empty, with `"clear": true` | `false` | If the slot was previously official, `_filament_info_update` is called to clear it (and `print_task_config` is cleared too); otherwise direct assignment |
+| Bare post | Missing or empty, no `clear` flag | `false` | No-op when the slot is officially filled; otherwise direct assignment |
+
+A bare post is not proof the tag is gone. OpenRFID fires `tag_not_present` after a single failed re-scan, and a spool rotating out of range mid-feed fails a re-scan even though the tag is still there (#847); a "read spool tags" that finds no tag does the same to a manual Spoolman assignment (#722). So a bare post against an officially-filled slot is ignored — the stored value and `print_task_config` are left untouched. A caller that genuinely knows the tag is gone sends `"clear": true`. Genuine removal is still signalled without the flag by the unload path (`request_clear_filament_info`, native reader CLEAR) and by load/boot reads that find no tag (patch 10); neither goes through this endpoint.
 
 `CARD_UID` and `CARD_TYPE` are both popped before `has_params` is computed, so they never contribute to `OFFICIAL`. `CARD_TYPE` is populated automatically on hardware reads (`NTAG` via `filament_protocol_ndef`, `M1` via `filament_protocol`).
 
@@ -111,8 +115,8 @@ The endpoint has three modes determined by the filament fields present in `info`
 
 | Exporter | Event | Payload | Effect |
 |---|---|---|---|
-| `parse_error_exporter` | `tag_parse_error` | `{"channel": N, "info": {"CARD_UID": [...]}}` | UID-only set; captures the hardware UID even when the tag payload cannot be decoded |
-| `not_present_exporter` | `tag_not_present` | `{"channel": N}` | Clear; resets the slot when no tag is present |
+| `parse_error_exporter` | `tag_parse_error` | `{"channel": N, "info": {"CARD_UID": [...]}}` | UID-only set; captures the hardware UID in the live record even when the tag payload cannot be decoded. `print_task_config` is left untouched when the slot is officially filled |
+| `not_present_exporter` | `tag_not_present` | `{"channel": N}` | Bare post; ignored when the slot is officially filled (a failed scan is not proof the tag is gone — see set semantics above). The slot is cleared by the unload path instead |
 
 ## OpenSpool U1 Extended Format Input
 

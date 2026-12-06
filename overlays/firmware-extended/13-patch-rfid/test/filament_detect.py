@@ -79,7 +79,26 @@ def cmd_set_rfid(host, channel, vendor, ftype, subtype, color, card_uid=None):
 
 
 def cmd_clear_rfid(host, channel):
+    # Explicit clear: a bare post no longer clears an officially-filled
+    # slot (patch 11), so the clear must be flagged.
+    result = post(host, "filament_detect/set", {"channel": channel, "clear": True})
+    print(json.dumps(result, indent=2))
+
+
+def cmd_bare_post(host, channel):
+    # Bare post with no info and no clear flag: models what
+    # not_present_exporter sends after a failed re-scan. Must be a no-op
+    # on an officially-filled slot (patch 11).
     result = post(host, "filament_detect/set", {"channel": channel})
+    print(json.dumps(result, indent=2))
+
+
+def cmd_set_uid_only(host, channel, card_uid):
+    # UID-only post: models what parse_error_exporter sends when a tag
+    # is present but undecodable. Must record the UID without wiping
+    # print_task_config (patch 11).
+    result = post(host, "filament_detect/set",
+                  {"channel": channel, "info": {"CARD_UID": card_uid}})
     print(json.dumps(result, indent=2))
 
 
@@ -117,6 +136,14 @@ def main():
     p_clear = sub.add_parser("clear-rfid")
     p_clear.add_argument("channel", type=int)
 
+    p_bare = sub.add_parser("bare-post")
+    p_bare.add_argument("channel", type=int)
+
+    p_uid = sub.add_parser("set-uid-only")
+    p_uid.add_argument("channel", type=int)
+    p_uid.add_argument("uid", nargs="+", type=lambda x: int(x, 0),
+                       help="UID bytes, e.g. 0xA1 0xB2 0xC3 0xD4")
+
     args = parser.parse_args()
 
     if args.command == "get":
@@ -127,6 +154,10 @@ def main():
         cmd_set_user(args.host, args.channel, args.vendor, args.type, args.subtype, args.color)
     elif args.command == "clear-rfid":
         cmd_clear_rfid(args.host, args.channel)
+    elif args.command == "bare-post":
+        cmd_bare_post(args.host, args.channel)
+    elif args.command == "set-uid-only":
+        cmd_set_uid_only(args.host, args.channel, args.uid)
 
 
 if __name__ == "__main__":
