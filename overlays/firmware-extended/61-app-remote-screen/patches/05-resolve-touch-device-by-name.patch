@@ -1,0 +1,132 @@
+--- a/usr/local/bin/fb-http.py
++++ b/usr/local/bin/fb-http.py
+@@ -178,8 +178,52 @@
+         if self.fd:
+             os.close(self.fd)
+ 
++# Name of the touchscreen input device, as reported by the kernel
++# (/sys/class/input/event*/device/name). The event number is NOT stable:
++# a USB HID device that enumerates first at boot takes event0 and pushes
++# the touchscreen to event2 or higher, so the touchscreen must be found
++# by its kernel name instead of assuming event0 (#857).
++TOUCH_DEVICE_NAME = 'tlsc6x_touch'
++SYSFS_INPUT_DIR = '/sys/class/input'
++INPUT_DEV_DIR = '/dev/input'
++
++
++def resolve_touch_device(configured):
++    """Return the /dev/input/eventN node for the touchscreen.
++
++    Scans /sys/class/input/event*/device/name for TOUCH_DEVICE_NAME and
++    returns the matching node. Falls back to `configured` unchanged when
++    the touchscreen is not found (or sysfs cannot be read), preserving
++    the previous behaviour instead of refusing to start.
++    """
++    try:
++        events = sorted(os.listdir(SYSFS_INPUT_DIR))
++    except OSError as e:
++        log(f"Touch device lookup failed ({e}), using {configured}")
++        return configured
++    for event in events:
++        if not event.startswith('event'):
++            continue
++        name_path = os.path.join(SYSFS_INPUT_DIR, event, 'device', 'name')
++        try:
++            with open(name_path, 'r', errors='replace') as f:
++                name = f.read().strip()
++        except OSError:
++            continue
++        if name == TOUCH_DEVICE_NAME:
++            resolved = os.path.join(INPUT_DEV_DIR, event)
++            if resolved != configured:
++                log(f"Touch device: {configured} is not the touchscreen, "
++                    f"using {resolved} ({TOUCH_DEVICE_NAME})")
++            return resolved
++    log(f"Touchscreen '{TOUCH_DEVICE_NAME}' not found under "
++        f"{SYSFS_INPUT_DIR}, using configured device {configured}")
++    return configured
++
++
+ class TouchInput:
+     def __init__(self, device='/dev/input/event0', fb_width=1024, fb_height=600):
++        self.configured_device = device
+         self.device = device
+         self.fd = None
+         self.fb_width = fb_width
+@@ -189,6 +233,9 @@
+         self._open()
+ 
+     def _open(self):
++        # Resolve the touchscreen by name on every (re)open, so a device
++        # that appears after fb-http starts is picked up as well.
++        self.device = resolve_touch_device(self.configured_device)
+         try:
+             self.fd = os.open(self.device, os.O_WRONLY)
+             self._get_abs_info()
+@@ -214,6 +261,16 @@
+             except OSError:
+                 pass
+ 
++    def _ensure_open(self):
++        """(Re)open the touch device if it is not currently open.
++
++        The touchscreen driver may probe after fb-http starts, or the
++        first open may have failed; retry the by-name lookup on every
++        touch instead of staying broken until the service restarts.
++        """
++        if self.fd is None:
++            self._open()
++
+     def _write_event(self, ev_type, code, value):
+         if self.fd is None:
+             return
+@@ -228,6 +285,7 @@
+         return touch_x, touch_y
+ 
+     def tap(self, x, y):
++        self._ensure_open()
+         if self.fd is None:
+             log(f"Touch device not available, would tap at ({x}, {y})")
+             return
+@@ -245,6 +303,7 @@
+         self._write_event(EV_SYN, SYN_REPORT, 0)
+ 
+     def touch_down(self, x, y):
++        self._ensure_open()
+         if self.fd is None:
+             return
+         touch_x, touch_y = self._scale(x, y)
+@@ -257,6 +316,7 @@
+         self._write_event(EV_SYN, SYN_REPORT, 0)
+ 
+     def touch_move(self, x, y):
++        self._ensure_open()
+         if self.fd is None:
+             return
+         touch_x, touch_y = self._scale(x, y)
+@@ -265,6 +325,7 @@
+         self._write_event(EV_SYN, SYN_REPORT, 0)
+ 
+     def touch_up(self):
++        self._ensure_open()
+         if self.fd is None:
+             return
+         log(f"Touch up")
+@@ -336,8 +397,15 @@
+                 self.touch_input.touch_up()
+             else:
+                 self.touch_input.tap(x, y)
+-            response = f'{{"status":"ok","a":"{action}","x":{x},"y":{y}}}'.encode()
+-            self.send_response(200)
++            if self.touch_input is None or self.touch_input.fd is None:
++                # No touch device (none found by name, fallback missing):
++                # say so instead of returning ok for a click that went
++                # nowhere (#857 -- the old code always returned ok).
++                response = b'{"status":"error","message":"touch device not available"}'
++                self.send_response(500)
++            else:
++                response = f'{{"status":"ok","a":"{action}","x":{x},"y":{y}}}'.encode()
++                self.send_response(200)
+             self.send_header('Content-Type', 'application/json')
+             self.send_header('Content-Length', len(response))
+             self.end_headers()
