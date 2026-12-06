@@ -8,7 +8,8 @@
 Loads the real Moonraker `spoollink` component with stubbed Moonraker parts,
 and runs the real `spoollink_migrate.py` and firmware-config commands. The
 server must be empty, as the test creates its own spools; `run-spoolman.sh`
-starts a fresh one in Docker for each Spoolman version.
+starts a fresh one in Docker for each Spoolman version. The variant-parsing
+checks (#897) need no server and run first.
 
     spoolman_test.py http://localhost:7912
 
@@ -159,11 +160,37 @@ class ConfigHelper:
         return choices[value]
 
 
-def load_spoollink(**config):
+def load_module():
     spec = importlib.util.spec_from_file_location("spoollink", COMPONENT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.SpoolLink(ConfigHelper({"server": URL, **config}))
+    return module
+
+
+def load_spoollink(**config):
+    return load_module().SpoolLink(ConfigHelper({"server": URL, **config}))
+
+
+# Pure-function checks: no Spoolman server needed. An empty variant stays
+# empty for every vendor, including Snapmaker (#897); an entered variant
+# is passed through, JSON-encoded or raw.
+def test_parse_variant():
+    parse = load_module()._parse_variant
+    print("-- variant parsing")
+    check("snapmaker empty variant stays empty",
+          parse({"extra": {"variant": ""}}), "")
+    check("snapmaker missing variant stays empty",
+          parse({"extra": {}}), "")
+    check("snapmaker missing extra stays empty",
+          parse({}), "")
+    check("snapmaker entered variant passes through",
+          parse({"extra": {"variant": "Silk"}}), "Silk")
+    check("snapmaker encoded variant is decoded",
+          parse({"extra": {"variant": '"Silk"'}}), "Silk")
+    check("generic empty variant stays empty",
+          parse({"extra": {"variant": ""}}), "")
+    check("generic entered variant passes through",
+          parse({"extra": {"variant": "Matte"}}), "Matte")
 
 
 def last_set(link):
@@ -313,6 +340,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("url", help="Spoolman URL, e.g. http://localhost:7912")
     URL = parser.parse_args().url.rstrip("/")
+
+    test_parse_variant()
 
     version = str(api("GET", "/info").get("version") or "")
     match = re.match(r"v?(\d+)\.(\d+)\.(\d+)", version)
