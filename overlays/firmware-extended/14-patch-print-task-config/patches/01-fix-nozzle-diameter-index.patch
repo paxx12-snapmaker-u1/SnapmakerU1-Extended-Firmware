@@ -1,0 +1,15 @@
+--- rootfs.original/home/lava/klipper/klippy/extras/print_task_config.py
++++ rootfs/home/lava/klipper/klippy/extras/print_task_config.py
+@@ -1416,10 +1416,10 @@
+             if nozzle_diameter is not None:
+                 for i in range(PHYSICAL_EXTRUDER_NUM):
+                     if tmp_print_task_config['extruders_used'][i]:
+-                        if abs(tmp_print_task_config_2['nozzle_diameter'][0] - actual_nozzle_diameter[i]) > 0.001:
++                        if abs(tmp_print_task_config_2['nozzle_diameter'][i] - actual_nozzle_diameter[i]) > 0.001:
+                             exception_code = 14
+                             raise gcmd.error(f"[print_task_config] nozzle diameter mismatch:" +
+-                                                f"f{i}_{tmp_print_task_config_2['nozzle_diameter'][0]} != e{i}_{actual_nozzle_diameter[i]}")
++                                                f"f{i}_{tmp_print_task_config_2['nozzle_diameter'][i]} != e{i}_{actual_nozzle_diameter[i]}")
+ 
+             # check filament volume type
+             if filament_volume_type is not None:
