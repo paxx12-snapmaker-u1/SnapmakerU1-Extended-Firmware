@@ -22,10 +22,9 @@ Signed-off-by: Kevin O'Connor <kevin@koconnor.net>
  1 file changed, 19 insertions(+), 19 deletions(-)
 
 diff --git a/klippy/toolhead.py b/klippy/toolhead.py
-index 363959ed0..6f21e5a71 100644
 --- a/klippy/toolhead.py
 +++ b/klippy/toolhead.py
-@@ -92,33 +92,33 @@ class Move:
+@@ -98,31 +98,31 @@
              return
          # Allow extruder to calculate its maximum junction
          extruder_v2 = self.toolhead.extruder.calc_junction(prev_move, self)
@@ -49,6 +48,7 @@ index 363959ed0..6f21e5a71 100644
 -        quarter_tan_theta_d2 = .25 * sin_theta_d2 / cos_theta_d2
 -        move_centripetal_v2 = self.delta_v2 * quarter_tan_theta_d2
 -        prev_move_centripetal_v2 = prev_move.delta_v2 * quarter_tan_theta_d2
+-        
 +        sin_theta_d2 = math.sqrt(max(0.5*(1.0-junction_cos_theta), 0.))
 +        cos_theta_d2 = math.sqrt(max(0.5*(1.0+junction_cos_theta), 0.))
 +        one_minus_sin_theta_d2 = 1. - sin_theta_d2
@@ -71,13 +71,8 @@ index 363959ed0..6f21e5a71 100644
 -            extruder_v2, self.max_cruise_v2, prev_move.max_cruise_v2,
 -            prev_move.max_start_v2 + prev_move.delta_v2)
 +        self.max_start_v2 = max_start_v2
-         self.max_smoothed_v2 = min(
--            self.max_start_v2
--            , prev_move.max_smoothed_v2 + prev_move.smooth_delta_v2)
-+            max_start_v2, prev_move.max_smoothed_v2 + prev_move.smooth_delta_v2)
-     def set_junction(self, start_v2, cruise_v2, end_v2):
-         # Determine accel, cruise, and decel portions of the move distance
-         half_inv_accel = .5 / self.accel
+         self.z_dv2 = None
+         if (self.z_junction_dv is not None and self.z_junction_dv_enable
+                 and (abs(self.axes_d[2]) > self.z_junction_min_dz
 -- 
 2.47.3
-

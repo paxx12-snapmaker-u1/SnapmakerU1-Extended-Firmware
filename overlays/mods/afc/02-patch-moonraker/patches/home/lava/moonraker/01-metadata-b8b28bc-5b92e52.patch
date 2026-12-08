@@ -40,7 +40,7 @@
  
  logging.basicConfig(stream=sys.stderr, level=logging.INFO)
  logger = logging.getLogger("metadata")
-@@ -145,17 +153,18 @@
+@@ -160,17 +168,18 @@
  class BaseSlicer(object):
      def __init__(self, file_path: str) -> None:
          self.path = file_path
@@ -65,7 +65,7 @@
          self.size: int = fsize
  
      def _check_has_objects(self,
-@@ -189,7 +198,14 @@
+@@ -204,7 +213,14 @@
                  return True
          return False
  
@@ -81,7 +81,7 @@
          return None
  
      def has_objects(self) -> bool:
-@@ -199,14 +215,14 @@
+@@ -214,14 +230,14 @@
          m = re.search(r"\n[MG]\d+\s.*\n", self.header_data)
          if m is None:
              return None
@@ -98,7 +98,7 @@
  
      def parse_first_layer_height(self) -> Optional[float]:
          return None
-@@ -250,6 +266,18 @@
+@@ -265,6 +281,18 @@
      def parse_filament_colors(self) -> Optional[List[str]]:
          return None
  
@@ -114,10 +114,10 @@
 +    def parse_mmu_print(self) -> Optional[int]:
 +        return None
 +
-     def parse_estimated_time(self) -> Optional[float]:
+     def parse_filament_is_support(self) -> Optional[List[int]]:
          return None
  
-@@ -262,6 +290,9 @@
+@@ -280,6 +308,9 @@
      def parse_first_layer_extr_temp(self) -> Optional[float]:
          return None
  
@@ -127,7 +127,7 @@
      def parse_thumbnails(self) -> Optional[List[Dict[str, Any]]]:
          for data in [self.header_data, self.footer_data]:
              thumb_matches: List[str] = re.findall(
-@@ -406,9 +437,6 @@
+@@ -424,9 +455,6 @@
          return None
  
  class UnknownSlicer(BaseSlicer):
@@ -137,7 +137,7 @@
      def parse_first_layer_height(self) -> Optional[float]:
          return regex_find_min_float(r"G1\sZ(%F)\s", self.header_data)
  
-@@ -424,11 +452,8 @@
+@@ -442,11 +470,8 @@
      def parse_chamber_temp(self) -> Optional[float]:
          return regex_find_float(r"M191 S(%F)", self.header_data)
  
@@ -150,7 +150,7 @@
          aliases = {
              'PrusaSlicer': r"PrusaSlicer\s(.*)\son",
              'SuperSlicer': r"SuperSlicer\s(.*)\son",
-@@ -443,11 +468,10 @@
+@@ -461,11 +486,10 @@
          for name, expr in aliases.items():
              match = re.search(expr, data)
              if match:
@@ -166,7 +166,7 @@
  
      def has_objects(self) -> bool:
          return self._check_has_objects(
-@@ -531,7 +555,14 @@
+@@ -549,7 +573,14 @@
          return None
  
      def parse_filament_type(self) -> Optional[str]:
@@ -180,9 +180,9 @@
 +            return result[0]
 +        return None
  
-     def parse_filament_volume_type(self) -> Optional[str]:
-         result = regex_find_string(r";\sfilament_volume_type\s=\s(%S)", self.footer_data)
-@@ -561,15 +592,48 @@
+     def parse_filament_is_support(self) -> Optional[List[int]]:
+         line = regex_find_string(
+@@ -588,15 +619,48 @@
          return None
  
      def parse_filament_name(self) -> Optional[str]:
@@ -233,7 +233,7 @@
      def parse_estimated_time(self) -> Optional[float]:
          time_match = re.search(
              r';\sestimated\sprinting\stime.*', self.footer_data)
-@@ -615,9 +679,16 @@
+@@ -642,9 +706,16 @@
              if nozzle_diameter_list:
                  return nozzle_diameter_list
          return None
@@ -250,7 +250,7 @@
      def parse_line_width(self) -> Optional[float]:
          return regex_find_float(r";\sline_width\s=\s(%F)", self.footer_data)
  
-@@ -686,14 +757,13 @@
+@@ -713,14 +784,13 @@
  
  
  class Slic3rPE(PrusaSlicer):
@@ -270,7 +270,7 @@
  
      def parse_filament_total(self) -> Optional[float]:
          return regex_find_float(r"filament\sused\s=\s(%F)mm", self.footer_data)
-@@ -702,14 +772,13 @@
+@@ -729,14 +799,13 @@
          return None
  
  class Slic3r(Slic3rPE):
@@ -290,7 +290,7 @@
  
      def parse_filament_total(self) -> Optional[float]:
          filament = regex_find_float(
-@@ -726,14 +795,13 @@
+@@ -753,14 +822,13 @@
          return None
  
  class Cura(BaseSlicer):
@@ -310,7 +310,7 @@
  
      def has_objects(self) -> bool:
          return self._check_has_objects(self.header_data, r"\n;MESH:")
-@@ -751,13 +819,30 @@
+@@ -778,14 +846,31 @@
          return regex_find_float(r";MAXZ:(%F)", self.header_data)
  
      def parse_filament_total(self) -> Optional[float]:
@@ -333,7 +333,7 @@
 +        if filament_weights:
 +            return sum(filament_weights)
 +        return None
-+
+ 
 +    def parse_filament_weights(self) -> Optional[List[float]]:
 +        line = regex_find_string(r';Filament\sweight\s=\s\[(%S)\]', self.header_data)
 +        if line:
@@ -343,10 +343,11 @@
 +            if weights:
 +                return weights
 +        return None
- 
++
      def parse_filament_type(self) -> Optional[str]:
          return regex_find_string(r";Filament\stype\s=\s(%S)", self.header_data)
-@@ -852,16 +937,14 @@
+ 
+@@ -879,16 +964,14 @@
          return thumbs
  
  class Simplify3D(BaseSlicer):
@@ -369,7 +370,7 @@
  
      def parse_first_layer_height(self) -> Optional[float]:
          return regex_find_min_float(r"G1\sZ(%F)\s", self.header_data)
-@@ -962,16 +1045,16 @@
+@@ -989,16 +1072,16 @@
          )
  
  class KISSlicer(BaseSlicer):
@@ -391,7 +392,7 @@
  
      def parse_first_layer_height(self) -> Optional[float]:
          return regex_find_float(
-@@ -1013,14 +1096,13 @@
+@@ -1040,14 +1123,13 @@
  
  
  class IdeaMaker(BaseSlicer):
@@ -411,7 +412,7 @@
  
      def has_objects(self) -> bool:
          return self._check_has_objects(self.header_data, r"\n;PRINTING:")
-@@ -1090,15 +1172,14 @@
+@@ -1117,15 +1199,14 @@
              r";Dimension:(?:\s\d+\.\d+){3}\s(%F)", self.header_data)
  
  class IceSL(BaseSlicer):
@@ -432,7 +433,7 @@
  
      def parse_first_layer_height(self) -> Optional[float]:
          return regex_find_float(
-@@ -1156,7 +1237,7 @@
+@@ -1183,7 +1264,7 @@
              r";\snozzle_diameter_mm_0\s:\s+(%F)", self.header_data)
  
  class KiriMoto(BaseSlicer):
@@ -441,7 +442,7 @@
          variants: Dict[str, str] = {
              "Kiri:Moto": r"; Generated by Kiri:Moto (\d.+)",
              "SimplyPrint": r"; Generated by Kiri:Moto \(SimplyPrint\) (.+)"
-@@ -1164,11 +1245,10 @@
+@@ -1191,11 +1272,10 @@
          for name, pattern in variants.items():
              match = re.search(pattern, data)
              if match:
@@ -457,7 +458,7 @@
  
      def parse_first_layer_height(self) -> Optional[float]:
          return regex_find_float(
-@@ -1216,7 +1296,6 @@
+@@ -1243,7 +1323,6 @@
          )
  
  
@@ -465,7 +466,7 @@
  SUPPORTED_SLICERS: List[Type[BaseSlicer]] = [
      PrusaSlicer, Slic3rPE, Slic3r, Cura, Simplify3D,
      KISSlicer, IdeaMaker, IceSL, KiriMoto
-@@ -1236,6 +1315,11 @@
+@@ -1263,6 +1342,11 @@
      'filament_name',
      'filament_type',
      'filament_colors',
@@ -477,8 +478,8 @@
      'filament_weight',
      'filament_colour',
      'filament_multi_colors',
-@@ -1258,9 +1342,18 @@
-     'filament_volume_type',
+@@ -1286,9 +1370,18 @@
+     'filament_is_support',
      'process_flow_support',
      'print_sequence',
 -    'thumbnails']
@@ -498,7 +499,7 @@
      try:
          from preprocess_cancellation import (
              preprocess_slicer,
-@@ -1273,8 +1366,7 @@
+@@ -1301,8 +1394,7 @@
          return False
      fname = os.path.basename(file_path)
      logger.info(
@@ -508,7 +509,7 @@
      )
      with tempfile.TemporaryDirectory() as tmp_dir_name:
          tmp_file = os.path.join(tmp_dir_name, fname)
-@@ -1305,48 +1397,111 @@
+@@ -1333,48 +1425,111 @@
          shutil.move(tmp_file, file_path)
      return True
  
@@ -647,7 +648,7 @@
      for key in SUPPORTED_DATA:
          func = getattr(slicer, "parse_" + key)
          result = func()
-@@ -1386,12 +1541,23 @@
+@@ -1414,12 +1569,23 @@
      except Exception:
          logger.info(f"Error removing ufp file: {ufp_path}")
  
@@ -677,7 +678,7 @@
      if ufp is not None:
          extract_ufp(ufp, file_path)
      metadata: Dict[str, Any] = {}
-@@ -1399,7 +1565,7 @@
+@@ -1427,7 +1593,7 @@
          logger.info(f"File Not Found: {file_path}")
          sys.exit(-1)
      try:
@@ -686,7 +687,7 @@
      except Exception:
          logger.info(traceback.format_exc())
          sys.exit(-1)
-@@ -1419,12 +1585,15 @@
+@@ -1447,12 +1613,15 @@
      parser = argparse.ArgumentParser(
          description="GCode Metadata Extraction Utility")
      parser.add_argument(
@@ -706,7 +707,7 @@
      )
      parser.add_argument(
          "-u", "--ufp", metavar="<ufp file>", default=None,
-@@ -1432,9 +1601,31 @@
+@@ -1460,9 +1629,31 @@
      )
      parser.add_argument(
          "-o", "--check-objects", dest='check_objects', action='store_true',
