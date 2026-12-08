@@ -4,7 +4,7 @@ diff -uNr rootfs.original/home/lava/origin_printer_data/config/moonraker.conf ro
 @@ -15,6 +15,7 @@
      169.254.0.0/16
      172.16.0.0/12
-     192.0.0.0/8
+     192.168.0.0/16
 +    100.64.0.0/10
      FE80::/10
      ::1/128

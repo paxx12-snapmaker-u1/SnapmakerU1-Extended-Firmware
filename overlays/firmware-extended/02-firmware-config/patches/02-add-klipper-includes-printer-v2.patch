@@ -6,9 +6,9 @@
  [include fluidd.cfg]
  
  [exclude_object]
-@@ -1410,6 +1412,11 @@
- 
- [stepper_resonance_calibrate]
+@@ -1460,6 +1462,11 @@
+         FORCE_MOVE STEPPER=stepper_z DISTANCE={distance} VELOCITY={velocity} ACCEL={accel}
+     {% endif %}
  
 +#################################################################
 +###    extended custom includes
