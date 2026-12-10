@@ -138,6 +138,17 @@ extra.variant = "\"Silk\""
 }
 ```
 
+### Empty variant
+
+An empty (or absent) `variant` is passed through as an empty subtype
+(`SUB_TYPE: ""`) for every vendor, including Snapmaker. SpoolLink used to
+report `Basic` for Snapmaker filaments with no variant, which made
+Snapmaker Orca select the Generic profile (e.g. Generic PETG-CF) instead
+of the Snapmaker one (#897). There is deliberately no fallback and no
+config switch: Spoolman cannot reliably distinguish an absent field from
+an empty one (the field's default is `""`), and a variant that was never
+entered should not be invented.
+
 # Spoolman Native Tags
 
 Spoolman v0.27.0 added NFC/RFID tags keyed on the hardware UID

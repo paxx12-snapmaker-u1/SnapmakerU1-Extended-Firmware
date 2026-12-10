@@ -54,11 +54,16 @@ def _parse_tag_uids(spool: dict) -> List[str]:
             if t.get("uid")]
 
 
-def _parse_variant(vendor: str, filament: dict) -> str:
-    variant = _unquote((filament.get("extra") or {}).get("variant") or "")
-    if variant:
-        return variant
-    return "Basic" if vendor.lower() == "snapmaker" else ""
+def _parse_variant(filament: dict) -> str:
+    # An explicitly empty variant stays empty (#897): SpoolLink used to
+    # report "Basic" for Snapmaker filaments with no variant, which made
+    # Snapmaker Orca map e.g. PETG-CF to Generic instead of the Snapmaker
+    # profile. There is no config switch for the old fallback — no variant
+    # was ever entered, so inventing one is wrong, and Spoolman cannot
+    # reliably distinguish an absent field from an empty one (the field's
+    # default is ""), so an absent-only fallback would behave differently
+    # for the same user intent.
+    return _unquote((filament.get("extra") or {}).get("variant") or "")
 
 
 class SpoolLink:
@@ -584,7 +589,7 @@ class SpoolLink:
         filament = spool.get("filament", {})
         material = filament.get("material", "PLA")
         vendor = (filament.get("vendor") or {}).get("name", "Generic")
-        variant = _parse_variant(vendor, filament)
+        variant = _parse_variant(filament)
 
         if (self._force_generic_vendor
                 and vendor.strip().lower() != "snapmaker"):
