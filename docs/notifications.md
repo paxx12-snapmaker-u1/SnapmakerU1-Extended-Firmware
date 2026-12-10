@@ -9,10 +9,9 @@ sent through ntfy, Pushover, Gotify, Telegram, Discord, email or a webhook.
 Every notification's text and picture can be edited, and you can add your
 own.
 
-<img src="screenshots/pushraker-ntfy-error.png" width="330" alt="An error notification in the ntfy app, with the printer's own text and a camera snapshot">
 <img src="screenshots/pushraker-ntfy-complete.png" width="330" alt="Print complete in the ntfy app, with the snapshot taken before the printer parks">
 
-*Error and print complete notifications*
+*Print complete notification*
 
 [pushraker](https://github.com/noon92/pushraker) is built into the
 firmware, but nothing is sent until you set it up: open **Push
