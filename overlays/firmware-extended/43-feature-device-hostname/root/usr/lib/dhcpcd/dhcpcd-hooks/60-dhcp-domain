@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
+
+# Record the DNS domain from DHCP, so `device-hostname fqdn` can show the
+# printer's full DNS name. Sourced by dhcpcd-run-hooks.
+
+case "$reason" in
+BOUND|RENEW|REBIND|REBOOT|INFORM)
+	mkdir -p /run/dhcp-domain
+	printf '%s\n' "$new_domain_name" > "/run/dhcp-domain/$interface"
+	;;
+EXPIRE|FAIL|STOP|RELEASE|NOCARRIER|DEPARTED|STOPPED)
+	rm -f "/run/dhcp-domain/$interface"
+	;;
+esac
