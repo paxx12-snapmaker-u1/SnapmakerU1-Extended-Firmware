@@ -48,6 +48,7 @@ Heavily expanded firmware with extensive features and customization:
 - [Firmware Configuration](firmware_config.md) - Customize firmware behavior via web interface or config file
 - [Fluidd or Mainsail](firmware_config.md#web) (selectable) - Choose your preferred web interface
 - [Firmware Upgrade Channels](firmware_upgrade.md) - Redirect or disable the stock firmware-update check
+- [Printer Hostname](hostname.md) - Use the printer name (or a custom name) as the network hostname, so routers can register it in DNS
 
 **Camera & Media:**
 
