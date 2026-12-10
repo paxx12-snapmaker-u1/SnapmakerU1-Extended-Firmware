@@ -80,6 +80,18 @@ The directory is moved aside by `extended-recover`, and removed by
 `full-recover`, along with the rest of the extended configuration — see
 [Data Persistence](data_persistence.md).
 
+## Permissions
+
+HelixScreen runs as root, and the directories and files it creates under
+`printer_data/config/extended/helixscreen/` (notably `themes/`, on first
+theme save) inherit a restrictive root umask, so they can end up owned by
+`root` with mode 750/640. Moonraker runs as `lava` and its recursive scan
+of the `config` root aborts when it cannot list such a directory
+(`#860`, `#716`). The firmware repairs the tree at every Moonraker start
+(`/etc/hooks/moonraker.d/30-helixscreen-themes.sh`) and pre-creates `themes/`
+with the right owner and mode at every `lmd` start, so a bad directory never
+survives a reboot — no manual `chmod` needed.
+
 ## Known limitations
 
 - **The camera must not be set to Disabled.** `lmd` is not started at all in that
