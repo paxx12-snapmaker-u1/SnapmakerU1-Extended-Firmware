@@ -149,7 +149,10 @@ over CAN bus. It:
 - Exposes an **Enable AFC-Klipper-Add-On Plugin** toggle under
   **Snapmaker Components** in Fluidd/Mainsail firmware config, which runs
   AFC-Klipper-Add-On's own installer to wire it into Klipper. It is disabled
-  by default even on `extended-afc` builds.
+  by default even on `extended-afc` builds. AFC Lite and the full add-on
+  are mutually exclusive: enabling the full add-on removes AFC Lite's
+  config, and enabling AFC Lite while the full add-on is active is
+  refused — disable the full add-on first.
 
 ### Directory Structure
 

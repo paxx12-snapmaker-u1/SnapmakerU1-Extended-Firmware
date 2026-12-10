@@ -21,6 +21,11 @@ settings:
               - bash
               - -xc
               - |
+                if test -f /home/lava/klipper/klippy/extras/AFC_utils.py; then
+                  echo "ERROR: AFC-Klipper-Add-On is enabled. AFC Lite and the full AFC add-on cannot be enabled at the same time."
+                  echo "Disable AFC-Klipper-Add-On first, then enable AFC Lite."
+                  exit 1
+                fi
                 ln -sf /usr/local/share/firmware-config/tweaks/klipper/afc.cfg /oem/printer_data/config/extended/klipper/afc.cfg &&
                 echo "AFC enabled. Restarting Klipper..." &&
                 /etc/init.d/S60klipper restart
