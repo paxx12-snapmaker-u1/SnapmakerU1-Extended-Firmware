@@ -1,0 +1,32 @@
+--- rootfs.original/home/lava/klipper/klippy/extras/filament_detect.py
++++ rootfs/home/lava/klipper/klippy/extras/filament_detect.py
+@@ -1,4 +1,5 @@
+ import logging, os
++import hashlib
+ from . import filament_protocol
+ from . import filament_protocol_ndef
+ from . import fm175xx_reader
+@@ -331,6 +332,23 @@
+             if params:
+                 raise web_request.error("unsupported fields: %s" % (', '.join(sorted(params.keys()))))
+ 
++            # A tag with no SKU (OpenRFID never posts one, and OpenSpool
++            # tags have none) would otherwise store SKU 0, and
++            # print_task_config's dedup guard (same SKU + same OFFICIAL)
++            # would swallow every later spool swap on the channel.
++            # Derive a stable per-tag SKU from the card UID so distinct
++            # tags differ. A poster-supplied non-zero SKU wins. Same
++            # construction as filament_protocol_ndef.openspool_parse_payload.
++            if not filament_info['SKU']:
++                uid = filament_info.get('CARD_UID')
++                if isinstance(uid, (list, tuple)) and len(uid) > 0:
++                    try:
++                        sku = int.from_bytes(
++                            hashlib.sha256(bytes(uid)).digest()[:4], 'little')
++                        filament_info['SKU'] = sku or 1
++                    except (ValueError, TypeError):
++                        pass
++
+             filament_info['OFFICIAL'] = has_params
+             filament_info['CARD_EVENT_TIME'] = self.reactor.monotonic()
+             self._state[channel] = FILAMENT_DT_STATE_IDLE

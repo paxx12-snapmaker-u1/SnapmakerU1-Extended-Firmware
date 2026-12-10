@@ -2,6 +2,7 @@
 # SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
 # SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
 
+import hashlib
 import io
 import json
 import logging
@@ -220,6 +221,18 @@ def openspool_parse_payload(payload, card_uid=[]):
         info['OTHER_LAYER_TEMP'] = info['HOTEND_MIN_TEMP']
 
         info['SKU'] = 0
+        # OpenSpool tags carry no SKU, so every one decoded as official
+        # SKU 0 and print_task_config's dedup guard (same SKU + same
+        # OFFICIAL) swallowed spool swaps. Derive a stable per-tag SKU
+        # from the card UID so distinct tags differ. Same construction
+        # as filament_detect's set endpoint.
+        if card_uid:
+            try:
+                sku = int.from_bytes(
+                    hashlib.sha256(bytes(card_uid)).digest()[:4], 'little')
+                info['SKU'] = sku or 1
+            except (ValueError, TypeError):
+                pass
         info['MF_DATE'] = '19700101'
         info['RSA_KEY_VERSION'] = 0
         info['OFFICIAL'] = True

@@ -196,6 +196,29 @@ def main():
     expect("CARD_EVENT_TIME is still stamped on a clear (it marks detection activity, not tag content)")
     check("rfid.CARD_EVENT_TIME > 0 after clear", rfid.get("CARD_EVENT_TIME", 0) > 0, True)
 
+    section("Step 8: derive SKU from CARD_UID when no SKU is posted")
+    reset(host)
+    op(f"set-rfid channel=0 with CARD_UID={RFID_CARD_UID}, no SKU")
+    fd.cmd_set_rfid(host, 0, RFID_VENDOR, RFID_TYPE, RFID_SUBTYPE, RFID_COLOR,
+                    card_uid=RFID_CARD_UID)
+    rfid, ptc = get_state(host)
+    expect("SKU is derived from the UID: non-zero and stable across identical sets")
+    sku_a = rfid.get("SKU")
+    check("rfid.SKU derived (non-zero)", sku_a is not None and sku_a != 0, True)
+    op(f"set-rfid channel=0 again with the same CARD_UID={RFID_CARD_UID}")
+    fd.cmd_set_rfid(host, 0, RFID_VENDOR, RFID_TYPE, RFID_SUBTYPE, RFID_COLOR,
+                    card_uid=RFID_CARD_UID)
+    rfid, ptc = get_state(host)
+    check("rfid.SKU stable for the same UID", rfid.get("SKU"), sku_a)
+    op("set-rfid channel=0 with a different CARD_UID, no SKU")
+    other_uid = [0x11, 0x22, 0x33, 0x44]
+    fd.cmd_set_rfid(host, 0, RFID_VENDOR, RFID_TYPE, RFID_SUBTYPE, RFID_COLOR,
+                    card_uid=other_uid)
+    rfid, ptc = get_state(host)
+    check("rfid.SKU differs for a different UID", rfid.get("SKU") != sku_a, True)
+    check("rfid.SKU non-zero for the other UID",
+          rfid.get("SKU") is not None and rfid.get("SKU") != 0, True)
+
     print(f"\n{'OK' if _failures == 0 else 'FAILED'}  {_passes} passed, {_failures} failed")
     sys.exit(0 if _failures == 0 else 1)
 
