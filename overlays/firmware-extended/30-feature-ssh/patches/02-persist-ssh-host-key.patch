@@ -1,0 +1,26 @@
+--- a/etc/init.d/S50dropbear
++++ b/etc/init.d/S50dropbear
+@@ -27,6 +27,23 @@
+ 
+ 	DROPBEAR_ARGS="$DROPBEAR_ARGS -R"
+ 
++	# The SSH host key must survive reboots and firmware updates,
++	# but /etc/dropbear is a symlink to /var/run/dropbear (tmpfs),
++	# so dropbear's -R generation writes a fresh key there on
++	# every boot. Keep the ed25519 host key in the persistent
++	# extended config directory instead, and point dropbear at
++	# it with -r (when -r is given the default key files are
++	# not loaded). -R alone does not do this: it only generates
++	# the default key files, never a -r file, so generate the
++	# key here with dropbearkey the first time it is missing.
++	PERSISTENT_HOST_KEY="/home/lava/printer_data/config/extended/dropbear_ed25519_host_key"
++	mkdir -p "$(dirname "$PERSISTENT_HOST_KEY")"
++	if [ ! -f "$PERSISTENT_HOST_KEY" ]; then
++		/usr/bin/dropbearkey -t ed25519 -f "$PERSISTENT_HOST_KEY"
++	fi
++
++	DROPBEAR_ARGS="$DROPBEAR_ARGS -r $PERSISTENT_HOST_KEY"
++
+ 	# If /etc/dropbear is a symlink to /var/run/dropbear, and
+ 	#   - the filesystem is RO (i.e. we can not rm the symlink),
+ 	#     create the directory pointed to by the symlink.
