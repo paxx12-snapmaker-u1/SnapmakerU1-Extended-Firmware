@@ -16,10 +16,9 @@ Signed-off-by: Kevin O'Connor <kevin@koconnor.net>
  1 file changed, 5 insertions(+), 4 deletions(-)
 
 diff --git a/klippy/toolhead.py b/klippy/toolhead.py
-index 7c4950469..363959ed0 100644
 --- a/klippy/toolhead.py
 +++ b/klippy/toolhead.py
-@@ -104,10 +104,11 @@ class Move:
+@@ -110,10 +110,11 @@
          sin_theta_d2 = math.sqrt(0.5*(1.0-junction_cos_theta))
          R_jd = sin_theta_d2 / (1. - sin_theta_d2)
          # Approximated circle must contact moves no further away than mid-move
@@ -32,9 +31,8 @@ index 7c4950469..363959ed0 100644
 +        quarter_tan_theta_d2 = .25 * sin_theta_d2 / cos_theta_d2
 +        move_centripetal_v2 = self.delta_v2 * quarter_tan_theta_d2
 +        prev_move_centripetal_v2 = prev_move.delta_v2 * quarter_tan_theta_d2
+         
          # Apply limits
          self.max_start_v2 = min(
-             R_jd * self.junction_deviation * self.accel,
 -- 
 2.47.3
-

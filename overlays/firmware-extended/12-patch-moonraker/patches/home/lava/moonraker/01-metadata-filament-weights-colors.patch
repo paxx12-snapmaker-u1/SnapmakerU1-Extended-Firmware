@@ -1,6 +1,6 @@
 --- a/moonraker/components/file_manager/metadata.py
 +++ b/moonraker/components/file_manager/metadata.py
-@@ -86,6 +86,23 @@
+@@ -101,6 +101,23 @@
              pass
      return []
  
@@ -24,30 +24,31 @@
  def regex_find_float(pattern: str, data: str) -> Optional[float]:
      pattern = pattern.replace(r"(%F)", r"([0-9]*\.?[0-9]+)")
      match = re.search(pattern, data)
-@@ -218,6 +235,9 @@
-     def parse_filament_weight_total(self) -> Optional[float]:
+@@ -231,6 +248,9 @@
          return None
  
-+    def parse_filament_weights(self) -> Optional[List[float]]:
+     def parse_filament_weight_total(self) -> Optional[float]:
 +        return None
 +
-     def parse_filament_retract_length_toolchange(self) -> Optional[List[float]]:
++    def parse_filament_weights(self) -> Optional[List[float]]:
          return None
  
-@@ -227,6 +247,9 @@
+     def parse_filament_retract_length_toolchange(self) -> Optional[List[float]]:
+@@ -242,6 +262,9 @@
      def parse_filament_type(self) -> Optional[str]:
          return None
  
 +    def parse_filament_colors(self) -> Optional[List[str]]:
 +        return None
 +
-     def parse_estimated_time(self) -> Optional[float]:
+     def parse_filament_is_support(self) -> Optional[List[int]]:
          return None
  
-@@ -497,6 +520,16 @@
+@@ -514,6 +537,16 @@
+             r"total\sfilament\sused\s\[g\]\s=\s(%F)",
              self.footer_data
          )
- 
++
 +    def parse_filament_weights(self) -> Optional[List[float]]:
 +        line = regex_find_string(r'filament\sused\s\[g\]\s=\s(%S)\n', self.footer_data)
 +        if line:
@@ -57,11 +58,10 @@
 +            if weights:
 +                return weights
 +        return None
-+
+ 
      def parse_filament_type(self) -> Optional[str]:
          return regex_find_string(r";\sfilament_type\s=\s(%S)", self.footer_data)
- 
-@@ -532,6 +565,11 @@
+@@ -559,6 +592,11 @@
              r";\sfilament_settings_id\s=\s(%S)", self.footer_data
          )
  
@@ -73,7 +73,7 @@
      def parse_estimated_time(self) -> Optional[float]:
          time_match = re.search(
              r';\sestimated\sprinting\stime.*', self.footer_data)
-@@ -1197,12 +1235,14 @@
+@@ -1224,12 +1262,14 @@
      'chamber_temp',
      'filament_name',
      'filament_type',
