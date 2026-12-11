@@ -18,6 +18,30 @@ function toApiTimestamp(iso) {
   return iso.replace(/\.\d+Z$/, "").replace(/Z$/, "");
 }
 
+// Descriptor whose `note` resolves (see `upgrade_desc.js`'s `current`) to
+// the device's own `fullversion`, so `unisrv` sees no newer version and
+// never follows `url`.
+function upToDate(url, fullversion, buildProfile) {
+  const noteUrl = new URL("/api/device/firmware/upgrade_desc", url.origin);
+  noteUrl.searchParams.set("current", fullversion);
+
+  return {
+    code: 200,
+    msg: "success",
+    data: {
+      id: 0,
+      name: fullversion,
+      note: noteUrl.toString(),
+      url: new URL("/firmware_upgrade", url.origin).toString(),
+      status: 200,
+      version: fullversion,
+      createDate: toApiTimestamp(new Date().toISOString()),
+      modifiedDate: toApiTimestamp(new Date().toISOString()),
+    },
+    notice: `No '${buildProfile}' build is published by this project, so no upgrade is offered for it.`,
+  };
+}
+
 export async function onRequestGet(context) {
   const { request, env, waitUntil } = context;
   const url = new URL(request.url);
@@ -45,6 +69,14 @@ export async function onRequestGet(context) {
       channel, `${BIN_ASSET_PREFIX}${buildProfile}_`, BIN_ASSET_SUFFIX, env,
     ));
   } catch (err) {
+    // A profile this project never publishes (a fork's or a local build's,
+    // e.g. `extended-<user>`) is answered as "already up to date" rather than
+    // with an error: `unisrv` retries a failed check every 60 seconds for as
+    // long as it is connected to the cloud, but rechecks only once a day
+    // after its own fullversion comes back as the latest one.
+    if (err.noAsset && fullversion) {
+      return cached(cache, waitUntil, request, jsonResponse(upToDate(url, fullversion, buildProfile)));
+    }
     const status = err.status || 502;
     return cached(cache, waitUntil, request, jsonResponse({ code: status, msg: String(err.message || err), data: null }, status));
   }

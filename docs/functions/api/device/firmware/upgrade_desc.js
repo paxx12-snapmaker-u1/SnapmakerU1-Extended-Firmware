@@ -15,10 +15,27 @@ export async function onRequestGet(context) {
   const url = new URL(request.url);
   const releaseId = url.searchParams.get("id") || "";
   const assetId = url.searchParams.get("asset_id") || "";
+  const current = url.searchParams.get("current") || "";
 
   const cache = caches.default;
   const hit = await cache.match(request);
   if (hit) return hit;
+
+  // `latest.js`'s "already up to date" answer for a build profile with no
+  // published image: echoes the device's own fullversion back, so `unisrv`
+  // finds the versions equal and leaves it there. `md5`/`size` must still be
+  // present for `unisrv` to accept the descriptor; they describe nothing.
+  if (current) {
+    return cached(cache, waitUntil, request, jsonResponse({
+      name: current,
+      version: current,
+      fullversion: current,
+      size: 0,
+      md5: "d41d8cd98f00b204e9800998ecf8427e",
+      sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      release_notes: { "en-GB": [] },
+    }));
+  }
 
   if (!releaseId || !assetId) {
     return cached(cache, waitUntil, request, jsonResponse(

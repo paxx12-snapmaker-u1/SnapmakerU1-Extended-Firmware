@@ -10,6 +10,7 @@ quick_actions:
         label: Check for Firmware Upgrade
         description: Check the configured channel for an available firmware upgrade and show its release notes.
         if_cmd: >-
+          [ ! -e /etc/FIRMWARE_UPGRADE_DISABLED ] &&
           [ "$(/usr/local/bin/extended-config.py get /home/lava/printer_data/config/extended/extended2.cfg components upgrade none)" != "none" ]
         cmd:
           - python3

@@ -32,6 +32,21 @@ upgrade: none   # or: stable, testing, develop
 - **develop** — same mirror, but tracks the latest build off the `develop`
   branch — whatever is queued for the next release, ahead of any tag.
 
+## Upstream builds only
+
+Upgrades are only available on images built by this project's own CI in
+[`paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware`](https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware).
+An image built anywhere else — a fork's CI or a local `make build` — ships
+`/etc/FIRMWARE_UPGRADE_DISABLED`, which hides the setting and the quick
+actions and keeps the update check blocked as if `none` were selected, since
+the mirror has no image for that build to upgrade to.
+
+Building with `FIRMWARE_UPGRADE=1` keeps upgrades enabled anyway (e.g. to
+test this feature locally); `FIRMWARE_UPGRADE=0` disables them in any build.
+
+If the mirror is asked about a build profile it never publishes, it answers
+that the printer is already up to date rather than returning an error.
+
 ## What is being sent
 
 When `stable`, `testing`, or `develop` is selected, `unisrv`'s update-check
