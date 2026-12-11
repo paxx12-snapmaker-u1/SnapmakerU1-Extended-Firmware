@@ -1,3 +1,6 @@
-# Grant Klipper access to the explicitly supported CH340/CH341 adapter used
+# Grant Klipper access to the explicitly supported USB-RS485 adapters used
 # with ACE 2 units. Keep the device private to the lava account group.
+# CH340 / CH341, one port
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", GROUP="lava", MODE="0660"
+# CH9104, four ports (daisy chains on a four-port adapter)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d5", GROUP="lava", MODE="0660"

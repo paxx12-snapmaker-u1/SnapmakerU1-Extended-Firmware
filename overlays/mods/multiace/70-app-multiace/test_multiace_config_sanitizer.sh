@@ -86,7 +86,7 @@ MULTIACE_CONFIG_FILE="$CONFIG_FILE"
 TEST_BIN="$TEST_DIR/bin"
 mkdir -p "$TEST_BIN" "$MULTIACE_APP_ROOT/config/extended" \
     "$MULTIACE_APP_ROOT/tools" "$MULTIACE_STATE_DIR"
-printf '%s\n' '1.99' > "$MULTIACE_APP_ROOT/VERSION"
+printf '%s\n' '1.99.1' > "$MULTIACE_APP_ROOT/VERSION"
 cat > "$MULTIACE_APP_ROOT/config/extended/ace.cfg" <<'EOF'
 [ace]
 new_default_option: true
@@ -99,7 +99,7 @@ if ! multiace_merge_config 2>"$TEST_DIR/missing-merge-helper.log"; then
     exit 1
 fi
 cmp -s "$CONFIG_FILE" "$TEST_DIR/before-merge.cfg"
-grep -Fqx '1.99' "$MULTIACE_CONFIG_MERGE_WARNING_VERSION"
+grep -Fqx '1.99.1' "$MULTIACE_CONFIG_MERGE_WARNING_VERSION"
 
 cat > "$TEST_BIN/python3" <<'EOF'
 #!/bin/sh
@@ -123,7 +123,7 @@ export PATH
 multiace_merge_config
 grep -q '^ace_device_count: 2$' "$CONFIG_FILE"
 grep -Fq '# refreshed with the package template' "$CONFIG_FILE"
-grep -Fqx '1.99' "$MULTIACE_CONFIG_TEMPLATE_VERSION"
+grep -Fqx '1.99.1' "$MULTIACE_CONFIG_TEMPLATE_VERSION"
 [ ! -e "$MULTIACE_CONFIG_MERGE_WARNING_VERSION" ]
 
 # A failed merge must leave the user's original file intact and avoid marking
@@ -149,9 +149,11 @@ for temporary in "$CONFIG_FILE".multiace.*; do
 done
 
 # Keep the printer-specific USB permission fix persistent and only match the
-# adapter observed during ACE 2 Pro testing.
+# adapters supported upstream (CH340 and the four-port CH9104).
 UDEV_RULE="$OVERLAY_DIR/root/etc/udev/rules.d/99-multiace-serial.rules"
 grep -Fqx 'SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", GROUP="lava", MODE="0660"' \
+    "$UDEV_RULE"
+grep -Fqx 'SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d5", GROUP="lava", MODE="0660"' \
     "$UDEV_RULE"
 
 # Selecting the managed component must update an older installed package to
@@ -170,9 +172,9 @@ grep -Fq 'value: multiace' "$LINKS_FILE"
 # Keep the package pin on the provider's published release and validate the
 # extra files required by the current managed payload.
 PACKAGE_FILE="$OVERLAY_DIR/root/usr/local/share/extended-pkg/multiace"
-grep -Fqx 'PKG_VERSION="1.99"' "$PACKAGE_FILE"
-grep -Fqx 'PKG_URL="https://github.com/decay71/multiACE/releases/download/v1.99/multiace-managed-1.99.tar.gz"' "$PACKAGE_FILE"
-grep -Fqx 'PKG_SHA256="ffeb7149305da85676324eb4b8732abce9d586c9333c611175e51e9a4239608b"' "$PACKAGE_FILE"
+grep -Fqx 'PKG_VERSION="1.99.1"' "$PACKAGE_FILE"
+grep -Fqx 'PKG_URL="https://github.com/decay71/multiACE/releases/download/v1.99.1/multiace-managed-1.99.1.tar.gz"' "$PACKAGE_FILE"
+grep -Fqx 'PKG_SHA256="c364fd362e1533f04a999ab30175ea2be75c6f754d6b29697973b749457142f5"' "$PACKAGE_FILE"
 grep -Fq 'klipper/extras/ace_gen1_tunnel.py' "$PACKAGE_FILE"
 grep -Fq 'klipper/extras/ace_bus_v2.py' "$PACKAGE_FILE"
 grep -Fq 'tools/post_process_virtual_toolheads.py' "$PACKAGE_FILE"
@@ -188,7 +190,7 @@ grep -Fq 'if ! multiace_merge_config; then' "$COMMON_FILE"
 grep -Fq 'ace_gen1_tunnel.py' "$COMMON_FILE"
 grep -Fq 'ace_bus_v2.py' "$COMMON_FILE"
 DOCS_FILE="$OVERLAY_DIR/../../../../docs/multiace.md"
-grep -Fq 'v1.99' "$DOCS_FILE"
+grep -Fq 'v1.99.1' "$DOCS_FILE"
 grep -Fq 'ships `tools/merge_ace_cfg.py`' "$DOCS_FILE"
 ! grep -Fq 'v1.11b-test' "$DOCS_FILE"
 
