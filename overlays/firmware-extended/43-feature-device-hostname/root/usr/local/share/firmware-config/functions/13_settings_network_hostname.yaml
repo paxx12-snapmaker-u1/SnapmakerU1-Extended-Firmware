@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
+
+settings:
+  network:
+    label: Network
+    items:
+      hostname:
+        label: Hostname
+        description: Name the printer registers with your router (DHCP) and local DNS. Automatic uses the printer name set on the touchscreen or in Fluidd.
+        help_url: http://snapmakeru1-extended-firmware.pages.dev/hostname
+        get_cmd:
+          - /usr/local/sbin/device-hostname
+          - mode
+        options:
+          auto:
+            label: Automatic
+            confirm: "Use the printer name as the hostname? The printer briefly renews its network lease."
+            cmd:
+              - /usr/local/sbin/device-hostname
+              - set-custom
+          override:
+            label: Custom…
+            confirm: "Use a fixed hostname instead of the printer name. The printer briefly renews its network lease."
+            inputs:
+              - name: CUSTOM_HOSTNAME
+                label: Hostname (letters, digits and hyphens, up to 63 characters)
+                placeholder: shop-printer
+                regex: '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$'
+            cmd:
+              - bash
+              - -c
+              - exec /usr/local/sbin/device-hostname set-custom "$CUSTOM_HOSTNAME"
+        default: auto

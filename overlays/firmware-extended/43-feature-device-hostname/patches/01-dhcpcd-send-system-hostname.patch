@@ -1,0 +1,22 @@
+--- a/etc/dhcpcd.conf
++++ b/etc/dhcpcd.conf
+@@ -19,7 +19,9 @@
+ #controlgroup wheel
+ 
+ # Inform the DHCP server of our hostname for DDNS.
+-hostname U1
++# With no name given, dhcpcd sends the system hostname, which
++# device-hostname keeps in sync with the printer name.
++hostname
+ 
+ # Use the hardware address of the interface for the Client ID.
+ clientid
+@@ -48,6 +50,8 @@
+ 
+ # Request a hostname from the network
+ option host_name
++# Never set the hostname from DHCP: device-hostname manages it.
++nohook hostname
+ 
+ # Most distributions have NTP support.
+ #option ntp_servers

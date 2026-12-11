@@ -44,6 +44,7 @@ Toggle settings directly from the web interface:
 | Setting | Options | Description |
 |---------|---------|-------------|
 | Frontend | Fluidd, Mainsail | Switch between web interfaces |
+| Hostname | Automatic, Custom | Use the printer name or a custom name as the network hostname ([Printer Hostname](hostname.md)) |
 | Require Login (Fluidd only) | Enabled, Disabled | Require login for Moonraker API access |
 | Internal Camera | Paxx12, Snapmaker, Disabled | Select camera service |
 | Internal Camera Resolution | 1080p30, 1080p25, 1080p15, 1080p5 | Framerate for the internal camera (paxx12 service only; resolution is fixed at 1080p for AI detection) |
@@ -144,6 +145,10 @@ After saving, reboot the printer.
 - `false` (default) - Remote screen access disabled
 
 Note: Remote screen requires additional Moonraker configuration. See [Remote Screen Access](remote_screen.md) for complete setup.
+
+#### [network]
+
+**hostname** - Custom network hostname (1-63 letters, digits or hyphens). Empty or absent (default) uses the printer name. See [Printer Hostname](hostname.md).
 
 #### [camera]
 
