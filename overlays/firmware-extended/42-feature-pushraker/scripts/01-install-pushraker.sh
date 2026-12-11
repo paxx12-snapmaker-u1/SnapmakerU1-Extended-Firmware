@@ -16,7 +16,7 @@ set -eo pipefail
 # doesn't have yet at this step.
 # The sha256 is PyPI's for the wheel: pip refuses any other file.
 PUSHRAKER_VERSION=0.4.5
-PUSHRAKER_SHA256=
+PUSHRAKER_SHA256=918124072b441ca732169d4e86e669a646cbf3c0b7a15edcb30565589802b105
 
 echo ">> Installing pushraker $PUSHRAKER_VERSION via pip3"
 cache_pip.sh "$ROOTFS_DIR" "pushraker==$PUSHRAKER_VERSION" --hash=sha256:$PUSHRAKER_SHA256
