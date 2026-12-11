@@ -291,6 +291,7 @@ multiace_unmount_modules() {
     multiace_unmount_file /home/lava/klipper/klippy/extras/ace_protocol_v1.py
     multiace_unmount_file /home/lava/klipper/klippy/extras/ace_protocol_v2.py
     multiace_unmount_file /home/lava/klipper/klippy/extras/ace_bg_swap.py
+    multiace_unmount_file /home/lava/klipper/klippy/extras/ace_bus_v2.py
     multiace_unmount_file /home/lava/klipper/klippy/extras/ace_tipform.py
     multiace_unmount_file /home/lava/klipper/klippy/extras/ace_rc522.py
     multiace_unmount_file /home/lava/klipper/klippy/extras/ace_gen1_tunnel.py
@@ -323,6 +324,8 @@ multiace_mount_modules() {
         /home/lava/klipper/klippy/extras/ace_protocol_v2.py || return 1
     multiace_bind_file "$MULTIACE_APP_ROOT/klipper/extras/ace_bg_swap.py" \
         /home/lava/klipper/klippy/extras/ace_bg_swap.py || return 1
+    multiace_bind_file "$MULTIACE_APP_ROOT/klipper/extras/ace_bus_v2.py" \
+        /home/lava/klipper/klippy/extras/ace_bus_v2.py || return 1
     multiace_bind_file "$MULTIACE_APP_ROOT/klipper/extras/ace_tipform.py" \
         /home/lava/klipper/klippy/extras/ace_tipform.py || return 1
     multiace_bind_file "$MULTIACE_APP_ROOT/klipper/extras/ace_rc522.py" \
