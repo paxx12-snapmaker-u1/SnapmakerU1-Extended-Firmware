@@ -3,13 +3,12 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
 // 
 import {
+  CHANNELS,
   cached,
-  findAsset,
-  findRelease,
+  findReleaseAsset,
   jsonResponse,
 } from "../../../_lib/github-releases.js";
 
-const CHANNELS = ["stable", "testing", "develop"];
 const BIN_ASSET_PREFIX = "U1_";
 const BIN_ASSET_SUFFIX = "_upgrade.bin";
 
@@ -39,20 +38,15 @@ export async function onRequestGet(context) {
   }
 
   let release;
+  let binAsset;
+  let resolvedChannel;
   try {
-    release = await findRelease(channel, env);
+    ({ release, asset: binAsset, channel: resolvedChannel } = await findReleaseAsset(
+      channel, `${BIN_ASSET_PREFIX}${buildProfile}_`, BIN_ASSET_SUFFIX, env,
+    ));
   } catch (err) {
     const status = err.status || 502;
     return cached(cache, waitUntil, request, jsonResponse({ code: status, msg: String(err.message || err), data: null }, status));
-  }
-
-  const binAsset = findAsset(release, `${BIN_ASSET_PREFIX}${buildProfile}_`, BIN_ASSET_SUFFIX);
-
-  if (!binAsset) {
-    return cached(cache, waitUntil, request, jsonResponse(
-      { code: 404, msg: `release '${release.tag_name}' has no '${buildProfile}' asset`, data: null },
-      404,
-    ));
   }
 
   let newVersion = (release.name || release.tag_name).replace(/^(?:Rolling:\s*)?v/, "");
@@ -83,6 +77,12 @@ export async function onRequestGet(context) {
       modifiedDate: toApiTimestamp(release.published_at || release.created_at),
     },
   };
+
+  // Kept out of `msg` (left exactly `success`, as stock `unisrv` gets it
+  // from Snapmaker's own API) so only our own quick action surfaces it.
+  if (resolvedChannel !== channel) {
+    body.notice = `No '${buildProfile}' build is published on the '${channel}' channel; offering the '${resolvedChannel}' build instead.`;
+  }
 
   return cached(cache, waitUntil, request, jsonResponse(body));
 }
