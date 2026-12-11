@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
+
+settings:
+  filament_detection:
+    items:
+      rfid_holder_mapping:
+        label: RFID Holder Mapping
+        get_cmd: [/usr/local/bin/rfid_reader_mapping.py, mapping]
+        options:
+          top_left_bottom_left:
+            label: Top Left ↔ Bottom Left
+            confirm: This swaps the toolhead assignments for these holders and keeps the mapping one-to-one. Klipper restarts; do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, swap, "0", "1"]
+          top_left_top_right:
+            label: Top Left ↔ Top Right
+            confirm: This swaps the toolhead assignments for these holders and keeps the mapping one-to-one. Klipper restarts; do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, swap, "0", "2"]
+          top_left_bottom_right:
+            label: Top Left ↔ Bottom Right
+            confirm: This swaps the toolhead assignments for these holders and keeps the mapping one-to-one. Klipper restarts; do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, swap, "0", "3"]
+          bottom_left_top_right:
+            label: Bottom Left ↔ Top Right
+            confirm: This swaps the toolhead assignments for these holders and keeps the mapping one-to-one. Klipper restarts; do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, swap, "1", "2"]
+          bottom_left_bottom_right:
+            label: Bottom Left ↔ Bottom Right
+            confirm: This swaps the toolhead assignments for these holders and keeps the mapping one-to-one. Klipper restarts; do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, swap, "1", "3"]
+          top_right_bottom_right:
+            label: Top Right ↔ Bottom Right
+            confirm: This swaps the toolhead assignments for these holders and keeps the mapping one-to-one. Klipper restarts; do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, swap, "2", "3"]
+      rfid_external_channel_mode:
+        label: External Reader Channels
+        description: Only used with External detection. Leave on Toolhead destination if the external reader sends the destination toolhead number.
+        help_url: https://snapmakeru1-extended-firmware.pages.dev/design/rfid.html#holder-mapping
+        if_cmd: /usr/local/bin/rfid_reader_mapping.py is-external
+        get_cmd: [/usr/local/bin/rfid_reader_mapping.py, external]
+        options:
+          toolhead:
+            label: Toolhead destination (default)
+            confirm: Changing RFID routing restarts Klipper. Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, external, toolhead]
+          reader:
+            label: Physical holder (apply mapping)
+            confirm: Changing RFID routing restarts Klipper. Do not apply during a print.
+            cmd: [/usr/local/bin/rfid_reader_mapping.py, external, reader]
+        default: toolhead

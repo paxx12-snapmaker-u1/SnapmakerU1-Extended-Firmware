@@ -46,6 +46,16 @@
         .row-help:hover { text-decoration: none; opacity: 0.8; }
         .row select { align-self: flex-start; background: var(--card); border: 1px solid #555; border-radius: 6px; padding: 8px 12px; color: var(--text); font-size: 13px; cursor: pointer; min-width: 150px; max-width: 150px; }
         .row select:focus { outline: none; border-color: var(--accent); }
+        .holder-map { background: var(--item); border-radius: 6px; padding: 16px; margin-bottom: 8px; }
+        .holder-map h3 { margin: 0 0 4px; font-size: 15px; }
+        .holder-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+        .holder-tile { min-width: 0; text-align: left; padding: 10px 12px; color: var(--text); background: var(--card); border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
+        .holder-tile:hover { border-color: var(--muted); }
+        .holder-tile[aria-pressed="true"] { border-color: var(--accent); }
+        .holder-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .holder-tile strong { display: block; margin-top: 4px; font-size: 14px; }
+        .holder-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+        .holder-preview { margin-right: auto; min-height: 1.5em; }
         .links-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
         .link-item { background: var(--item); padding: 12px 16px; border-radius: 6px; text-decoration: none; display: flex; align-items: center; gap: 10px; transition: background 0.2s; }
         .link-item:hover { background: var(--hover); }
@@ -321,6 +331,83 @@
             }
         }
 
+        const holders = [
+            { id: 'top_left', label: 'Holder 1 · Upper left' },
+            { id: 'bottom_left', label: 'Holder 2 · Lower left' },
+            { id: 'top_right', label: 'Holder 3 · Upper right' },
+            { id: 'bottom_right', label: 'Holder 4 · Lower right' }
+        ];
+
+        function renderHolderMap(current) {
+            if (!/^[0-3](,[0-3]){3}$/.test(current) || new Set(current.split(',')).size !== 4) {
+                return '<div class="holder-map">Could not read the RFID holder mapping. Reload to try again.</div>';
+            }
+            const heads = current.split(',').map(Number);
+            return `<section class="holder-map" data-holder-map aria-labelledby="holder-map-title">
+                <h3 id="holder-map-title">RFID holder mapping</h3>
+                <p class="row-desc">Spool holder positions are shown from the front (touchscreen side). Select two holders to swap their toolheads.</p>
+                <div class="holder-grid">
+                    ${[0, 2, 1, 3].map(index => `<button class="holder-tile" type="button" data-holder="${index}" aria-pressed="false">
+                        <span class="row-desc">${holders[index].label}</span>
+                        <strong>Toolhead ${heads[index] + 1}</strong>
+                    </button>`).join('')}
+                </div>
+                <div class="holder-footer">
+                    <span class="row-desc holder-preview" aria-live="polite"></span>
+                    <button class="btn btn-secondary" type="button" data-clear-swap disabled>Clear</button>
+                    <button class="btn btn-primary" type="button" data-apply-swap disabled>Apply swap</button>
+                </div>
+            </section>`;
+        }
+
+        function setupHolderMap(container, setting) {
+            const panel = container.querySelector('[data-holder-map]');
+            if (!panel) return;
+            const heads = setting.current.split(',').map(Number);
+            const tiles = [...panel.querySelectorAll('[data-holder]')];
+            const preview = panel.querySelector('.holder-preview');
+            const clear = panel.querySelector('[data-clear-swap]');
+            const apply = panel.querySelector('[data-apply-swap]');
+            let selected = [];
+
+            function updateSelection() {
+                for (const tile of tiles) {
+                    tile.setAttribute('aria-pressed', selected.includes(Number(tile.dataset.holder)));
+                }
+                const [first, second] = selected;
+                const ready = selected.length === 2;
+                clear.disabled = selected.length === 0;
+                apply.disabled = !ready;
+                preview.textContent = ready
+                    ? `Holder ${first + 1} → Toolhead ${heads[second] + 1} · Holder ${second + 1} → Toolhead ${heads[first] + 1}`
+                    : selected.length ? 'Select one more holder.' : '';
+            }
+
+            for (const tile of tiles) {
+                tile.onclick = () => {
+                    const index = Number(tile.dataset.holder);
+                    if (selected.includes(index)) {
+                        selected = selected.filter(holder => holder !== index);
+                    } else if (selected.length === 2) {
+                        selected = [index];
+                    } else {
+                        selected.push(index);
+                    }
+                    updateSelection();
+                };
+            }
+            clear.onclick = () => {
+                selected = [];
+                updateSelection();
+            };
+            apply.onclick = () => {
+                const option = [...selected].sort((a, b) => a - b).map(index => holders[index].id).join('_');
+                if (!Object.hasOwn(setting.options, option)) return;
+                showConfirmModal('Apply holder swap', `${preview.textContent}\n\nKlipper restarts when you apply the swap. Apply only when the printer is idle.`,
+                    () => doUpdateSetting(setting.id, option));
+            };
+        }
+
         async function loadSettings() {
             const container = $('settings-container');
             const card = container.closest('.card');
@@ -338,6 +425,7 @@
                     `<div class="group-section">
                         <div class="group-title">${group.label}</div>
                         ${group.items.filter(setting => !setting.hidden || showHidden).map(setting => {
+                            if (setting.id === 'rfid_holder_mapping') return renderHolderMap(setting.current);
                             const options = Object.entries(setting.options)
                                 .filter(([optKey, optVal]) => !optVal.hidden || optKey === setting.current || showHidden)
                                 .map(([optKey, optVal]) => {
@@ -353,6 +441,8 @@
                         }).join('')}
                     </div>`
                 ).join('');
+                const holderMapping = grouped.filament_detection?.items.find(setting => setting.id === 'rfid_holder_mapping');
+                if (holderMapping) setupHolderMap(container, holderMapping);
             } catch (e) {
                 container.innerHTML = `<div class="loading" style="color:var(--error)">Error: ${e.message}</div>`;
             }
