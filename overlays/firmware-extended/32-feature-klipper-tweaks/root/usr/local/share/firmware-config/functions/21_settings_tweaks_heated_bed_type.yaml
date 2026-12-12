@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+
+settings:
+  tweaks:
+    items:
+      aftermarket_bed:
+        label: Heated Bed Type
+        description: Select the installed heated bed.
+        help_url: https://snapmakeru1-extended-firmware.pages.dev/tweaks#heated-bed-type
+        get_cmd:
+          - bash
+          - -c
+          - |
+            if test -f /oem/printer_data/config/extended/klipper/r3men_bed.cfg; then
+              echo "r3men_bed"
+            else
+              echo "stock"
+            fi
+        options:
+          stock:
+            label: Stock
+            cmd:
+              - bash
+              - -ec
+              - |
+                rm -f /oem/printer_data/config/extended/klipper/r3men_bed.cfg
+                echo "Stock bed selected. Restarting Klipper..."
+                /etc/init.d/S60klipper restart
+          r3men_bed:
+            label: R3men Graphite Bed
+            confirm: Select this option only if the R3men graphite heated bed is installed. It changes bed heater and Z-axis settings.
+            cmd:
+              - bash
+              - -ec
+              - |
+                mkdir -p /oem/printer_data/config/extended/klipper
+                cp -v /usr/local/share/firmware-config/tweaks/klipper/r3men_bed.cfg /oem/printer_data/config/extended/klipper/r3men_bed.cfg
+                echo "R3men graphite bed selected. Restarting Klipper..."
+                /etc/init.d/S60klipper restart
+        default: stock
