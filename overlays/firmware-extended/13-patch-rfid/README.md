@@ -29,6 +29,13 @@ Patch set in `overlays/firmware-extended/13-rfid-support/patches`:
   - Adds `CARD_EVENT_TIME` (`self.reactor.monotonic()`, `float`) to `FILAMENT_INFO_STRUCT`,
     stamped in `_filament_info_update` and directly in `_handle_filament_detect_set` on every
     write to a channel's record.
+- `11-require-explicit-clear-for-filament-detect-set.patch`
+  - A bare or UID-only `filament_detect/set` post no longer wipes an
+    officially-filled slot: only a full update or an explicit `"clear": true`
+    may clear it. A single failed re-scan (spool out of range mid-feed, #847)
+    or a "read spool tags" that finds no tag (#722) can no longer erase a good
+    preload read or a manual Spoolman assignment. A UID-only post still records
+    the UID in the live record so SpoolLink can resolve the spool from it.
 
 ## API Contract
 
