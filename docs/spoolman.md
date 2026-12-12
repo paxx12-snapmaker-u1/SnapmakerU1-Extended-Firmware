@@ -89,6 +89,32 @@ The setting is stored as `tag_store` (`card_uids` or `native`) in the
 `[spoolman]` section of `extended2.cfg`. Editing it by hand switches the store
 without moving any links.
 
+## Location Mirroring
+
+When **Mirror Spoolman Location** is enabled (hidden setting under
+**Settings > Snapmaker Components > Spoolman Integration**, off by default),
+SpoolLink keeps each spool's Spoolman location in step with the toolhead it is
+loaded on:
+
+- Loading a spool on extruder `T<n>` sets its Spoolman location to
+  `<printer> T<n>`, so the location column in Spoolman — and any Spoolman app
+  — shows where a spool physically is, even when OrcaSlicer is closed and a tag
+  is scanned straight at the printer.
+- Unloading a spool clears its location, but only when the location still
+  names that head (`<printer> T<n>`). Locations you set yourself — "Drawer",
+  a shelf, another printer's slot — are never overwritten.
+- `print_task_config.filament_spool_id` remains the source of truth for
+  reading which spool is on which head; this only writes Spoolman's location
+  column. All Spoolman writes are best-effort: failures are logged and never
+  interrupt a bind.
+
+The printer name defaults to the printer's hostname; set `printer_name` under
+`[spoolman]` in `extended2.cfg` to override it. Because this runs inside the
+printer's Moonraker, it covers RFID scans, `SET_SPOOL_ID` and OrcaSlicer binds
+alike — the u1control OrcaSlicer plugin offers the same opt-in
+([bloodf/u1control#254](https://github.com/bloodf/u1control/pull/254)) but
+only fires while OrcaSlicer is open.
+
 ## Apps
 
 Community apps that support SpoolLink, so scanning a tag resolves its spool
