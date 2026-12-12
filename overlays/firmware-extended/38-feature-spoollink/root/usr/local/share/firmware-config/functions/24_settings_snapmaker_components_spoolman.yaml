@@ -158,3 +158,58 @@ settings:
                 /etc/init.d/S61moonraker start
                 exit $RC
         default: card_uids
+      spoolman_mirror_location:
+        label: Mirror Spoolman Location
+        description: |
+          Keep each loaded spool's Spoolman location in step with the toolhead
+          it is on (<printer> T1..T4), even when OrcaSlicer is closed. Locations
+          you set yourself (e.g. "Drawer") are never overwritten.
+        help_url: http://snapmakeru1-extended-firmware.pages.dev/spoolman#location-mirroring
+        hidden: true
+        if_cmd: test -n "$(/usr/local/bin/extended-config.py get /oem/printer_data/config/extended/extended2.cfg spoolman host '' 2>/dev/null)"
+        get_cmd:
+          - bash
+          - -c
+          - |
+            MIRROR=$(/usr/local/bin/extended-config.py get /oem/printer_data/config/extended/extended2.cfg spoolman mirror_location false 2>/dev/null)
+            if [ "$MIRROR" = "true" ]; then echo "enabled"; else echo "disabled"; fi
+        options:
+          enabled:
+            label: Enabled
+            confirm: "Mirror loaded spools to Spoolman location?\n\nEach time a spool is loaded or unloaded on a toolhead, its Spoolman location is set to <printer> T<n> (or cleared), so the location column stays current in any Spoolman app. Locations you set yourself (e.g. \"Drawer\") are never overwritten. Moonraker restarts."
+            inputs:
+              - name: PRINTER_NAME
+                label: Printer name
+                placeholder: "uses the printer's hostname when blank"
+            cmd:
+              - bash
+              - -c
+              - |
+                CFG=/oem/printer_data/config/extended/extended2.cfg
+                /usr/local/bin/extended-config.py add "$CFG" spoolman mirror_location true || {
+                  echo "ERROR: Failed to enable location mirroring."
+                  exit 1
+                }
+                if [ -n "${PRINTER_NAME}" ]; then
+                  /usr/local/bin/extended-config.py add "$CFG" spoolman printer_name "${PRINTER_NAME}" || {
+                    echo "ERROR: Failed to set printer name."
+                    exit 1
+                  }
+                fi
+                echo "Location mirroring enabled. Restarting Klipper and Moonraker..."
+                /etc/init.d/S60klipper restart
+                /etc/init.d/S61moonraker restart
+          disabled:
+            label: Disabled
+            cmd:
+              - bash
+              - -c
+              - |
+                CFG=/oem/printer_data/config/extended/extended2.cfg
+                /usr/local/bin/extended-config.py add "$CFG" spoolman mirror_location false || {
+                  echo "ERROR: Failed to disable location mirroring."
+                  exit 1
+                }
+                echo "Location mirroring disabled. Restarting Moonraker..."
+                /etc/init.d/S61moonraker restart
+        default: disabled
