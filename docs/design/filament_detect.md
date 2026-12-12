@@ -105,6 +105,13 @@ The endpoint has three modes determined by the filament fields present in `info`
 
 `CARD_UID` and `CARD_TYPE` are both popped before `has_params` is computed, so they never contribute to `OFFICIAL`. `CARD_TYPE` is populated automatically on hardware reads (`NTAG` via `filament_protocol_ndef`, `M1` via `filament_protocol`).
 
+A non-empty `CARD_UID` may only be assigned to one channel at a time. Repeating the same UID, but assigning it to another channel is rejected with an API
+error. The first successful assignment remains authoritative until that channel is cleared.
+
+The same rule applies to hardware reads: if a read returns a `CARD_UID` that another channel already holds, the read is discarded for this channel (the live record is reset to defaults). Slots 3/4 share one reader chip, so one slot's coil can wake the neighbour's tag; without this check the neighbour's spool would be assigned to both channels.
+
+A load or boot re-read that finds no tag at all (tag activation fails) clears the channel's stored spool value instead of keeping it. A spool with no tag must read as empty — the previous behaviour kept the last stored value forever, so one bad read could stick for the life of the printer. A tag that is present but unreadable (read error, unknown card type, parse error) deliberately does not clear: the stored value may still be right.
+
 ## openrfid Integration
 
 `openrfid_u1_base.cfg` registers two webhook exporters that drive `filament_detect/set` automatically:
