@@ -22,3 +22,18 @@ excluding docs/ directory changes to keep patches minimal and focused on code ch
 
 Patches are ordered per SUMMARY.md, stripped of docs/ changes, and minimal amount of
 amendments are done to make them as close to upstream as possible.
+
+## U1 fix: Top Cover detection at startup
+
+After a Klipper `RESTART`, the touchscreen can report a disconnected Top Cover
+because it reads the initial `power_detected=False` before the first stable
+ADC reading. `09_purifier_startup_detection.patch` makes `purifier.py` wait
+during `klippy:connect` for `power_det_debounce_threshold` consecutive readings
+to agree. This can delay `ready` even when the cover is absent. Runtime
+detection and fan control are unchanged.
+
+The matching config patch sets `power_det_startup_timeout: 3.0` in `[purifier]`
+in both `printer.cfg` and `printer_v2.cfg`. Existing configs without this
+setting use the same 3-second default. The allowed range is 0–10 seconds;
+set it to `0` to skip the wait. On timeout, Klipper logs a warning and
+continues without overriding the detector.
