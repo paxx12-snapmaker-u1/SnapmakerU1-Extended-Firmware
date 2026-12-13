@@ -108,6 +108,26 @@ used alongside Max Speed; the two no longer change any setting in common.
 **Configuration:**
 This feature can **only** be configured via Firmware Configuration web interface. Manual configuration is not supported.
 
+## Driver Fan Boost
+
+Runs the mainboard/PSU fan (`[heater_fan power_fan]`) from the X/Y stepper driver temperatures as well as from the nozzles.
+
+**What it does:**
+- Stock, that fan only follows the nozzle temperatures, so the X/Y TMC2240 drivers can reach 90°C or more before it spins up (for example during long moves with cold nozzles)
+- With Driver Fan Boost, the fan runs at least 40% once the hotter X/Y driver reaches 55°C, rising to 100% at 75°C, and drops back below 52°C
+- The nozzle rules keep working: the fan runs at whichever speed is higher
+- An idle driver (motor off) reports no temperature and adds no boost
+
+**Risks:**
+- The fan runs more often, so the printer may be louder
+
+**Checking it:**
+- `DRIVER_FAN_STATUS` in the console shows each driver's temperature, the boost and the fan speed
+- `SET_DRIVER_FAN TARGET=<°C> FULL=<°C> MIN_SPEED=<0-1>` tries other values until Klipper restarts
+
+**Configuration:**
+This feature can **only** be configured via Firmware Configuration web interface. Manual configuration is not supported.
+
 ## Object Processing for Adaptive Mesh
 
 Enables object processing in Moonraker's file manager to support adaptive mesh features.
@@ -156,6 +176,7 @@ Changes take effect immediately after Klipper restarts (no reboot required).
 These tweaks work by adding or removing configuration files from `/oem/printer_data/config/extended/`:
 - `klipper/tmc_autotune.cfg` - TMC AutoTune parameters
 - `klipper/tmc_current.cfg` - Reduced current settings
+- `klipper/driver_fan.cfg` - Driver Fan Boost settings
 - `klipper/10_max_speed.cfg` - Max Speed motion limits and tool change speeds (either tier installs to this one file)
 - `moonraker/object_processing.cfg` - Moonraker object processing settings
 
