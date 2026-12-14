@@ -258,7 +258,7 @@ def main():
     rfid, ptc = get_state(host)
     expect("bare post leaves the manual assignment alone")
     check_ptc(ptc,   USER_VENDOR, USER_TYPE, USER_SUBTYPE, False, USER_COLOR)
-    section("Step 8: derive SKU from CARD_UID when no SKU is posted")
+    section("Step 10: derive SKU from CARD_UID when no SKU is posted")
     reset(host)
     op(f"set-rfid channel=0 with CARD_UID={RFID_CARD_UID}, no SKU")
     fd.cmd_set_rfid(host, 0, RFID_VENDOR, RFID_TYPE, RFID_SUBTYPE, RFID_COLOR,
