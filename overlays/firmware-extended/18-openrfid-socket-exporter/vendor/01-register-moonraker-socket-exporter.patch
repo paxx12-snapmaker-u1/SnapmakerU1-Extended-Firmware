@@ -1,0 +1,19 @@
+--- a/main.py
++++ b/main.py
+@@ -5,6 +5,7 @@ from config import register_configurable_entity, get_required_configurable_entit
+ from config.configuration import Configuration
+ from controllers.moonraker_remote_method import MoonrakerRemoteMethodController
+ from exporters.webhook import WebhookExporter
++from exporters.moonraker_socket import MoonrakerSocketExporter
+ from reader.fm175xx.rfid import Fm175xx
+ from reader.gpio_enabled_rfid_reader import GpioEnabledRfidReader
+ import time
+@@ -74,6 +75,8 @@ def create_configurable_entity(key: str, config: dict) -> ConfigurableEntity:
+             return QidiTagProcessor(config)
+         case "webhook_exporter":
+             return WebhookExporter(config)
++        case "moonraker_socket_exporter":
++            return MoonrakerSocketExporter(config)
+         case "moonraker_remote_method":
+             return MoonrakerRemoteMethodController(config)
+         case "moonraker_on_property_change":
