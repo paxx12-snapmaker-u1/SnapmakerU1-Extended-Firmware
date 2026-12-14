@@ -129,7 +129,7 @@ select `R3men Graphite Bed` only if that bed is installed.
 
 **What it does:**
 - Applies the R3men thermistor definition and bed heater settings, including a maximum temperature of 120°C
-- Sets the Z-axis endstop and maximum position to 265 mm, and limits parking moves to 260.5 mm
+- Sets the Z-axis endstop and maximum position to 265 mm, and limits parking moves to 261 mm
 - Restarts Klipper after the selection changes
 
 **Thermistor note:**
@@ -169,7 +169,7 @@ selecting `R3men Graphite Bed` again overwrites the file and restores
 - Incorrect heater or Z-axis settings can cause unsafe heating or motion
 
 **Recommendation:**
-- Set **Printable height** to 260 mm in the slicer's printer settings. The R3men bed is thicker and leaves less Z travel
+- Set **Printable height** to 260.5 mm in the slicer's printer settings. The R3men bed is thicker and leaves less Z travel
 - Confirm the R3men graphite heated bed is installed before selecting it
 - Monitor the printer carefully when first heating the bed and moving the Z-axis
 - When refitting the stock bed, select `Stock` before heating or homing. Until then the 120°C limit, the temperature offset and the 265 mm Z height stay active

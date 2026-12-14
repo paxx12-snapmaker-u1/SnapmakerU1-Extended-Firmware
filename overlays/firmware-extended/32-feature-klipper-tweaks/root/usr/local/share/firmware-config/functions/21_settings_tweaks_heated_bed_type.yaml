@@ -30,7 +30,7 @@ settings:
                 /etc/init.d/S60klipper restart
           r3men_bed:
             label: R3men Graphite Bed
-            confirm: Select this option only if the R3men graphite heated bed is installed. It changes bed heater and Z-axis settings. Set the printable height in the slicer to 260 mm. Select Stock again before heating or homing with the stock bed.
+            confirm: Select this option only if the R3men graphite heated bed is installed. It changes bed heater and Z-axis settings. Set the printable height in the slicer to 260.5 mm. Select Stock again before heating or homing with the stock bed.
             cmd:
               - bash
               - -ec
