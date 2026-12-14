@@ -129,7 +129,7 @@ select `R3men Graphite Bed` only if that bed is installed.
 
 **What it does:**
 - Applies the R3men thermistor definition and bed heater settings, including a maximum temperature of 120°C
-- Sets the Z-axis endstop and maximum position to 265 mm, and limits parking moves to 260.5 mm
+- Sets the Z-axis endstop and maximum position to 265 mm, and limits parking moves to 261 mm
 - Restarts Klipper after the selection changes
 
 **Thermistor note:**
