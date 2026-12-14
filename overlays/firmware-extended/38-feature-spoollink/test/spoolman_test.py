@@ -292,7 +292,8 @@ def test_firmware_config(native):
         def current():
             return run(setting["get_cmd"]).stdout.strip()
 
-        check("setting hidden", (setting.get("hidden"), retry.get("hidden")), (True, True))
+        check("setting visible", (setting.get("hidden"), retry.get("hidden")), (None, None))
+        check("native marked experimental", "(Experimental)" in setting["options"]["native"]["label"], True)
         check("shown with Spoolman enabled",
               subprocess.run(localize(setting["if_cmd"]), shell=True).returncode, 0)
         check("defaults to card_uids", current(), "card_uids")
