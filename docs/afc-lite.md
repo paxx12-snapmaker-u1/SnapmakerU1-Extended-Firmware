@@ -54,6 +54,11 @@ To provide an ability to manage U1 extruders via `Fluidd/Mainsail` interface.
 
 ## Enabling/Disabling
 
+> **AFC Lite and the full AFC-Klipper-Add-On cannot be enabled at the
+> same time.** Enabling the full add-on switches AFC Lite off first;
+> enabling AFC Lite while the full add-on is active is refused —
+> disable the full add-on first.
+
 Enable via Fluidd/Mainsail settings under **Tweaks > AFC Stub**, or manually:
 
 ```bash
