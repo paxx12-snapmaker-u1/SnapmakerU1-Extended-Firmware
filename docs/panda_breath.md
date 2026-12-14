@@ -78,7 +78,7 @@ integrates with Klipper as a `heater_generic`.
 ## Enabling
 
 In the Firmware Config web interface at `http://<printer-ip>/firmware-config/`, open
-**Snapmaker Components → PandaBreath / DragonBreath Chamber Heater** and choose
+**Integrations → PandaBreath / DragonBreath Chamber Heater** and choose
 **DragonBreath (Recommended)**.
 
 You will be asked to:
@@ -199,7 +199,7 @@ slicer/macros command, with the device providing the safety fallback.
 
 ## Disabling
 
-Set **Snapmaker Components → PandaBreath / DragonBreath Chamber Heater → Disabled**.
+Set **Integrations → PandaBreath / DragonBreath Chamber Heater → Disabled**.
 The Klipper configuration is removed and Klipper restarts. This does not revert the
 device firmware — see [Migrating from Panda Breath](#migrating-from-panda-breath-no-usb)
 for how to boot the board back to stock.
@@ -252,8 +252,8 @@ chamber temperature commands (`M141`/`M191`) work out of the box.
 
 ## Enabling
 
-Enable via the Firmware Config web interface under **Snapmaker Components →
-PandaBreath / DragonBreath Chamber Heater → Panda Breath**.
+Enable via the Firmware Config web interface under **Integrations → PandaBreath /
+DragonBreath Chamber Heater → Panda Breath**.
 
 During setup the web interface will ask for the Panda Breath IP address and will
 automatically bind the device to the printer.
@@ -308,7 +308,7 @@ Additional commands are available for direct device control:
 
 ## Disabling
 
-Disable via **Snapmaker Components → PandaBreath / DragonBreath Chamber Heater →
+Disable via **Integrations → PandaBreath / DragonBreath Chamber Heater →
 Disabled**. The device is automatically unbound from the printer and the configuration
 file is removed.
 
@@ -335,7 +335,7 @@ This is a symptom of motherboard overheating. See
 
 ## Related Documentation
 
-- [Firmware Configuration](firmware_config.md) — enable the chamber heater via the web interface under Snapmaker Components
+- [Firmware Configuration](firmware_config.md) — enable the chamber heater via the web interface under Integrations
 - [Klipper and Moonraker Custom Includes](klipper_includes.md) — further customise the generated `dragonbreath.cfg` / `panda_breath.cfg`
 - [DragonBreath](https://github.com/plastikman/DragonBreath) — device firmware, safety model, and setup
 - [Using the chamber heater](https://github.com/plastikman/DragonBreath/blob/main/docs/USING_THE_HEATER.md) — control workflows and slicer start-G-code guidance

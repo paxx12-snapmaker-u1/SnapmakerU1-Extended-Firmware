@@ -30,6 +30,9 @@ the `control/purifier` webhook) rejects a nonzero speed while
   - `[purifier]` now only references them by name: `exhaust_fan_name: exhaust_fan`,
     `inner_fan_name: circulation_fan`. The `power_enable_pin`/`power_det_pin`/
     `external_temp_sensor`/chamber-mode config is unchanged.
+- `patches/home/lava/origin_printer_data/config/01-purifier-fan-generic-printer-v2.patch` (`printer_v2.cfg`):
+  - The same change for mainboards with the `gd32h757` chip, with their pins. Without it
+    Klipper doesn't start there, because `purifier.py` requires both fan names.
 - `patches/home/lava/klipper/01-purifier-fan-generic.patch` (`purifier.py`):
   - Removes the `PurifierFan`/`PurifierFanTachometer` classes (their PWM pin
     setup, kick-start, and tachometer handling are exactly what `fan_generic`'s

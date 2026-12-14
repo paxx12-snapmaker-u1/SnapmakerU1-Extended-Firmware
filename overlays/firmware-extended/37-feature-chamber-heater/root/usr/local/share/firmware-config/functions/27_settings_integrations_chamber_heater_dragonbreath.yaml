@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12, @plastikman
 
 settings:
-  snapmaker_components:
+  integrations:
     items:
       chamber_heater:
         options:

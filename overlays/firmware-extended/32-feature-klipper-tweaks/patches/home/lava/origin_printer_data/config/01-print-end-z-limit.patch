@@ -1,0 +1,20 @@
+--- a/fluidd.cfg
++++ b/fluidd.cfg
+@@ -232,7 +232,7 @@
+         {% if current_pos.z < 195 %}
+             G90
+             G0 Z200 F2000
+-        {% elif current_pos.z < 265 %}
++        {% elif current_pos.z < move_z_max_heigh - 5.0 %}
+             G91
+             G0 Z5 F2000
+         {% else %}
+@@ -295,7 +295,7 @@
+         {% if current_pos.z < 200 %}
+             G90
+             G0 Z200 F2000
+-        {% elif current_pos.z < 265 %}
++        {% elif current_pos.z < move_z_max_heigh - 5.0 %}
+             G91
+             G0 Z5 F2000
+         {% else %}
