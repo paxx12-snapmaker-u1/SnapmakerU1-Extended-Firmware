@@ -464,5 +464,9 @@
 	"0531-0000-0026": "Anomalia di stampa_Non c'è alcuna stampa in pausa da riprendere.",
 	"0531-0000-0027": "Anomalia di stampa_Non c'è alcuna stampa attiva da mettere in pausa.",
 	"0522-0006-0020": "Anomalia di sistema_Impossibile caricare la calibrazione della compensazione vibrazioni motore. Ripristina le impostazioni di fabbrica.",
-	"0522-0006-0021": "Anomalia di calibrazione_Calibrazione della compensazione vibrazioni motore fallita. Contatta l'assistenza tecnica."
+	"0522-0006-0021": "Anomalia di calibrazione_Calibrazione della compensazione vibrazioni motore fallita. Contatta l'assistenza tecnica.",
+	"0532-0000-0005": "Grumi sull'ugello della testina_L'IA ha rilevato grumi sull'ugello. La stampa è in pausa. Controlla l'hotend.",
+	"0532-0001-0005": "Grumi sull'ugello della testina_L'IA ha rilevato grumi sull'ugello. La stampa è in pausa. Controlla l'hotend.",
+	"0532-0002-0005": "Grumi sull'ugello della testina_L'IA ha rilevato grumi sull'ugello. La stampa è in pausa. Controlla l'hotend.",
+	"0532-0003-0005": "Grumi sull'ugello della testina_L'IA ha rilevato grumi sull'ugello. La stampa è in pausa. Controlla l'hotend."
 }

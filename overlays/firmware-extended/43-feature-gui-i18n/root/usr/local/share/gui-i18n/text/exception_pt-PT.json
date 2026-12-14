@@ -464,5 +464,9 @@
 	"0531-0000-0026": "Anomalia de impressão_Não há impressão em pausa para retomar.",
 	"0531-0000-0027": "Anomalia de impressão_Não há impressão ativa para pausar.",
 	"0522-0006-0020": "Anomalia do sistema_Falha ao carregar a calibração de compensação de vibrações do motor. Reponha as definições de fábrica.",
-	"0522-0006-0021": "Anomalia de calibração_Falha na calibração de compensação de vibrações do motor. Contacte o apoio técnico."
+	"0522-0006-0021": "Anomalia de calibração_Falha na calibração de compensação de vibrações do motor. Contacte o apoio técnico.",
+	"0532-0000-0005": "Acumulação no bico da cabeça_A IA detetou acumulação no bico. A impressão está em pausa. Verifique o hotend.",
+	"0532-0001-0005": "Acumulação no bico da cabeça_A IA detetou acumulação no bico. A impressão está em pausa. Verifique o hotend.",
+	"0532-0002-0005": "Acumulação no bico da cabeça_A IA detetou acumulação no bico. A impressão está em pausa. Verifique o hotend.",
+	"0532-0003-0005": "Acumulação no bico da cabeça_A IA detetou acumulação no bico. A impressão está em pausa. Verifique o hotend."
 }

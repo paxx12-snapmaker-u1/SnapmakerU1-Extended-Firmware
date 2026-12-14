@@ -464,5 +464,9 @@
   "0531-0000-0026": "Błąd drukowania_Brak wstrzymanego wydruku do wznowienia.",
   "0531-0000-0027": "Błąd drukowania_Brak aktywnego wydruku do wstrzymania.",
   "0522-0006-0020": "Błąd systemu_Nie udało się wczytać ustawień kompensacji drgań silników. Przywróć ustawienia fabryczne.",
-  "0522-0006-0021": "Błąd kalibracji_Kalibracja kompensacji drgań silników nieudana. Skontaktuj się z pomocą techniczną."
+  "0522-0006-0021": "Błąd kalibracji_Kalibracja kompensacji drgań silników nieudana. Skontaktuj się z pomocą techniczną.",
+  "0532-0000-0005": "Zlepienie na dyszy głowicy_AI wykryło zlepienie na dyszy. Wydruk wstrzymany. Sprawdź hotend.",
+  "0532-0001-0005": "Zlepienie na dyszy głowicy_AI wykryło zlepienie na dyszy. Wydruk wstrzymany. Sprawdź hotend.",
+  "0532-0002-0005": "Zlepienie na dyszy głowicy_AI wykryło zlepienie na dyszy. Wydruk wstrzymany. Sprawdź hotend.",
+  "0532-0003-0005": "Zlepienie na dyszy głowicy_AI wykryło zlepienie na dyszy. Wydruk wstrzymany. Sprawdź hotend."
 }
