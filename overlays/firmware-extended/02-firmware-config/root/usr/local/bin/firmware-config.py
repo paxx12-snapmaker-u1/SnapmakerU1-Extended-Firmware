@@ -8,10 +8,13 @@ import glob
 import json
 import os
 import re
+import signal
 import subprocess
+import threading
 import time
 import fcntl
 import yaml
+from concurrent.futures import ThreadPoolExecutor
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse
 
@@ -59,8 +62,58 @@ def shell_to_cmd(shell, *args):
         cmd.extend(args)
     return cmd
 
+READ_WORKERS = 4
+READ_TIMEOUT = 5
+
+def run_read_cmd(cmd):
+    """Run a command and return (exit code, stripped stdout), or None if it failed to run or timed out."""
+    try:
+        with subprocess.Popen(
+            cmd, shell=isinstance(cmd, str), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            text=True, errors="replace", start_new_session=True
+        ) as process:
+            try:
+                stdout, _ = process.communicate(timeout=READ_TIMEOUT)
+            except Exception:
+                # Killing only the shell leaves its children holding the worker.
+                os.killpg(process.pid, signal.SIGKILL)
+                raise
+        return process.returncode, stdout.strip()
+    except Exception:
+        return None
+
+class ReadPool:
+    """Run read commands on a few workers. Requests share identical commands that haven't finished yet."""
+
+    def __init__(self, workers):
+        self._executor = ThreadPoolExecutor(max_workers=workers)
+        self._lock = threading.Lock()
+        self._inflight = {}
+
+    def submit(self, cmd):
+        key = repr(cmd)
+        with self._lock:
+            future = self._inflight.get(key)
+            if future is not None:
+                return future
+            future = self._inflight[key] = self._executor.submit(run_read_cmd, cmd)
+        # Outside the lock: runs right away if the command has already finished.
+        future.add_done_callback(lambda done: self._forget(key, done))
+        return future
+
+    def _forget(self, key, future):
+        with self._lock:
+            if self._inflight.get(key) is future:
+                del self._inflight[key]
+
+    def invalidate(self):
+        """Stop later requests from sharing commands that started before a change."""
+        with self._lock:
+            self._inflight.clear()
+
 class FirmwareConfigHandler(SimpleHTTPRequestHandler):
     html_dir = None
+    read_pool = ReadPool(READ_WORKERS)
     functions = {'settings': {}, 'links': {}, 'actions': {}, 'quick_actions': {}, 'status': {}, 'upgrade_url': {}, 'upgrade_upload': {}}
 
     def __init__(self, *args, **kwargs):
@@ -129,6 +182,7 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
         pass
 
     def _stream_command(self, cmd, stop_token=None, env=None):
+        self.read_pool.invalidate()
         process = subprocess.Popen(
             cmd,
             stdout=subprocess.PIPE,
@@ -149,6 +203,7 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
                 process.stdout.close()
             except Exception:
                 pass
+            self.read_pool.invalidate()
 
     def handle_action(self, action):
         try:
@@ -164,6 +219,7 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
                 self._write_stream_chunk(f"=== {action} ===\n")
                 self._write_stream_chunk(f"{cfg['message']}\n")
                 subprocess.Popen(cfg["cmd"], start_new_session=True)
+                self.read_pool.invalidate()
                 self._write_stream_chunk(f"\nSUCCESS: Completed successfully\n")
                 self._finish_text_stream()
             else:
@@ -224,36 +280,40 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(response)
 
-    def _run_status_cmd(self, cmd):
-        try:
-            result = subprocess.run(
-                cmd, shell=True, capture_output=True, text=True, timeout=5
-            )
-            return result.stdout.strip() if result.returncode == 0 else None
-        except Exception:
-            return None
+    def _submit_reads(self, entries):
+        """Submit (if_cmd, cmds) entries. Returns the futures of each entry, or None where if_cmd failed."""
+        def submit(cmds):
+            return [self.read_pool.submit(cmd) if cmd else None for cmd in cmds]
 
-    def _check_condition(self, cmd):
-        try:
-            result = subprocess.run(cmd, shell=True, capture_output=True, timeout=5)
-            return result.returncode == 0
-        except Exception:
-            return False
+        conditions = [self.read_pool.submit(if_cmd) if if_cmd else None for if_cmd, _ in entries]
+        reads = [submit(cmds) if not if_cmd else None for if_cmd, cmds in entries]
+        for i, condition in enumerate(conditions):
+            if condition and self._read_result(condition) is not None:
+                reads[i] = submit(entries[i][1])
+        return reads
+
+    def _read_result(self, future, default=None):
+        result = future.result() if future else None
+        return result[1] if result and result[0] == 0 else default
 
     def handle_status(self):
         try:
             status_config = self.functions.get('status', {})
             result = {}
+            reads = self._submit_reads([
+                (cfg.get('if_cmd'), [item.get('cmd') for item in cfg.get('items', [])])
+                for cfg in status_config.values()
+            ])
 
-            for section_key, section_cfg in status_config.items():
-                if_cmd = section_cfg.get('if_cmd')
-                if if_cmd and not self._check_condition(if_cmd):
+            for (section_key, section_cfg), values in zip(status_config.items(), reads):
+                if values is None:
                     continue
+                if_cmd = section_cfg.get('if_cmd')
 
                 section_items = []
                 has_value = False
-                for item in section_cfg.get('items', []):
-                    value = self._run_status_cmd(item['cmd']) if 'cmd' in item else None
+                for item, future in zip(section_cfg.get('items', []), values):
+                    value = self._read_result(future)
                     if value:
                         has_value = True
                     section_items.append({
@@ -287,25 +347,21 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
         try:
             settings = self.functions.get('settings', {})
             result = {}
+            reads = iter(self._submit_reads([
+                (config.get('if_cmd'), [config.get('get_cmd')])
+                for group_cfg in settings.values()
+                for config in group_cfg.get('items', {}).values()
+            ]))
             for group_key, group_cfg in settings.items():
                 group_label = group_cfg.get('label', group_key)
                 items = group_cfg.get('items', {})
                 settings_list = []
                 for setting_id, config in items.items():
-                    if_cmd = config.get('if_cmd')
-                    if if_cmd and not self._check_condition(if_cmd):
+                    values = next(reads)
+                    if values is None:
                         continue
 
-                    try:
-                        cmd_result = subprocess.run(
-                            config["get_cmd"],
-                            capture_output=True,
-                            text=True,
-                            timeout=5
-                        )
-                        current_value = cmd_result.stdout.strip() if cmd_result.returncode == 0 else config.get("default", "")
-                    except Exception:
-                        current_value = config.get("default", "")
+                    current_value = self._read_result(values[0], config.get("default", ""))
 
                     options_data = {}
                     for opt_key, opt_val in config["options"].items():
@@ -350,16 +406,12 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
                     if setting_key not in settings_cache:
                         setting_config = self._get_setting_config(setting_key)
                         if setting_config:
-                            try:
-                                result = subprocess.run(
-                                    setting_config["get_cmd"],
-                                    capture_output=True,
-                                    text=True,
-                                    timeout=5
-                                )
-                                settings_cache[setting_key] = result.stdout.strip() if result.returncode == 0 else setting_config.get("default", "")
-                            except Exception:
-                                settings_cache[setting_key] = setting_config.get("default", "")
+                            settings_cache[setting_key] = (
+                                self.read_pool.submit(setting_config.get("get_cmd")),
+                                setting_config.get("default", "")
+                            )
+
+            settings_cache = {key: self._read_result(*read) for key, read in settings_cache.items()}
 
             links_list = []
             for _, link_config in links.items():
@@ -400,13 +452,17 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
         try:
             actions_cfg = self.functions.get(key, {})
             result = {}
+            reads = iter(self._submit_reads([
+                (cfg.get('if_cmd'), [])
+                for group_cfg in actions_cfg.values()
+                for cfg in group_cfg.get('items', {}).values()
+            ]))
             for group_key, group_cfg in actions_cfg.items():
                 group_label = group_cfg.get('label', group_key)
                 items = group_cfg.get('items', {})
                 actions_list = []
                 for action_id, cfg in items.items():
-                    if_cmd = cfg.get('if_cmd')
-                    if if_cmd and not self._check_condition(if_cmd):
+                    if next(reads) is None:
                         continue
 
                     actions_list.append({
