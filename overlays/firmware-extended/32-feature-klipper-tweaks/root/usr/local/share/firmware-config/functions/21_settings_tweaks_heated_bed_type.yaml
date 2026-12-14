@@ -20,6 +20,7 @@ settings:
         options:
           stock:
             label: Stock
+            confirm: Select this option only if the stock heated bed is installed. It restores the stock bed heater and Z-axis settings.
             cmd:
               - bash
               - -ec
@@ -29,11 +30,19 @@ settings:
                 /etc/init.d/S60klipper restart
           r3men_bed:
             label: R3men Graphite Bed
-            confirm: Select this option only if the R3men graphite heated bed is installed. It changes bed heater and Z-axis settings.
+            confirm: Select this option only if the R3men graphite heated bed is installed. It changes bed heater and Z-axis settings. Set the printable height in the slicer to 260 mm. Select Stock again before heating or homing with the stock bed.
             cmd:
               - bash
               - -ec
               - |
+                # These mainboards load printer_v2.cfg, which has no extended includes
+                # and uses other bed pins than the R3men settings were made for.
+                case "$(/home/lava/bin/systemUpgrade.sh show-model mcu0 || true)" in
+                  *gd32h757*)
+                    echo "ERROR: The R3men bed settings are not supported on this mainboard (gd32h757)."
+                    exit 1
+                    ;;
+                esac
                 mkdir -p /oem/printer_data/config/extended/klipper
                 cp -v /usr/local/share/firmware-config/tweaks/klipper/r3men_bed.cfg /oem/printer_data/config/extended/klipper/r3men_bed.cfg
                 echo "R3men graphite bed selected. Restarting Klipper..."
