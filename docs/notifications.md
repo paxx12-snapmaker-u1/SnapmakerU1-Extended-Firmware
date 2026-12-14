@@ -28,7 +28,7 @@ Notifications** from the Links list at the top of
 
 ## Known issues
 
-1. Bug: If email is enabled as the only notification destination, the settings UI refuses to save.
+1. Bug (up to `pushraker` 0.4.7): If email is enabled as the only notification destination, the settings UI refuses to save.
 Workaround: Enable push notifications under `Push`, add a fictitious `ntfy` server, such as `https://example.invalid` or simply click `Use public server`, then disable push notifications and click save. No notification will be sent via ntfy (confirmed via logs).
 
 ## pushraker Documentation
