@@ -202,7 +202,7 @@ See [Alternative Filament Detection](design/rfid.md#enabling-openrfid) for setup
 #### [rfid_power]
 
 **slot34** - RFID reader power of slots 3 and 4
-- `stock` (default) - Stock power
+- `stock` (default) - Power from the stock config (`medium` for slot 3 on some boards, otherwise full)
 - `reduced` - About 25% of stock power for slots 3 and 4
 
 See [RFID Reader Power](design/rfid.md#rfid-reader-power).
