@@ -1,0 +1,73 @@
+--- rootfs.original/home/lava/klipper/klippy/extras/fm175xx_reader.py
++++ rootfs/home/lava/klipper/klippy/extras/fm175xx_reader.py
+@@ -154,6 +154,26 @@
+ FM175XX_MIN_TIME                        = 0.200
+ 
+ # Picc meta data
++# Transmitter drive (CWGsP / CWGsN). Reader-A init programs full drive; a
++# channel can opt into a lower value so a coil does not wake the tag of the
++# neighbouring slot that shares the same reader chip.
++FM175XX_CW_GSP_MAX                      = 0x3F
++FM175XX_CW_GSN_MAX                      = 0x0F
++
++def _fm175xx_drive_option(config, name, max_value):
++    raw = config.get(name, None)
++    if raw is None:
++        return None
++    try:
++        value = int(str(raw).strip(), 0)
++        if not 1 <= value <= max_value:
++            raise ValueError(raw)
++    except ValueError:
++        logging.warning("fm175xx: ignoring invalid %s '%s' (expected 1..%d), using default",
++                        name, raw, max_value)
++        return None
++    return value
++
+ class Fm175xxPiccMetaData:
+     def __init__(self) -> None:
+         self.CASCADE_LEVEL = 0
+@@ -218,6 +238,13 @@
+         self._hkdf_key_a = None
+         self._hkdf_key_b = None
+ 
++        # Optional per-channel transmitter drive, (CWGsP, CWGsN) per channel.
++        # Read before the enabled guard so the options never count as unused.
++        self.__cw_drive = [
++            (_fm175xx_drive_option(config, 'ch%d_cw_gsp' % ch, FM175XX_CW_GSP_MAX),
++             _fm175xx_drive_option(config, 'ch%d_cw_gsn' % ch, FM175XX_CW_GSN_MAX))
++            for ch in range(FM175XX_CHANNEL_NUMS)]
++
+         self.enabled = config.getboolean('enabled', True)
+         if not self.enabled:
+             return
+@@ -524,14 +551,17 @@
+         return ret
+ 
+     # Reader-A: init
+-    def __reader_a_init(self) -> None:
++    def __reader_a_init(self, channel:int) -> None:
++        cw_gsp, cw_gsn = self.__cw_drive[channel]
+         self.__register_write(FM175XX_TX_MODE_REG, 0x00)
+         self.__register_write(FM175XX_RX_MODE_REG, 0x08)
+         self.__register_modify(FM175XX_TX_AUTO_REG, 0x40, FM175XX_SET)
+         self.__register_write(FM175XX_MODE_WIDTH_REG, 0x26)
+         self.__register_write(FM175XX_CONTROL_REG, 0x10)
+-        self.__register_write(FM175XX_GSN_ON_REG, 0xF0)
+-        self.__register_write(FM175XX_CW_GSP_REG, 0x3F)
++        self.__register_write(FM175XX_GSN_ON_REG,
++                              0xF0 if cw_gsn is None else (cw_gsn << 4))
++        self.__register_write(FM175XX_CW_GSP_REG,
++                              FM175XX_CW_GSP_MAX if cw_gsp is None else cw_gsp)
+         self.__register_write(FM175XX_RF_CFG_REG, 0x60)
+         self.__register_write(FM175XX_RX_THRESHOLD_REG, 0x84)
+         self.__register_modify(FM175XX_STATUS_2_REG, 0x08, FM175XX_RESET)
+@@ -992,7 +1022,7 @@
+                         break
+                     # init reader-A
+                     self.__picc_a.reset()
+-                    self.__reader_a_init()
++                    self.__reader_a_init(ch)
+ 
+                     # enable carrier wave
+                     self.__set_carrier_wave(FM175XX_CW_ENABLE)

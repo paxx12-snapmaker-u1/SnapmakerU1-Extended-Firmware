@@ -136,6 +136,41 @@ enabled by default. Add the processor to the same file to use them:
 [spoolease_tag_processor]
 ```
 
+## RFID Reader Power
+
+Which setting to use: see the [guidance](../firmware_config.md#rfid-reader-power-slots-3-and-4).
+
+Slots 3 and 4 share one reader chip (as do slots 1 and 2). Only the coil select
+differs, so with slot 3 selected the coil of slot 4 can still wake slot 4's tag,
+which then collides with the right tag or answers instead. In
+[#792](https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware/issues/792)
+slot 3 was affected by a tagged spool on slot 4, with NTAG, Mifare Classic
+(Bambu Lab) and Snapmaker tags. The reverse was not seen with the tag on the hub
+side of the spool, but with a Snapmaker spool on slot 3, lowering only slot 3
+made slot 4 stop reading, so both slots are lowered together. Only slots 3 and 4
+were reported.
+
+`reduced` programs about a quarter of the stock transmitter drive (CWGsP 0x10,
+CWGsN 0x4, the values reported working on hardware) for slots 3 and 4; `stock`
+leaves the reader untouched. It applies to Snapmaker and OpenRFID detection and
+is stored in `extended2.cfg`:
+
+```ini
+[rfid_power]
+slot34: reduced
+```
+
+Unset or invalid values mean `stock` (a warning is logged). Each time Klipper
+starts, `extended/klipper/rfid_slot34_reduced.cfg` is linked to the stored reduced-power
+config (Snapmaker detection only) or removed; OpenRFID is given its stored
+config at start only when `reduced`.
+
+Advanced: for Snapmaker detection, a file of your own in `extended/klipper/`
+whose name sorts after `rfid_slot34_reduced.cfg` can override single values, e.g.
+`ch2_cw_gsp: 12` under `[fm175xx_reader]` (valid values 1-63 for `chN_cw_gsp`,
+1-15 for `chN_cw_gsn`, N = channel 0-3). For OpenRFID, set `cw_gsp` / `cw_gsn`
+on `[gpio_enabled_rfid_reader slot_N_reader]` in `openrfid_user.cfg`.
+
 ## Manual Commands
 
 - Read tag: `FILAMENT_DT_UPDATE CHANNEL=<n>`

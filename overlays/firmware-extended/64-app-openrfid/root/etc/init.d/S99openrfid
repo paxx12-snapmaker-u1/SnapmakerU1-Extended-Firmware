@@ -34,6 +34,16 @@ start() {
         ADDITIONAL_CONFIG=""
     fi
 
+    # `[rfid_power] slot34 = reduced` lowers the reader power of slots 3 and 4;
+    # the config is only passed to OpenRFID in that case.
+    POWER_CONFIG=""
+    RFID_POWER=$(/usr/local/bin/extended-config.py get "$EXTENDED2_CFG" rfid_power slot34 stock 2>/dev/null)
+    case "$RFID_POWER" in
+        ""|stock) ;;
+        reduced) POWER_CONFIG=/usr/local/share/openrfid/extended/openrfid_u1_rfid_slot34_reduced.cfg ;;
+        *) echo "rfid_power slot34: invalid value '$RFID_POWER', using stock" >&2 ;;
+    esac
+
     . /usr/local/sbin/limits-helper.sh
     limits_enter openrfid 48M
 
@@ -44,6 +54,7 @@ start() {
         /tmp/openrfid.cfg \
         /usr/local/share/openrfid/extended/openrfid_u1_base.cfg \
         $DETECT_CONFIG \
+        $POWER_CONFIG \
         $ADDITIONAL_CONFIG
     echo "OK"
 }
