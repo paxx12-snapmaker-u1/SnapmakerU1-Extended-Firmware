@@ -1,0 +1,123 @@
+--- rootfs.original/home/lava/klipper/klippy/extras/filament_detect.py
++++ rootfs/home/lava/klipper/klippy/extras/filament_detect.py
+@@ -39,6 +39,12 @@
+         self._filament_info = [dict(filament_protocol.FILAMENT_INFO_STRUCT) for i in range(self._channel_nums)]
+         self._state = [FILAMENT_DT_STATE_IDLE for i in range(self._channel_nums)]
+         self._startup_detect_done = [False for i in range(self._channel_nums)]
++        # One-shot per-channel flag: the next read for this channel was
++        # requested by a load or boot re-read. If that read finds no tag,
++        # the stored spool value is stale and must be cleared, not kept.
++        # Set only by request_update_filament_info(clear_if_empty=True);
++        # consumed by _fm175xx_card_info_deal_callback.
++        self._clear_if_empty = [False for i in range(self._channel_nums)]
+         self._startup_detect_deadline = 0.
+         self._notify_data_update_cb = []
+ 
+@@ -84,7 +90,7 @@
+                 continue
+             if filament_sensor.get_status(0)['filament_detected'] and filament_sensor.get_status(0)['enabled']:
+                 self._startup_detect_done[i] = True
+-                self.request_update_filament_info(i)
++                self.request_update_filament_info(i, clear_if_empty=True)
+         if eventtime < self._startup_detect_deadline:
+             return eventtime + FILAMENT_DT_STARTUP_DETECT_PERIOD
+         return self.reactor.NEVER
+@@ -97,7 +103,7 @@
+             pass
+         else:
+             if detect:
+-                self.request_update_filament_info(channel)
++                self.request_update_filament_info(channel, clear_if_empty=True)
+             else:
+                 self.request_clear_filament_info(channel)
+ 
+@@ -142,6 +148,12 @@
+         if channel < 0 or channel >= self._channel_nums:
+             return
+ 
++        # One-shot flag set by request_update_filament_info() for load and
++        # boot reads. Consumed here whether or not this read found a tag, so
++        # it can never leak into a later, unrelated read.
++        clear_if_empty = self._clear_if_empty[channel]
++        self._clear_if_empty[channel] = False
++
+         if (fm175xx_reader.FM175XX_CARD_INFO_READ == operation):
+             if (fm175xx_reader.FM175XX_MIFARE_CARD_TYPE_M1 == card_type and  fm175xx_reader.FM175XX_OK == result):
+                 logging.info("channel[%d] m1 card data parsing....", channel)
+@@ -178,6 +190,39 @@
+                 if card_data and len(card_data) >= filament_protocol.M1_PROTO_UID_LEN:
+                     filament_info['CARD_UID'] = list(card_data[:filament_protocol.M1_PROTO_UID_LEN])
+ 
++        if fm175xx_reader.FM175XX_CARD_INFO_READ == operation:
++            if clear_if_empty and not is_clear and \
++                    result == fm175xx_reader.FM175XX_CARD_ACTIVATE_ERR:
++                # Load/boot read that found no tag at all: tag activation
++                # failed, so nothing answered in the field. The stored spool
++                # for this channel is stale by definition, so report the
++                # read as a clear instead of an empty update: print_task_config
++                # drops the stored value instead of keeping it forever.
++                # A tag that is present but unreadable (READ_ERR, unknown
++                # card type, parse error) deliberately does NOT clear: the
++                # stored value may still be right.
++                logging.info("channel[%d] no tag on load/boot read, clearing stored spool",
++                             channel)
++                filament_info = dict(filament_protocol.FILAMENT_INFO_STRUCT)
++                is_clear = True
++            else:
++                # A tag UID may only belong to one channel at a time. If
++                # another channel already holds this UID, this read picked
++                # up the neighbour's tag (slots 3/4 share one reader chip),
++                # so do not trust it for this channel.
++                uid = filament_info.get('CARD_UID')
++                if isinstance(uid, (list, tuple)) and len(uid) > 0:
++                    for other_channel in range(self._channel_nums):
++                        if other_channel == channel:
++                            continue
++                        other_uid = self._filament_info[other_channel].get('CARD_UID')
++                        if isinstance(other_uid, (list, tuple)) and list(other_uid) == list(uid):
++                            logging.error("channel[%d] CARD_UID %s already assigned to channel %d, "
++                                        "ignoring duplicate read",
++                                        channel, list(uid), other_channel)
++                            filament_info = dict(filament_protocol.FILAMENT_INFO_STRUCT)
++                            break
++
+         self._state[channel] = FILAMENT_DT_STATE_IDLE
+         self._filament_info_update(channel, filament_info, is_clear)
+ 
+@@ -190,12 +235,16 @@
+         except Exception as e:
+             logging.error("Param[cb] is not a callable function")
+ 
+-    def request_update_filament_info(self, channel):
++    def request_update_filament_info(self, channel, clear_if_empty=False):
+         if channel < 0 or channel >= self._channel_nums:
+             return
+ 
+         self._state[channel] = FILAMENT_DT_STATE_DETECTING
+         if self._fm175xx_reader is not None:
++            # Remember whether this read was a load/boot read, so the
++            # completion callback can clear a stale value when no tag is
++            # found. Set only when a read is actually requested.
++            self._clear_if_empty[channel] = clear_if_empty
+             self._fm175xx_reader.request_read_card_info(channel)
+ 
+     def request_clear_filament_info(self, channel):
+@@ -234,7 +283,17 @@
+             params = web_request.get_dict('info', {})
+             filament_info = dict(filament_protocol.FILAMENT_INFO_STRUCT)
+             if 'CARD_UID' in params:
+-                filament_info['CARD_UID'] = [int(b) for b in params.pop('CARD_UID')]
++                card_uid = [int(b) & 0xFF for b in params.pop('CARD_UID')]
++                if card_uid:
++                    for other_channel, other_info in enumerate(self._filament_info):
++                        if other_channel == channel:
++                            continue
++                        other_uid = other_info.get('CARD_UID', 0)
++                        if isinstance(other_uid, (list, tuple)) and list(other_uid) == card_uid:
++                            raise web_request.error(
++                                "CARD_UID %s is already assigned to channel %d"
++                                % (card_uid, other_channel))
++                filament_info['CARD_UID'] = card_uid
+             if 'CARD_TYPE' in params:
+                 filament_info['CARD_TYPE'] = str(params.pop('CARD_TYPE'))
+ 
