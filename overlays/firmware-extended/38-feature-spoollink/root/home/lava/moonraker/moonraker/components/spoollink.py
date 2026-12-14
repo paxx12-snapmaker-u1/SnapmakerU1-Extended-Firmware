@@ -24,6 +24,7 @@ import json
 import logging
 import os
 import re
+import socket
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 if TYPE_CHECKING:
@@ -83,6 +84,10 @@ class SpoolLink:
         self._toolhead_extruder: str = "extruder"
         self._ptc_spool_ids: List[int] = []
         self._active_spool_id: Optional[int] = None
+        self._mirror_location: bool = config.getboolean(
+            "mirror_location", False)
+        printer_name = config.get("printer_name", "").strip()
+        self._printer_name: str = printer_name or socket.gethostname()
 
         self.server.register_remote_method(RESOLVE_METHOD, self._resolve_spool)
         self.server.register_remote_method(UNLINK_METHOD, self._unlink_card)
@@ -149,8 +154,10 @@ class SpoolLink:
             if new_ids != self._ptc_spool_ids:
                 logging.info("[spoollink] spool_ids changed: %s → %s",
                              self._ptc_spool_ids, new_ids)
+                previous = self._ptc_spool_ids
                 self._ptc_spool_ids = new_ids
                 self._fire(self._sync_active_spool())
+                self._fire(self._mirror_locations(previous, new_ids))
 
         fd = status.get("filament_detect")
         if fd is None:
@@ -210,6 +217,87 @@ class SpoolLink:
         except Exception:
             self._active_spool_id = None
             raise
+
+    # -- Spoolman location mirroring ----------------------------------------
+    #
+    # Keeps each spool's Spoolman location in step with the toolhead it is
+    # loaded on: <printer name> T<n>. print_task_config.filament_spool_id
+    # stays the source of truth for reads; this only writes Spoolman's
+    # location column. A bind always mirrors; an unbind clears the location
+    # only when it still names this head, so manually set locations (e.g.
+    # "Drawer" or another printer's slot) are never overwritten. All writes
+    # are best-effort: errors are logged and never break the primary bind.
+
+    async def _mirror_locations(self, previous: List[int],
+                                current: List[int]) -> None:
+        if not self._mirror_location or not self._spoolman_url:
+            return
+        heads = range(max(len(previous), len(current)))
+        for ch in heads:
+            old_id = previous[ch] if ch < len(previous) else 0
+            new_id = current[ch] if ch < len(current) else 0
+            if old_id == new_id:
+                continue
+            head = f"{self._printer_name} T{ch + 1}"
+            if old_id:
+                await self._clear_location_if_match(old_id, head)
+            if new_id:
+                await self._set_location(new_id, head)
+
+    async def _get_location(self, spool_id: int) -> Optional[str]:
+        try:
+            resp = await self._retry(
+                self.http_client.get,
+                f"{self._spoolman_url}/api/v1/spool/{spool_id}",
+                enable_cache=False)
+        except Exception as e:
+            logging.error("[spoollink] mirror: fetch spool #%s failed: %s",
+                          spool_id, e)
+            return None
+        if resp.status_code == 404:
+            logging.debug("[spoollink] mirror: spool #%s not found", spool_id)
+            return None
+        if resp.status_code != 200:
+            logging.error(
+                "[spoollink] mirror: fetch spool #%s: HTTP %s", spool_id,
+                resp.status_code)
+            return None
+        return (resp.json() or {}).get("location") or ""
+
+    async def _set_location(self, spool_id: int, location: str,
+                            current: Optional[str] = None) -> None:
+        if current is None:
+            current = await self._get_location(spool_id)
+            if current is None:
+                return
+        if current == location:
+            return
+        try:
+            resp = await self._retry(
+                self.http_client.request, "PATCH",
+                f"{self._spoolman_url}/api/v1/spool/{spool_id}",
+                body={"location": location})
+            if resp.status_code == 200:
+                logging.info("[spoollink] mirror: spool #%s location → %s",
+                             spool_id, location or "(cleared)")
+            else:
+                logging.error(
+                    "[spoollink] mirror: set spool #%s location: HTTP %s %s",
+                    spool_id, resp.status_code, resp.text())
+        except Exception as e:
+            logging.error("[spoollink] mirror: set spool #%s location failed: %s",
+                          spool_id, e)
+
+    async def _clear_location_if_match(self, spool_id: int, head: str) -> None:
+        current = await self._get_location(spool_id)
+        if current is None:
+            return
+        if current != head:
+            logging.debug("[spoollink] mirror: spool #%s location %r did not "
+                          "match head %r — leaving alone", spool_id, current,
+                          head)
+            return
+        await self._set_location(spool_id, "", current=current)
 
     # -- Klipper push -------------------------------------------------------
 
