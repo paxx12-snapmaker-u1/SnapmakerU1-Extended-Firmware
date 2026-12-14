@@ -54,10 +54,10 @@ Toggle settings directly from the web interface:
 | Klipper Metrics Exporter | Enabled, Disabled | Enable Prometheus metrics |
 | VPN Provider | None, Tailscale | Enable VPN remote access (Experimental) |
 | Cloud | None, OctoEverywhere | Enable Cloud-based remote access (Experimental) |
-| Snapmaker Components | Filament Detection, Heated Bed Type, Filament Feeders, Touchscreen GUI (Experimental) | Select built-in Snapmaker hardware and UI components |
+| Snapmaker Components | Filament Detection, Heated Bed Type, Touchscreen GUI (Experimental) | Select built-in Snapmaker hardware and UI components |
 | Integrations | Firmware Upgrade, AFC Lite via Fluidd/Mainsail, Spoolman Integration, Spoolman Tag Storage, PandaBreath / DragonBreath Chamber Heater | Optional accessory and service integrations |
 | Print Preferences | Force Bed Mesh Calibration, Object Processing for Adaptive Mesh, Force Timelapse | Print behavior preferences |
-| Tweaks | Max Speed, TMC AutoTune, TMC Reduced Current, RFID Reader Power (Slots 3 and 4) | Experimental Klipper tweaks ([tweaks](tweaks.md)) |
+| Tweaks | Max Speed, TMC AutoTune, TMC Reduced Current, Filament Feeders, RFID Reader Power (Slots 3 and 4) | Experimental Klipper tweaks ([tweaks](tweaks.md)) |
 | Troubleshooting | Faulty Toolhead Bypass | Temporary toolhead thermistor bypass so the remaining toolheads can still be used ([faulty_toolhead](faulty_toolhead.md)) |
 
 ![Firmware Config settings](screenshots/firmware-config-settings.png)

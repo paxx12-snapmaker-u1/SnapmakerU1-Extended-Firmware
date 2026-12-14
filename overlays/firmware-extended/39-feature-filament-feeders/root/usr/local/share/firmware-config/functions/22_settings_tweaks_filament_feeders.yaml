@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
 
 settings:
-  snapmaker_components:
+  tweaks:
     items:
       filament_feeders:
         label: Filament Feeders

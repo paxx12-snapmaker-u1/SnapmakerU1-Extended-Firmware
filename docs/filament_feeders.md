@@ -18,7 +18,7 @@ until a longer value is configured.
 ## Configuration
 
 Select the feeder setup via the Firmware Config web interface under
-**Snapmaker Components → Filament Feeders**:
+**Tweaks → Filament Feeders**:
 
 | Option | Preload length | Use for |
 |---|---|---|
@@ -44,7 +44,7 @@ U1's feeders moved into the station's drawer.
 BIQU's setup guide has you SSH in, `touch /oem/.debug`, raise the limit in
 `filament_feed.py` to 2500, and set `preload_length: 2000` in `printer.cfg`.
 Stock firmware updates overwrite these edits. With the extended firmware, skip
-all of those steps and select **Snapmaker Components → Filament Feeders → BIQU PopStation mini**
+all of those steps and select **Tweaks → Filament Feeders → BIQU PopStation mini**
 instead.
 
 ## Custom preload length
