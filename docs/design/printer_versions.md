@@ -9,8 +9,11 @@ The U1 comes with two mainboards. `S60klipper` reads the chip model of the main 
 
 | Flag | Main MCU | Klipper config | X, Y and Z drivers |
 |---|---|---|---|
-| `/var/run/printer-v1` | Any other, such as `at32f403a` | `printer.cfg` | TMC2240 (X, Y), TMC2209 (Z) |
+| `/var/run/printer-v1` | Any other, such as `stm32f103xe` | `printer.cfg` | TMC2240 (X, Y), TMC2209 (Z) |
 | `/var/run/printer-v2` | `gd32h757` | `printer_v2.cfg` | `mclib` |
+
+The chip is the model that `/home/lava/bin/systemUpgrade.sh show-model mcu0` prints. It can differ from the name of the
+firmware file: the stock file for `printer-v1` is `at32f403a.bin`.
 
 ## When the Flags Exist
 
