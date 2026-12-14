@@ -26,6 +26,11 @@ Notifications** from the Links list at the top of
 
 *Not enough filament by email*
 
+## Known issues
+
+1. Bug: If email is enabled as the only notification destination, the settings UI refuses to save.
+Workaround: Enable push notifications under `Push`, add a fictitious `ntfy` server, such as `https://example.invalid` or simply click `Use public server`, then disable push notifications and click save. No notification will be sent via ntfy (confirmed via logs).
+
 ## pushraker Documentation
 
 - [Setup](https://github.com/noon92/pushraker/blob/main/docs/guide.md#setup)
