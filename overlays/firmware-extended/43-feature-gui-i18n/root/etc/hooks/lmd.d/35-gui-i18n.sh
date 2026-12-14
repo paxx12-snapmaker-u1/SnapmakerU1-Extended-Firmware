@@ -15,7 +15,7 @@
 # Languages that the GUI draws with their own font are left alone, because the
 # translation would not be displayed correctly: Hebrew (Hebrew font, right to
 # left), Korean (Nanum Gothic), Japanese and Chinese (Source Han Sans). The
-# build step `scripts/01-validate-translations.py` fails when a stock language
+# build step `scripts/01-validate-translations.sh` fails when a stock language
 # that is not listed here cannot be drawn with the Roboto font.
 #
 # Ordered after `30-helixscreen.sh`; nothing is mounted while HelixScreen is
