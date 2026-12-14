@@ -43,12 +43,10 @@ if [ "$1" = start ]; then
 		# umask of 027; Moonraker runs as `lava` and cannot list them,
 		# so its recursive config scan aborts on `os.listdir()` with
 		# PermissionError (#860, #716). Pre-create the known subdir here
-		# and repair the whole tree on every start, so a bad directory
-		# never survives a reboot and HelixScreen never has to create it
-		# itself. The repair that runs before Moonraker's scan lives in
-		# the moonraker.d hook (`30-helixscreen-themes.sh`): S61moonraker
-		# starts before S90lmd, so this hook alone would be too late for
-		# the scan that fails.
+		# so HelixScreen never has to create it itself, and repair the
+		# whole tree on every start. S61moonraker starts before S90lmd, so
+		# a tree that is already bad may still fail the scan on this boot;
+		# the next Moonraker start finds it repaired.
 		mkdir -p "$HELIX_CFG_DIR/themes"
 		chown -R lava:lava "$HELIX_CFG_DIR"
 		find "$HELIX_CFG_DIR" -type d -exec chmod 755 {} \;

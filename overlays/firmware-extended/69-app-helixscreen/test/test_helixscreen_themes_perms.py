@@ -2,8 +2,8 @@
 """Harness for #860/#716: HelixScreen `themes/` permissions break Moonraker's scan.
 
 Stdlib only. Operates on temp dirs; never touches the printer or any live
-path. It does NOT source or execute the hook scripts (they are sourced by the
-printer's init scripts as root); it verifies:
+path. It does NOT source or execute the lmd hook (it is sourced by the
+printer's init script as root); it verifies:
 
   1. The mechanism: a process with umask 027 doing mkdir(0755) — exactly what
      HelixScreen's hfs::create_directories does — produces a 0750 directory
@@ -13,13 +13,13 @@ printer's init scripts as root); it verifies:
      files 644, owner lava) to such a bad tree makes every entry listable /
      readable by "other" (lava is neither owner nor group of a root-owned
      tree), i.e. Moonraker's os.listdir() succeeds.
-  3. The hook files in this overlay statically contain the exact repair, are
-     gated on start, never `exit` (a hook that exits blocks its service), and
-     the lmd hook's GUI bind-mount logic is intact.
+  3. The lmd hook in this overlay statically contains the exact repair, never
+     `exit`s (a hook that exits blocks its service), and its GUI bind-mount
+     logic is intact.
 
 Note: an exact-diff check proving the lmd hook differs from the pre-fix hook
-only in the config-dir block was run pre-commit against the pre-fix file
-(26/26 incl. that check); it cannot run in-repo once the fix has landed,
+only in the config-dir block was run pre-commit against the pre-fix file;
+it cannot run in-repo once the fix has landed,
 because the pre-fix hook no longer exists here.
 
 Run:  python3 test_helixscreen_themes_perms.py
@@ -38,8 +38,6 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 LMD_HOOK = os.path.join(HERE, "..", "root", "etc", "hooks", "lmd.d",
                         "30-helixscreen.sh")
-MOON_HOOK = os.path.join(HERE, "..", "root", "etc", "hooks", "moonraker.d",
-                         "30-helixscreen-themes.sh")
 
 FAILURES = []
 
@@ -94,25 +92,11 @@ with tempfile.TemporaryDirectory() as tmp:
     check("repair: theme file IS readable by lava (other)",
           other_can_read(mode_of(theme_file)))
 
-# --- 3. Static checks on the hook files in this overlay ---
-for path in (LMD_HOOK, MOON_HOOK):
-    check(f"syntax: sh -n parses {os.path.basename(path)}",
-          subprocess.run(["sh", "-n", path]).returncode == 0)
+# --- 3. Static checks on the lmd hook in this overlay ---
+check(f"syntax: sh -n parses {os.path.basename(LMD_HOOK)}",
+      subprocess.run(["sh", "-n", LMD_HOOK]).returncode == 0)
 
 lmd = open(LMD_HOOK).read()
-moon = open(MOON_HOOK).read()
-
-check("moonraker hook: gates on start", 'if [ "$1" = start ]' in moon)
-check("moonraker hook: guards on dir existing", 'if [ -d "$HELIX_CFG_DIR" ]' in moon)
-check("moonraker hook: chowns tree to lava:lava",
-      'chown -R lava:lava "$HELIX_CFG_DIR"' in moon)
-check("moonraker hook: chmods dirs 755",
-      r'find "$HELIX_CFG_DIR" -type d -exec chmod 755 {} \;' in moon)
-check("moonraker hook: chmods files 644",
-      r'find "$HELIX_CFG_DIR" -type f -exec chmod 644 {} \;' in moon)
-check("moonraker hook: unsets its variable", 'unset HELIX_CFG_DIR' in moon)
-check("moonraker hook: never exits (would block Moonraker)",
-      "\nexit" not in moon and not moon.startswith("exit"))
 
 check("lmd hook: pre-creates themes/", 'mkdir -p "$HELIX_CFG_DIR/themes"' in lmd)
 check("lmd hook: chowns tree to lava:lava",
