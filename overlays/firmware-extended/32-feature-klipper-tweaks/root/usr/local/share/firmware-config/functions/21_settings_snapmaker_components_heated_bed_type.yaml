@@ -2,7 +2,7 @@
 # SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
 
 settings:
-  tweaks:
+  snapmaker_components:
     items:
       aftermarket_bed:
         label: Heated Bed Type

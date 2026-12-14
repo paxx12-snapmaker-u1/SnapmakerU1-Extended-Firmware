@@ -284,9 +284,9 @@ def test_firmware_config(native):
         def run(cmd):
             return subprocess.run([cmd[0], cmd[1], localize(cmd[2])], capture_output=True, text=True)
 
-        settings = yaml.safe_load(open(os.path.join(FUNCTIONS, "24_settings_snapmaker_components_spoolman.yaml")))
+        settings = yaml.safe_load(open(os.path.join(FUNCTIONS, "24_settings_integrations_spoolman.yaml")))
         actions = yaml.safe_load(open(os.path.join(FUNCTIONS, "29_actions_spoollink.yaml")))
-        setting = settings["settings"]["snapmaker_components"]["items"]["spoolman_tag_store"]
+        setting = settings["settings"]["integrations"]["items"]["spoolman_tag_store"]
         retry = actions["actions"]["troubleshooting"]["items"]["spoollink-retry-migration"]
 
         def current():

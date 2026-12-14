@@ -149,7 +149,7 @@ over CAN bus. It:
 - Patches Moonraker's gcode metadata parser and Klipper's extruder handling
   for compatibility with AFC's virtual lane extruders.
 - Exposes an **Enable AFC-Klipper-Add-On Plugin** toggle under
-  **Snapmaker Components** in Fluidd/Mainsail firmware config, which runs
+  **Integrations** in Fluidd/Mainsail firmware config, which runs
   AFC-Klipper-Add-On's own installer to wire it into Klipper. It is disabled
   by default even on `extended-afc` builds.
 

@@ -75,7 +75,7 @@ filament tag detection, based on the [OpenRFID](https://github.com/suchmememanys
 project. It adds support for tagged spools from multiple manufacturers.
 
 To enable it, navigate to the [firmware-config](../firmware_config.md) web
-interface, go to **Snapmaker Components > RFID Detection System**, and select
+interface, go to **Snapmaker Components > Filament Detection**, and select
 **OpenRFID** or **OpenRFID (force generic vendor)**.
 
 - **OpenRFID** - Filament is identified by brand and type. Spools unrecognized by Snapmaker Orca are hidden in Snapmaker Orca.

@@ -54,12 +54,11 @@ Toggle settings directly from the web interface:
 | Klipper Metrics Exporter | Enabled, Disabled | Enable Prometheus metrics |
 | VPN Provider | None, Tailscale | Enable VPN remote access (Experimental) |
 | Cloud | None, OctoEverywhere | Enable Cloud-based remote access (Experimental) |
-| Tweaks | Max Speed, TMC AutoTune, TMC Reduced Current, Heated Bed Type, Object Processing, AFC Stub | Experimental Klipper tweaks ([tweaks](tweaks.md)) |
+| Snapmaker Components | Filament Detection, Heated Bed Type, Filament Feeders, Touchscreen GUI (Experimental) | Select built-in Snapmaker hardware and UI components |
+| Integrations | Firmware Upgrade, AFC Lite via Fluidd/Mainsail, Spoolman Integration, Spoolman Tag Storage, PandaBreath / DragonBreath Chamber Heater | Optional accessory and service integrations |
+| Print Preferences | Force Bed Mesh Calibration, Object Processing for Adaptive Mesh, Force Timelapse | Print behavior preferences |
+| Tweaks | Max Speed, TMC AutoTune, TMC Reduced Current, RFID Reader Power (Slots 3 and 4) | Experimental Klipper tweaks ([tweaks](tweaks.md)) |
 | Troubleshooting | Faulty Toolhead Bypass | Temporary toolhead thermistor bypass so the remaining toolheads can still be used ([faulty_toolhead](faulty_toolhead.md)) |
-| RFID Detection System | External, Snapmaker, OpenRFID, OpenRFID (force generic vendor) | Set how filament is detected ([RFID Format & Reader Design](design/rfid.md)) |
-| RFID Reader Power (Slots 3 and 4) | Stock, Reduced | Lower the RFID reader power of slots 3 and 4 when one reads the other's tag ([guidance](#rfid-reader-power-slots-3-and-4)) |
-| Spoolman Integration | Enabled, Disabled | Connect to a Spoolman server for filament tracking and tag-to-spool linking; prompts for the Spoolman URL ([Spoolman Integration](spoolman.md)) |
-| Spoolman Tag Storage | Card UIDs, Spoolman native tags | Where SpoolLink links RFID cards to spools; native tags are experimental. Shown when Spoolman is enabled ([Card UID Storage](spoolman.md#card-uid-storage)) |
 
 ![Firmware Config settings](screenshots/firmware-config-settings.png)
 

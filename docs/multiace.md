@@ -29,7 +29,7 @@ the firmware source, downloaded on demand, and verified with a SHA256 checksum.
 ## Enable it
 
 1. Install the `extended-multiace` image from the project's rolling release.
-2. Open **Firmware Config** and then **Snapmaker Components**.
+2. Open **Firmware Config** and then **Integrations**.
 3. Set **multiACE Integration** to **Enabled**.
 4. Confirm the action and allow the printer to reboot.
 

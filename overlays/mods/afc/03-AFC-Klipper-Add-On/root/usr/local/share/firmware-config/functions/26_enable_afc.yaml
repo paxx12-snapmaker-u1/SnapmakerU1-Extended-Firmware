@@ -1,5 +1,5 @@
 settings:
-  snapmaker_components:
+  integrations:
     items:
       afc_full:
         label: Enable AFC-Klipper-Add-On Plugin
