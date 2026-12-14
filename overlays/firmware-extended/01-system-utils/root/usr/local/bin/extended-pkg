@@ -222,7 +222,7 @@ download() {
 # pkg_post_install that pip installs into a venv) into the uncapped
 # ext/actions cgroup, out from under whatever capped cgroup the caller
 # runs in - e.g. firmware-config.py's ext/firmware-config, capped at
-# 96M, which a venv install regularly exceeds. Degrades gracefully via
+# 64M, which a venv install regularly exceeds. Degrades gracefully via
 # limits_enter itself if cgroup v2 or the helper is unavailable.
 enter_actions_cgroup() {
     # shellcheck disable=SC1091
