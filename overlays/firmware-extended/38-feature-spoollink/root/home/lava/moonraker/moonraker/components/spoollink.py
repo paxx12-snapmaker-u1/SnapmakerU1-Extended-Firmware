@@ -80,6 +80,11 @@ class SpoolLink:
         self.klippy_apis: APIComp = self.server.lookup_component("klippy_apis")
 
         self._channel_event_times: Dict[int, float] = {}
+        # Latest CARD_UID reported per channel by the filament_detect
+        # subscription ("" = no tag). Mirrors the live record, so a UID
+        # already live on another channel can be refused before it is
+        # applied to this one.
+        self._channel_card_uids: Dict[int, str] = {}
         self._toolhead_extruder: str = "extruder"
         self._ptc_spool_ids: List[int] = []
         self._active_spool_id: Optional[int] = None
@@ -117,6 +122,7 @@ class SpoolLink:
     def _handle_klippy_disconnect(self) -> None:
         logging.info("[spoollink] Klippy disconnected")
         self._channel_event_times = {}
+        self._channel_card_uids = {}
         self._ptc_spool_ids = []
         self._active_spool_id = None
 
@@ -167,10 +173,28 @@ class SpoolLink:
             return
         self._channel_event_times[ch] = event_time
         uid_hex = self._uid_to_hex(info.get("CARD_UID"))
+        # Record the channel's current tag ("" when the read found no tag),
+        # so a resolve that is still in flight can be refused if the UID
+        # has since landed on another channel.
+        self._channel_card_uids[ch] = uid_hex
         if uid_hex:
             logging.info("[spoollink] ch%d: detected at %.3f (card %s), resolving",
                          ch, event_time, uid_hex)
             self._fire(self._resolve_spool(ch, card_uid=uid_hex))
+
+    def _channel_holding_card(self, card_uid: str) -> Optional[int]:
+        """Channel whose latest filament_detect report holds this card UID.
+
+        Returns None when no channel reports it. An all-zero UID means
+        "no tag", never a holder.
+        """
+        uid_upper = str(card_uid or "").upper()
+        if not uid_upper.strip("0"):
+            return None
+        for ch, uid in self._channel_card_uids.items():
+            if uid and uid.upper() == uid_upper:
+                return ch
+        return None
 
     # -- Active spool sync --------------------------------------------------
 
@@ -575,6 +599,24 @@ class SpoolLink:
 
         if card_uid is not None and spoolman_ok:
             self._save_cache(card_uid, spool)
+
+        # Last check before applying: the UID may have landed on another
+        # channel while this resolve was in flight (a cross-read that won
+        # the race, then the genuine read). spoollink/set bypasses
+        # filament_detect/set, so this is the only layer that can stop the
+        # wrong spool from being written to print_task_config.
+        if card_uid is not None:
+            holder = self._channel_holding_card(card_uid)
+            if holder is not None and holder != channel:
+                logging.error(
+                    "[spoollink] ch%d: card %s is live on E%d, refusing apply",
+                    channel, card_uid, holder + 1)
+                await self._spoollink_set(
+                    channel,
+                    f"SpoolLink: E{channel + 1} card {card_uid} is already "
+                    f"live on E{holder + 1} — not applying",
+                    status="error")
+                return
 
         await self._apply_spool(channel, spool, card_uid or "", cached=cached)
 
