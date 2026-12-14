@@ -129,15 +129,26 @@ select `R3men Graphite Bed` only if that bed is installed.
 
 **What it does:**
 - Applies the R3men thermistor definition and bed heater settings, including a maximum temperature of 120°C
-- Sets the Z-axis endstop and maximum position to 265 mm
+- Sets the Z-axis endstop and maximum position to 265 mm, and limits parking moves to 260.5 mm
 - Restarts Klipper after the selection changes
 
 **Thermistor note:**
 Both the stock and R3men beds use a standard 100K NTC thermistor. The R3men
 configuration uses a different beta value (`4157.62`) to introduce an intentional temperature
-measurement offset, raising the bed temperature by approximately 1.5°C at a
-50°C target and 3.5°C at a 100°C target. Ram3n added this offset to help bring
-the bed corners to the target temperature. Selecting the R3men configuration is
+measurement offset, so the bed runs hotter than the temperature shown. R3men added this offset to help bring
+the bed corners to the target temperature, and publishes the value in its
+[installation instructions](https://www.r3men.com/products/graphite-heated-bed-for-snapmaker-u1).
+Calculated against the stock sensor table:
+
+| Shown | Actual |
+|-------|--------|
+| 50°C | 51.5°C |
+| 60°C | 62.2°C |
+| 80°C | 82.9°C |
+| 100°C | 103.7°C |
+| 120°C (limit) | 123.9°C |
+
+R3men rates the bed for up to 130°C. Selecting the R3men configuration is
 optional, but it selects `sensor_type: R3men_bed`, which requires the R3men
 thermistor definition. The R3men option also changes the heater and Z-axis
 settings described above.
@@ -158,12 +169,13 @@ selecting `R3men Graphite Bed` again overwrites the file and restores
 - Incorrect heater or Z-axis settings can cause unsafe heating or motion
 
 **Recommendation:**
+- Set **Printable height** to 260 mm in the slicer's printer settings. The R3men bed is thicker and leaves less Z travel
 - Confirm the R3men graphite heated bed is installed before selecting it
 - Monitor the printer carefully when first heating the bed and moving the Z-axis
-- Select `Stock` to remove the R3men configuration if returning to the stock bed
+- When refitting the stock bed, select `Stock` before heating or homing. Until then the 120°C limit, the temperature offset and the 265 mm Z height stay active
 
 **Configuration:**
-Select the installed bed under **Settings → Tweaks → Heated Bed Type** in the Firmware Configuration web interface. Confirm the warning when selecting `R3men Graphite Bed`. Klipper restarts to apply the selection.
+Select the installed bed under **Settings → Tweaks → Heated Bed Type** in the Firmware Configuration web interface. Confirm the warning. Klipper restarts to apply the selection.
 
 ## Object Processing for Adaptive Mesh
 
