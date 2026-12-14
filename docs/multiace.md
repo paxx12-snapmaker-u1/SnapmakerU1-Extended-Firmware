@@ -19,8 +19,8 @@ This draft pins a published multiACE release for hardware validation on the
 rolling `extended-multiace` image only. Initial printer testing confirmed that
 an ACE 2 Pro can reach the ready state after fixing a serial-device permission
 problem; filament operations and reconnect behavior are still being tested.
-The firmware integration remains experimental, and the pinned provider
-version is a pre-release.
+The firmware integration remains experimental even though the provider
+version is a regular release.
 
 The PAXX integration follows the same general model used by other optional
 third-party applications in this firmware: the provider release is pinned in
@@ -120,10 +120,10 @@ is treated as an error rather than silently replacing another installation.
 
 ## Current pin and scope
 
-PAXX pins multiACE version `1.99.1` from the
-[`v1.99.1` pre-release](https://github.com/decay71/multiACE/releases/tag/v1.99.1),
+PAXX pins multiACE version `2.00` from the regular
+[`v2.00` release](https://github.com/decay71/multiACE/releases/tag/v2.00),
 built from source commit
-[`e4a9179`](https://github.com/decay71/multiACE/commit/e4a9179e8d944834e713d86093d226a1b1b74749).
+[`4f6d38d`](https://github.com/decay71/multiACE/commit/4f6d38da124223007faaad899846fdd4a195c307).
 The exact managed archive URL and SHA256 are pinned in the package definition;
 the installer does not follow a moving `latest` release or an unverified
 branch. This release includes the Gen 1 tunnel, the web preflight helper and
@@ -131,7 +131,7 @@ the split Klipper modules (`ace_drivers.py`, `ace_unit.py`, `ace_swap.py` and
 others) as required managed-package files. PAXX bind-mounts each of them into
 the Klipper `extras` tree.
 
-The `v1.99.1` managed archive ships `tools/merge_ace_cfg.py`, so PAXX invokes the
+The `v2.00` managed archive ships `tools/merge_ace_cfg.py`, so PAXX invokes the
 provider helper during package refresh to merge new template options into an
 existing user `ace.cfg`.
 
