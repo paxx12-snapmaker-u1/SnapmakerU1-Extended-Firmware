@@ -70,8 +70,9 @@ vi /home/lava/printer_data/config/extended/moonraker/04_remote_screen.cfg
 **Clicks do nothing but the picture keeps updating:**
 - If a USB HID device (keyboard, mouse, or a device presenting as one)
   was plugged in at boot, the touchscreen may have moved off
-  `/dev/input/event0` — the daemon now finds it by kernel name
-  (`tlsc6x_touch`) on every open, so restart the service as above. On a
+  `/dev/input/event0` — `S99fb-http` now resolves it by kernel name
+  (`tlsc6x_touch`) and passes the proper device via `--touch`,
+  so restart the service as above. On a
   build without the fix, unplug the USB device and reboot. Details:
   `docs/design/remote_screen_touch.md`.
 

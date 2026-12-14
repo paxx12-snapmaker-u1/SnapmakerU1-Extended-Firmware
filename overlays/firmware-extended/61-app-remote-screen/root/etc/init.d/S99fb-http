@@ -12,6 +12,25 @@ PIDFILE="/var/run/$NAME.pid"
 
 FB_DEVICE="/dev/fb0"
 TOUCH_DEVICE="/dev/input/event0"
+TOUCH_DEVICE_NAME="tlsc6x_touch"
+SYSFS_INPUT_DIR="/sys/class/input"
+INPUT_DEV_DIR="/dev/input"
+
+# The touchscreen event number is not stable: a USB HID device that
+# enumerates first at boot takes event0 and pushes the touchscreen to
+# event2 or higher (#857). Resolve it by kernel name and pass the
+# proper device to fb-http via --touch; fall back to event0 if absent.
+resolve_touch_device() {
+    for name_file in "$SYSFS_INPUT_DIR"/event*/device/name; do
+        [ -f "$name_file" ] || continue
+        if [ "$(cat "$name_file" 2>/dev/null)" = "$TOUCH_DEVICE_NAME" ]; then
+            event_dir=${name_file%/device/name}
+            echo "$INPUT_DEV_DIR/${event_dir##*/}"
+            return
+        fi
+    done
+    echo "$TOUCH_DEVICE"
+}
 HTML_DIR="/usr/share/fb-http/html"
 PORT=8092
 BIND=127.0.0.1
@@ -33,7 +52,7 @@ start() {
 
     start-stop-daemon -S -b -m -p "$PIDFILE" -x /usr/bin/python3 -- \
         "$DAEMON" --bind "$BIND" --port "$PORT" --fb "$FB_DEVICE" \
-        --touch "$TOUCH_DEVICE" --html-dir "$HTML_DIR"
+        --touch "$(resolve_touch_device)" --html-dir "$HTML_DIR"
     echo "OK"
 }
 
