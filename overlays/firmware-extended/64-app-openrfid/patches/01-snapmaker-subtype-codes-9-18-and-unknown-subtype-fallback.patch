@@ -1,0 +1,59 @@
+--- rootfs.original/usr/local/share/openrfid/tag/snapmaker/constants.py
++++ rootfs/usr/local/share/openrfid/tag/snapmaker/constants.py
+@@ -25,6 +25,16 @@
+ FILAMENT_PROTO_SUB_TYPE_HF                      = 6
+ FILAMENT_PROTO_SUB_TYPE_95A                     = 7
+ FILAMENT_PROTO_SUB_TYPE_95A_HF                  = 8
++FILAMENT_PROTO_SUB_TYPE_90A                      = 9
++FILAMENT_PROTO_SUB_TYPE_85A                      = 10
++FILAMENT_PROTO_SUB_TYPE_WOOD                     = 11
++FILAMENT_PROTO_SUB_TYPE_TRANSLUCENT              = 12
++FILAMENT_PROTO_SUB_TYPE_FULL_SPECTRUM            = 13
++FILAMENT_PROTO_SUB_TYPE_GLOW                     = 14
++FILAMENT_PROTO_SUB_TYPE_RAINBOW                  = 15
++FILAMENT_PROTO_SUB_TYPE_MARBLE                   = 16
++FILAMENT_PROTO_SUB_TYPE_STARLIGHT                = 17
++FILAMENT_PROTO_SUB_TYPE_AERO                     = 18
+ 
+ FILAMENT_PROTO_SUB_TYPE_MAPPING = {
+     FILAMENT_PROTO_SUB_TYPE_BASIC:        "Basic",
+@@ -35,6 +45,16 @@
+     FILAMENT_PROTO_SUB_TYPE_HF:           "HF",
+     FILAMENT_PROTO_SUB_TYPE_95A:          "95A",
+     FILAMENT_PROTO_SUB_TYPE_95A_HF:       "95A HF",
++    FILAMENT_PROTO_SUB_TYPE_90A:          "90A",
++    FILAMENT_PROTO_SUB_TYPE_85A:          "85A",
++    FILAMENT_PROTO_SUB_TYPE_WOOD:         "Wood",
++    FILAMENT_PROTO_SUB_TYPE_TRANSLUCENT:  "Translucent",
++    FILAMENT_PROTO_SUB_TYPE_FULL_SPECTRUM:"Full Spectrum",
++    FILAMENT_PROTO_SUB_TYPE_GLOW:         "Glow",
++    FILAMENT_PROTO_SUB_TYPE_RAINBOW:      "Rainbow",
++    FILAMENT_PROTO_SUB_TYPE_MARBLE:       "Marble",
++    FILAMENT_PROTO_SUB_TYPE_STARLIGHT:    "Starlight",
++    FILAMENT_PROTO_SUB_TYPE_AERO:         "Aero",
+     FILAMENT_PROTO_SUB_TYPE_RESERVED:     "Reserved"
+ }
+ 
+--- rootfs.original/usr/local/share/openrfid/tag/snapmaker/processor.py
++++ rootfs/usr/local/share/openrfid/tag/snapmaker/processor.py
+@@ -59,10 +59,16 @@
+         sub_type_code = self.__convert_to_int(self.__slice(data, Constants.M1_PROTO_SUB_TYPE_POS, Constants.M1_PROTO_SUB_TYPE_LEN))
+ 
+         if sub_type_code not in Constants.FILAMENT_PROTO_SUB_TYPE_MAPPING:
+-            self.logger.error("Unknown sub type code: %d", sub_type_code)
+-            return None
+-        
+-        sub_type = Constants.FILAMENT_PROTO_SUB_TYPE_MAPPING[sub_type_code]
++            # Unknown subtype (a newer Snapmaker filament than this
++            # decoder knows): fall back to the base material instead
++            # of rejecting the whole tag. The tag still decodes with
++            # its real type, colours, temperatures and SKU; only the
++            # subtype modifier is generic.
++            self.logger.warning("Unknown sub type code: %d, falling back to Basic",
++                                sub_type_code)
++            sub_type = "Basic"
++        else:
++            sub_type = Constants.FILAMENT_PROTO_SUB_TYPE_MAPPING[sub_type_code]
+         tray = self.__convert_to_int(self.__slice(data, Constants.M1_PROTO_TRAY_POS, Constants.M1_PROTO_TRAY_LEN))
+         alpha = 0xFF - data[Constants.M1_PROTO_ALPHA_POS]
+ 
