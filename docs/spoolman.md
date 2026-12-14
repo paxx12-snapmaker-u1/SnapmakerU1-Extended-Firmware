@@ -72,11 +72,11 @@ is hidden: open firmware-config with `?hidden` at the end of its URL to show
 it.
 
 - **Card UIDs** (default) - the `card_uids` spool extra field. Works with every
-  Spoolman version and every app in the [table below](#apps).
+  Spoolman version and every app listed [below](#apps).
 - **Spoolman native tags** - Spoolman's NFC/RFID tags, shown in the spool's
-  **Tags** section. Needs Spoolman v0.27.0 or newer, and apps with a ✅ under
-  **Spoolman tags** in the [table below](#apps); apps that only read
-  `card_uids` stop finding spools.
+  **Tags** section. Needs Spoolman v0.27.0 or newer, and an app that
+  supports native tags; the [not supported apps](#not-supported-apps) stop
+  finding spools.
 
 Switching moves every existing link to the new store and clears it from the
 old one, with Moonraker stopped meanwhile. A card listed on more than one
@@ -93,7 +93,8 @@ without moving any links.
 ## Apps
 
 Community apps that support SpoolLink, so scanning a tag resolves its spool
-automatically when the filament is loaded:
+automatically when the filament is loaded. Apps without Spoolman native tags
+are listed separately as [not supported](#not-supported-apps).
 
 | App | Author | Platform | Reads | SpoolLink support | Legacy Spools | Spoolman tags | Source | Support the author |
 |-----|--------|----------|-------|--------------------|----------------|---------------|--------|---------------------|
@@ -101,12 +102,22 @@ automatically when the filament is loaded:
 | [SpoolLink (iOS)](https://github.com/paxx12-snapmaker-u1/spool-link-apps) | [paxx12](https://github.com/paxx12) | iOS ([releases](https://github.com/paxx12-snapmaker-u1/spool-link-apps/releases/latest) IPA — sideload via AltStore or similar; building from source requires a paid Apple Developer account for the NFC entitlement) | OpenSpool; any tag by UID (NTAG only — no Mifare Classic on iOS) | Reference implementation — links tags to spools by UID, pre-fills from OpenSpool tags | ✅ (see notes) | ✅ (see notes) | [GitHub](https://github.com/paxx12-snapmaker-u1/spool-link-apps) (GPL-3.0) | — |
 | [SpoolPainter](https://github.com/ni4223/SpoolPainter) | [ni4223](https://github.com/ni4223) | Android ([Google Play](https://play.google.com/store/apps/details?id=com.spoolpainter.app)) | OpenSpool; Bambu Lab, Snapmaker, QIDI, Anycubic, Elegoo, Creality (vendor decode + prefill; Bambu Lab and Creality need a per-brand key); any tag by UID for pairing | Links tags to spools; create-and-pair spools, multi-tag binding, vendor tag pairing | ✅ (see notes) | ✅ (see notes) | [GitHub](https://github.com/ni4223/SpoolPainter) (GPL-3.0) | [![Polymaker](https://img.shields.io/badge/Polymaker-108474?logo=shopify&logoColor=white)](https://shop.polymaker.com/NI42)<br>[![US](https://img.shields.io/badge/Snapmaker%20US-00B2E3?logo=shopify&logoColor=white)](https://snapmaker-us.myshopify.com?ref=ni42) [![EU](https://img.shields.io/badge/Snapmaker%20EU-00B2E3?logo=shopify&logoColor=white)](https://snapmaker-eu.myshopify.com?ref=ni42) [![Global](https://img.shields.io/badge/Snapmaker%20Global-00B2E3?logo=shopify&logoColor=white)](https://test-snapmaker.myshopify.com?ref=ni42)<br>Snapmaker Referral Code: `ni42` |
 | [SpoolKid](https://github.com/marko-p/SpoolKid) | [Marco](https://github.com/marko-p) | iOS ([TestFlight beta](https://testflight.apple.com/join/Y4BmejQk); or build from source) | OpenSpool, OpenTag3D, ELEGOO, Anycubic ACE; any other tag by UID (including Mifare Classic) | Links tag UIDs to spools, including UID-only linking for Mifare Classic and other tags it can't otherwise read | – | ✅ (see notes) | [GitHub](https://github.com/marko-p/SpoolKid) (AGPL-3.0, see notes) | [![Ko-fi](https://img.shields.io/badge/Ko--fi-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/spoolkid) |
-| [SpoolTagger](https://codeberg.org/NiftyBits/SpoolTagger) | [NiftyBits](https://codeberg.org/NiftyBits) | Windows, Linux (desktop, ACR122U USB NFC reader; [releases](https://codeberg.org/NiftyBits/SpoolTagger/releases/latest)) | OpenSpool (NTAG); Mifare Classic by UID only | Links tags to spools (up to 2 tags per spool) | ✅ (see notes) | – | [Codeberg](https://codeberg.org/NiftyBits/SpoolTagger) (MIT) | [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/NiftyBits) |
-| [3DMRP](https://github.com/MKloberg/3dmrp) | [MKloberg](https://github.com/MKloberg) | Self-hosted (Windows; [releases](https://github.com/MKloberg/3dmrp/releases/latest)), phone via Chrome on Android | Any tag by UID (Web NFC scan-to-select; no content parsing) | Print-farm manager — links tags to spools, NFC scan-to-select; also AFC lane control and U1 touchscreen mirror | – (see notes) | – | [GitHub](https://github.com/MKloberg/3dmrp) (source, no license) | [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/mkloberg) |
 | [Spool Studio](https://github.com/GeorgHo/SpoolStudio) | [GeorgHo](https://github.com/GeorgHo) | Android ([releases](https://github.com/GeorgHo/SpoolStudio/releases/latest)) | OpenSpool; Bambu Lab (with user-provided key); legacy Spool Studio tags (for conversion); any tag by UID | Links tags to spools via NFC card UID; writes Paxx12-compatible OpenSpool tags and shows the printer-reported toolhead status | ✅ (see notes) | ✅ (see notes) | [GitHub](https://github.com/GeorgHo/SpoolStudio) (MIT) | [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/georgho) |
-| [FilaSpool](https://apps.apple.com/us/app/filaspool/id6762657898) | [jacfx7](https://github.com/jacfx7) | iOS ([App Store](https://apps.apple.com/us/app/filaspool/id6762657898)), Android ([Google Play](https://play.google.com/store/apps/details?id=com.jjclar4.filaspool)) | OpenSpool, OpenPrintTag, OpenTag3D | Links tags to spools by UID on write and on read, in `card_uids` and, on Spoolman 0.27.0+, as native Spoolman tags; writes Paxx12-compatible OpenSpool tags; multiple tags per spool; reusing a tag for another spool moves its UID | ✅ (see notes) | ✅ (see notes) | Closed source | — |
+| [FilaSpool](https://apps.apple.com/us/app/filaspool/id6762657898) | [jacfx7](https://github.com/jacfx7) | iOS ([App Store](https://apps.apple.com/us/app/filaspool/id6762657898)), Android ([Google Play](https://play.google.com/store/apps/details?id=com.jjclar4.filaspool)) | OpenSpool, OpenPrintTag, OpenTag3D | Links tags to spools by UID on write and on read, in `card_uids` and, on Spoolman 0.27.0+, as native Spoolman tags; writes Paxx12-compatible OpenSpool tags; multiple tags per spool; reusing a tag for another spool moves its UID | ✅ (see notes) | ✅ per its author (see notes) | Closed source | — |
 
-**Notes:**
+### Not Supported Apps
+
+These apps have no support for Spoolman native tags and store links only in
+`card_uids`. They work only while [Card UID Storage](#card-uid-storage) is set
+to **Card UIDs** (the default), and stop finding spools once it is switched to
+**Spoolman native tags**.
+
+| App | Author | Platform | Reads | SpoolLink support | Legacy Spools | Spoolman tags | Source | Support the author |
+|-----|--------|----------|-------|--------------------|----------------|---------------|--------|---------------------|
+| [SpoolTagger](https://codeberg.org/NiftyBits/SpoolTagger) | [NiftyBits](https://codeberg.org/NiftyBits) | Windows, Linux (desktop, ACR122U USB NFC reader; [releases](https://codeberg.org/NiftyBits/SpoolTagger/releases/latest)) | OpenSpool (NTAG); Mifare Classic by UID only | Links tags to spools (up to 2 tags per spool) | ✅ (see notes) | **Not supported** — `card_uids` only | [Codeberg](https://codeberg.org/NiftyBits/SpoolTagger) (MIT) | [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/NiftyBits) |
+| [3DMRP](https://github.com/MKloberg/3dmrp) | [MKloberg](https://github.com/MKloberg) | Self-hosted (Windows; [releases](https://github.com/MKloberg/3dmrp/releases/latest)), phone via Chrome on Android | Any tag by UID (Web NFC scan-to-select; no content parsing) | Print-farm manager — links tags to spools, NFC scan-to-select; also AFC lane control and U1 touchscreen mirror | – (see notes) | **Not supported** — `card_uids` only | [GitHub](https://github.com/MKloberg/3dmrp) (source, no license) | [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/mkloberg) |
+
+### App Notes
 
 - **Legacy Spools** means the app converts an older tag into a SpoolLink
   link, so spools tagged before SpoolLink keep resolving:
@@ -128,9 +139,7 @@ automatically when the filament is loaded:
     available for older firmware that predates SpoolLink.
 - **Spoolman tags** means the app reads and writes Spoolman's native NFC/RFID
   tags (Spoolman v0.27.0 or newer), so it keeps working when
-  [Card UID Storage](#card-uid-storage) is set to **Spoolman native tags**. The
-  other apps store UIDs only in the `card_uids` spool extra field, and work
-  only with **Card UIDs**.
+  [Card UID Storage](#card-uid-storage) is set to **Spoolman native tags**.
   Except where noted, set the app to the same store as the printer: the
   printer reads only one.
   - **SpoolLink apps** (Android and iOS) — from v0.2.0, **Settings → Tag
@@ -148,8 +157,8 @@ automatically when the filament is loaded:
     `card_uids`, or only native tags. Settings can also copy `card_uids` links
     into native tags.
   - **FilaSpool** — on Spoolman v0.27.0 or newer, writes both stores, so it
-    works with either printer setting. It is closed source, so this comes from
-    its author.
+    works with either printer setting. This is its author's
+    statement; the app is closed source, so it could not be checked.
 - **Source**: except for FilaSpool, the latest release of every app has
   public source.
   - **SpoolKid** — open source under MIT up to v0.9, then developed privately.
