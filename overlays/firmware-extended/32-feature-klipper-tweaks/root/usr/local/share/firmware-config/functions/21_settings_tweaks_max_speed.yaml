@@ -13,6 +13,8 @@ settings:
         label: Max Speed
         description: Experimental. Raises the XY motion limits and speeds up tool changes. Increases wear on your printer and can cause print problems such as Z skipping. Balanced is the recommended starting point, and a calibrated printer is required.
         help_url: http://snapmakeru1-extended-firmware.pages.dev/tweaks#max-speed
+        # Not for `printer_v2.cfg` mainboards, see `check-mainboard-tweaks`
+        if_cmd: "! test -e /var/run/printer-v2"
         get_cmd:
           - bash
           - -c

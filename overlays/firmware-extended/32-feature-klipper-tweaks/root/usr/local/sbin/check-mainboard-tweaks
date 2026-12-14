@@ -1,0 +1,32 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
+
+# Usage: check-mainboard-tweaks <main MCU model>
+#
+# Called by `S60klipper` with the model it used to pick `printer.cfg` or
+# `printer_v2.cfg`. Mainboards with the `gd32h757` chip load `printer_v2.cfg` and
+# drive X/Y/Z with `mclib` instead of TMC drivers. The tweaks below are made for
+# the TMC mainboard, so disable them, and leave a flag for `if_cmd` to hide them.
+
+FLAG="${FLAG:-/var/run/printer-v2}"
+CFG_DIR="${CFG_DIR:-/oem/printer_data/config/extended/klipper}"
+
+case "$1" in
+    *gd32h757*)
+        touch "$FLAG"
+        ;;
+    *)
+        rm -f "$FLAG"
+        exit 0
+        ;;
+esac
+
+for name in tmc_autotune tmc_current 10_max_speed; do
+    if [ -e "$CFG_DIR/$name.cfg" ]; then
+        mv -f "$CFG_DIR/$name.cfg" "$CFG_DIR/$name.cfg.unsupported"
+        logger -p user.warning -t "klipper[$$]" -- "$name.cfg is not supported on this mainboard, renamed to $name.cfg.unsupported"
+    fi
+done
+exit 0
