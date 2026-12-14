@@ -68,11 +68,11 @@ Hovering the card's Spoolman badge lists the spool's stored UIDs.
 
 SpoolLink records which RFID card belongs to which spool in one of two
 stores, picked under **Spoolman Tag Storage** in firmware-config. The setting
-is shown once Spoolman Integration is enabled.
+is shown once Spoolman Integration is enabled. Native tags are experimental.
 
 - **Card UIDs** (default) - the `card_uids` spool extra field. Works with every
   Spoolman version and every app in the [table below](#apps).
-- **Spoolman native tags** (experimental) - Spoolman's NFC/RFID tags, shown in the spool's
+- **Spoolman native tags** - Spoolman's NFC/RFID tags, shown in the spool's
   **Tags** section. Needs Spoolman v0.27.0 or newer, and apps that support
   native tags; apps that only read `card_uids` stop finding spools.
 
