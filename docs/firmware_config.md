@@ -58,6 +58,7 @@ Toggle settings directly from the web interface:
 | Troubleshooting | Faulty Toolhead Bypass | Temporary toolhead thermistor bypass so the remaining toolheads can still be used ([faulty_toolhead](faulty_toolhead.md)) |
 | RFID Detection System | External, Snapmaker, OpenRFID, OpenRFID (force generic vendor) | Set how filament is detected ([RFID Format & Reader Design](design/rfid.md)) |
 | Spoolman Integration | Enabled, Disabled | Connect to a Spoolman server for filament tracking and tag-to-spool linking; prompts for the Spoolman URL ([Spoolman Integration](spoolman.md)) |
+| Spoolman Tag Storage | Card UIDs, Spoolman native tags | Where SpoolLink links RFID cards to spools; native tags are experimental. Shown when Spoolman is enabled ([Card UID Storage](spoolman.md#card-uid-storage)) |
 
 ![Firmware Config settings](screenshots/firmware-config-settings.png)
 

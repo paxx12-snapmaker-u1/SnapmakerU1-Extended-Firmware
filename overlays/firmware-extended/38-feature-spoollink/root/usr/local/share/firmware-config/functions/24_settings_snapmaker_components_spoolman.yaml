@@ -97,8 +97,6 @@ settings:
         label: Spoolman Tag Storage
         description: Where SpoolLink links RFID cards to spools. Switching moves every existing link to the new store.
         help_url: http://snapmakeru1-extended-firmware.pages.dev/spoolman#card-uid-storage
-        # Hidden until the apps that read only card_uids support native tags.
-        hidden: true
         if_cmd: test -n "$(/usr/local/bin/extended-config.py get /oem/printer_data/config/extended/extended2.cfg spoolman host '' 2>/dev/null)"
         get_cmd:
           - bash
@@ -132,8 +130,8 @@ settings:
                 /etc/init.d/S61moonraker start
                 exit $RC
           native:
-            label: Spoolman native tags
-            confirm: "Store card links as Spoolman native NFC/RFID tags?\n\nNeeds Spoolman v0.27.0 or newer. Every card_uids link is moved to a native tag and cleared from card_uids, so apps that only read card_uids stop finding those spools: check the apps table in the Spoolman docs first. Moonraker restarts."
+            label: Spoolman native tags (Experimental)
+            confirm: "Store card links as Spoolman native NFC/RFID tags?\n\nThis is experimental. Needs Spoolman v0.27.0 or newer. Every card_uids link is moved to a native tag and cleared from card_uids, so apps that only read card_uids stop finding those spools: check the apps table in the Spoolman docs first. Moonraker restarts."
             cmd:
               - bash
               - -c
