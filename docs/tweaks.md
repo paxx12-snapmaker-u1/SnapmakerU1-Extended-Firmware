@@ -4,7 +4,7 @@ title: Klipper Tweaks
 
 # Klipper Tweaks
 
-Advanced experimental tweaks for Klipper configuration and printer features. These settings can **only** be configured via the [Firmware Configuration](firmware_config.md) web interface under **Settings → Tweaks**.
+Advanced experimental tweaks for Klipper configuration and printer features. These settings can **only** be configured via the [Firmware Configuration](firmware_config.md) web interface. The Heated Bed Type setting is under **Settings → Snapmaker Components**; the other settings on this page are under **Settings → Tweaks**.
 
 > **Warning**: These are experimental features that can modify low-level printer settings. Use with caution and monitor your printer carefully after enabling.
 
@@ -175,7 +175,7 @@ selecting `R3men Graphite Bed` again overwrites the file and restores
 - When refitting the stock bed, select `Stock` before heating or homing. Until then the 120°C limit, the temperature offset and the 265 mm Z height stay active
 
 **Configuration:**
-Select the installed bed under **Settings → Tweaks → Heated Bed Type** in the Firmware Configuration web interface. Confirm the warning. Klipper restarts to apply the selection.
+Select the installed bed under **Settings → Snapmaker Components → Heated Bed Type** in the Firmware Configuration web interface. Confirm the warning. Klipper restarts to apply the selection.
 
 ## Object Processing for Adaptive Mesh
 

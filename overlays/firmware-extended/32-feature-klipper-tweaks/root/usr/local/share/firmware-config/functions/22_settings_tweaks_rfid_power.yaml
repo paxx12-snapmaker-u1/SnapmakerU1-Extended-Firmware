@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
+
+settings:
+  tweaks:
+    items:
+      rfid-power-slot34:
+        label: RFID Reader Power (Slots 3 and 4)
+        description: Keep Stock unless slot 3 is not read, or shows slot 4's filament, while slot 4 holds a tagged spool; then set Reduced.
+        help_url: https://snapmakeru1-extended-firmware.pages.dev/firmware_config#rfid-reader-power-slots-3-and-4
+        get_cmd:
+          - /usr/local/bin/extended-config.py
+          - get
+          - /oem/printer_data/config/extended/extended2.cfg
+          - rfid_power
+          - slot34
+          - stock
+        options:
+          stock:
+            label: Stock
+            cmd:
+              - bash
+              - -xc
+              - |
+                /usr/local/bin/extended-config.py add /oem/printer_data/config/extended/extended2.cfg rfid_power slot34 stock
+                /etc/init.d/S99openrfid restart
+                /etc/init.d/S60klipper restart
+          reduced:
+            label: Reduced
+            cmd:
+              - bash
+              - -xc
+              - |
+                /usr/local/bin/extended-config.py add /oem/printer_data/config/extended/extended2.cfg rfid_power slot34 reduced
+                /etc/init.d/S99openrfid restart
+                /etc/init.d/S60klipper restart
+        default: stock

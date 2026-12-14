@@ -30,7 +30,7 @@ tag:
 ## Enabling
 
 Enable in the [firmware-config](firmware_config.md) web interface under
-**Settings > Snapmaker Components > Spoolman Integration**, and enter the Spoolman
+**Settings > Integrations > Spoolman Integration**, and enter the Spoolman
 URL including scheme and port (e.g. `http://192.168.1.100:7912`). Set the same
 toggle to **Disabled** to turn it off.
 
