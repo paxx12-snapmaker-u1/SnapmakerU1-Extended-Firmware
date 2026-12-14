@@ -15,8 +15,8 @@ set -eo pipefail
 # pip pulls in its dependencies (Apprise, requests, Pillow) that the image
 # doesn't have yet at this step.
 # The sha256 is PyPI's for the wheel: pip refuses any other file.
-PUSHRAKER_VERSION=0.4.2
-PUSHRAKER_SHA256=c1f73d0004b1b6e313faa6a5b39bff004c2b2636c2cc302cb61e09cf696b4a61
+PUSHRAKER_VERSION=0.4.6
+PUSHRAKER_SHA256=5ef92fdf2c48ee9b2ff6b6b879faa0d2768c6c29ff79db0b5c5e4ca676d1f2f8
 
 echo ">> Installing pushraker $PUSHRAKER_VERSION via pip3"
 cache_pip.sh "$ROOTFS_DIR" "pushraker==$PUSHRAKER_VERSION" --hash=sha256:$PUSHRAKER_SHA256
