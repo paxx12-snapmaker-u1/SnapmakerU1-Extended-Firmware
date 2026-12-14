@@ -81,6 +81,29 @@ export function findAsset(release, prefix, suffix) {
   return release.assets.find((asset) => asset.name.startsWith(prefix) && asset.name.endsWith(suffix));
 }
 
+// Ordered most to least stable; `findReleaseAsset()` falls back along it.
+export const CHANNELS = ["stable", "testing", "develop"];
+
+// Resolves `channel`'s release and its asset matching `prefix`/`suffix`.
+// If that release has no such asset (e.g. the rolling-only
+// `extended-multiace`/`extended-afc` images on `stable`), falls through to
+// each less-stable channel in `CHANNELS` order — never to a different
+// asset, which for a build profile would silently strip that image's
+// features on install. Once the asset ships on `channel`, it's picked there
+// first. Returns `{ release, asset, channel }` with the channel it was
+// actually found on; throws a 404 if no channel has it.
+export async function findReleaseAsset(channel, prefix, suffix, env) {
+  for (const candidate of CHANNELS.slice(CHANNELS.indexOf(channel))) {
+    const release = await findRelease(candidate, env);
+    const asset = findAsset(release, prefix, suffix);
+    if (asset) return { release, asset, channel: candidate };
+  }
+
+  const err = new Error(`no '${prefix}*${suffix}' asset on the '${channel}' channel or any less-stable one`);
+  err.status = 404;
+  throw err;
+}
+
 // Raw (trimmed, unfiltered) lines of a named `## <heading>` section of a
 // release body, stopping at the next `##` heading.
 function sectionLines(body, heading) {

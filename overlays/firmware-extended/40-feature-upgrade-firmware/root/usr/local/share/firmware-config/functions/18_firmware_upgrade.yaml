@@ -66,6 +66,9 @@ quick_actions:
                     print(f"ERROR: Failed to fetch release notes: {e}")
                     return 1
 
+                if latest.get("notice"):
+                    print(f"NOTE: {latest['notice']}")
+
                 fullversion = desc.get("fullversion")
                 try:
                     with open("/etc/FULLVERSION") as f:
