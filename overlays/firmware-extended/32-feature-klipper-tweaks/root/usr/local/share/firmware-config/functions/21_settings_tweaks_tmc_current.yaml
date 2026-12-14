@@ -9,8 +9,7 @@ settings:
         label: TMC Reduced Current
         description: Lowers X/Y motor current from 1.2A to 1.0A for quieter operation and less heat.
         help_url: http://snapmakeru1-extended-firmware.pages.dev/tweaks#tmc-reduced-current
-        # Not for `printer_v2.cfg` mainboards, see `check-mainboard-tweaks`
-        if_cmd: "! test -e /var/run/printer-v2"
+        if_cmd: test -e /var/run/printer-v1
         get_cmd:
           - bash
           - -c

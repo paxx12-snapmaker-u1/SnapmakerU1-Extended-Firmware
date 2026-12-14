@@ -14,6 +14,34 @@ BIND=127.0.0.1
 EXTENDED_CFG="/home/lava/printer_data/config/extended/extended2.cfg"
 FIRMWARE_CONFIG_ENABLED=$(/usr/local/bin/extended-config.py get "$EXTENDED_CFG" web firmware_config true)
 
+SYSTEM_UPGRADE=/home/lava/bin/systemUpgrade.sh
+
+# Let functions check which config Klipper uses: `printer-v2` for `printer_v2.cfg`
+# (`gd32h757` mainboards), `printer-v1` for `printer.cfg`. Same check as `S60klipper`.
+detect_printer_version() {
+    for i in 1 2 3 4 5; do
+        # Prints `unknown` while the MCU is off, and fails while another call holds the lock.
+        mcu0_model=$("$SYSTEM_UPGRADE" show-model mcu0) && [ "$mcu0_model" != unknown ] && [ -n "$mcu0_model" ] && break
+        mcu0_model=""
+        sleep 1
+    done
+
+    case "$mcu0_model" in
+        "")
+            # The mainboard can't change while running, so keep a flag set earlier.
+            logger -s -p user.warning -t "$NAME" -- "Main MCU model is unknown, printer version not updated"
+            ;;
+        *gd32h757*)
+            rm -f /var/run/printer-v1
+            touch /var/run/printer-v2
+            ;;
+        *)
+            rm -f /var/run/printer-v2
+            touch /var/run/printer-v1
+            ;;
+    esac
+}
+
 start() {
     if [ "$FIRMWARE_CONFIG_ENABLED" != "true" ]; then
         echo "[firmware_config] is disabled in extended2.cfg, not starting."
@@ -29,6 +57,8 @@ start() {
         echo "already running"
         return 1
     fi
+
+    detect_printer_version
 
     . /usr/local/sbin/limits-helper.sh
     limits_enter firmware-config 48M

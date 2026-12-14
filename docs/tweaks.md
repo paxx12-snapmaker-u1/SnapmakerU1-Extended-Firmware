@@ -14,9 +14,13 @@ Some printers have a mainboard with the `gd32h757` chip. They load `printer_v2.c
 X, Y and Z motors without TMC drivers. To check, look for `Main MCU model:` in the system log.
 
 On these mainboards **TMC AutoTune**, **TMC Reduced Current** and **Max Speed** are hidden, because they are made for the
-TMC mainboard. If one was enabled before, its file in `extended/klipper/` is renamed to `.cfg.unsupported`. The full
-AFC-Klipper-Add-On is hidden too. Other settings and your own files in `extended/klipper/` work as usual, but your own
-files must not use `[tmc2240 stepper_x]`, `[tmc2240 stepper_y]` or `[tmc2209 stepper_z]`, or Klipper won't start.
+TMC mainboard. The full AFC-Klipper-Add-On is hidden too. Other settings and your own files in `extended/klipper/` work
+as usual.
+
+Files in `extended/klipper/` must not use `[tmc2240 stepper_x]`, `[tmc2240 stepper_y]` or `[tmc2209 stepper_z]`, or
+Klipper won't start. If `tmc_autotune.cfg`, `tmc_current.cfg` or `10_max_speed.cfg` is there from before, delete it.
+
+See [Printer Versions](design/printer_versions.md) for details.
 
 ## TMC AutoTune
 

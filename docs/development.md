@@ -21,6 +21,8 @@ For external third-party components, see [Third-Party Integrations](design/third
 
 For external RFID API and mapping details, see [External RFID Support](design/filament_detect.md).
 
+For features that depend on the mainboard, see [Printer Versions](design/printer_versions.md).
+
 ## Prerequisites
 
 - Docker installed on your system
