@@ -8,6 +8,16 @@ Advanced experimental tweaks for Klipper configuration and printer features. The
 
 > **Warning**: These are experimental features that can modify low-level printer settings. Use with caution and monitor your printer carefully after enabling.
 
+## Mainboards with the `gd32h757` chip
+
+Some printers have a mainboard with the `gd32h757` chip. They load `printer_v2.cfg` instead of `printer.cfg` and drive the
+X, Y and Z motors without TMC drivers. To check, look for `Main MCU model:` in the system log.
+
+On these mainboards **TMC AutoTune**, **TMC Reduced Current** and **Max Speed** are hidden, because they are made for the
+TMC mainboard. If one was enabled before, its file in `extended/klipper/` is renamed to `.cfg.unsupported`. The full
+AFC-Klipper-Add-On is hidden too. Other settings and your own files in `extended/klipper/` work as usual, but your own
+files must not use `[tmc2240 stepper_x]`, `[tmc2240 stepper_y]` or `[tmc2209 stepper_z]`, or Klipper won't start.
+
 ## TMC AutoTune
 
 Applies optimized stepper motor driver settings for TMC2240 drivers.

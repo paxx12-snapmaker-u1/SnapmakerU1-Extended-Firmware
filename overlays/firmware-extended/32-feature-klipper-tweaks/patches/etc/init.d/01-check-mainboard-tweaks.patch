@@ -1,0 +1,12 @@
+--- a/S60klipper
++++ b/S60klipper
+@@ -83,6 +89,9 @@
+ 	esac
+ 	log "Main MCU model: $mcu0_model, config: $(basename $(echo $KLIPPER_ARGS | awk '{print $1}'))"
+ 
++	# Keep tweaks made for the other mainboard from loading with `printer_v2.cfg`.
++	/usr/local/sbin/check-mainboard-tweaks "$mcu0_model"
++
+ 	# if /oem/.factory exists, add -f to klippy args
+ 	if [ -e "/oem/.factory" ]; then
+ 		KLIPPER_ARGS="$KLIPPER_ARGS -f"

@@ -1,0 +1,50 @@
+--- a/printer_v2.cfg
++++ b/printer_v2.cfg
+@@ -294,21 +294,24 @@
+ white_pin: PC11
+ cycle_time: 0.003333
+ 
++[fan_generic exhaust_fan]
++pin: !PA2
++max_power: 1.0
++cycle_time: 0.001
++hardware_pwm: True
++
++[fan_generic circulation_fan]
++pin: !PB5
++max_power: 1.0
++cycle_time: 0.001
++hardware_pwm: True
++tachometer_pin: PB13
++tachometer_ppr: 2
++tachometer_poll_interval: 0.0005
++
+ [purifier]
+-# exhaust fan
+-exhaust_pin: !PA2
+-exhaust_max_power: 1.0
+-exhaust_cycle_time: 0.001
+-exhaust_hardware_pwm: True
+-
+-# inner fan
+-inner_pin: !PB5
+-inner_max_power: 1.0
+-inner_cycle_time: 0.001
+-inner_hardware_pwm: True
+-inner_tach_pin: PB13
+-inner_tach_ppr: 2
+-inner_tach_poll_interval: 0.0005
++exhaust_fan_name: exhaust_fan
++inner_fan_name: circulation_fan
+ # global
+ power_enable_pin: PC10
+ power_det_pin: PA1
+@@ -777,6 +780,8 @@
+ shutdown_speed: 0
+ aux_cool_fan: cavity_fan
+ aux_cool_fan_id: 2
++exhaust_fan: exhaust_fan
++exhaust_fan_id: 3
+ 
+ [heater_fan e0_nozzle_fan]
+ pin: !e0:PB0
