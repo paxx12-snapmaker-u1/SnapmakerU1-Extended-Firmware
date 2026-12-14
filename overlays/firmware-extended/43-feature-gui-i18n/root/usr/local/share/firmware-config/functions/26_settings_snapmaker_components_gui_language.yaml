@@ -7,7 +7,7 @@ settings:
     items:
       gui_language:
         label: Touchscreen Language
-        description: Adds a language to the stock Snapmaker touchscreen UI. The stock UI has a fixed list of languages, so the selected language replaces Turkish - select "Türkçe" on the printer to use it.
+        description: Shows the selected language on the stock Snapmaker touchscreen UI. While a language is selected here, the language chosen on the touchscreen has no effect; only Hebrew, Korean, Japanese and Chinese keep their stock texts.
         help_url: https://snapmakeru1-extended-firmware.pages.dev/touchscreen_translations
         get_cmd:
           - /usr/local/bin/extended-config.py
@@ -19,24 +19,46 @@ settings:
         options:
           stock:
             label: Stock
-            confirm: "Restore the stock touchscreen languages?\n\nTurkish (Türkçe) comes back.\n\nThe printer reboots to apply the change."
+            confirm: "Restore the stock touchscreen languages?\n\nThe touchscreen UI restarts to apply the change."
             cmd:
               - bash
               - -xec
               - |
                 /usr/local/bin/extended-config.py add /oem/printer_data/config/extended/extended2.cfg components gui_language stock
                 echo ""
-                echo ">> Stock touchscreen languages selected. Rebooting..."
-                (sleep 3; /sbin/reboot) >/dev/null 2>&1 &
+                echo ">> Stock touchscreen languages selected. Restarting the touchscreen UI..."
+                /etc/init.d/S90lmd restart
           pl-PL:
-            label: Polski (as Türkçe)
-            confirm: "Add Polish to the stock touchscreen UI?\n\nThe stock UI has a fixed list of languages, so Polish replaces Turkish: after the reboot, select \"Türkçe\" under Settings > Language on the printer.\n\nOnly the stock Snapmaker UI is translated, not HelixScreen.\n\nThe printer reboots to apply the change."
+            label: Polski
+            confirm: "Show the touchscreen UI in Polish?\n\nThe language chosen on the touchscreen has no effect while this is set. Only the stock Snapmaker UI is translated, not HelixScreen.\n\nThe touchscreen UI restarts to apply the change."
             cmd:
               - bash
               - -xec
               - |
                 /usr/local/bin/extended-config.py add /oem/printer_data/config/extended/extended2.cfg components gui_language pl-PL
                 echo ""
-                echo ">> Polish selected. Rebooting..."
-                (sleep 3; /sbin/reboot) >/dev/null 2>&1 &
+                echo ">> Polish selected. Restarting the touchscreen UI..."
+                /etc/init.d/S90lmd restart
+          it-IT:
+            label: Italiano
+            confirm: "Show the touchscreen UI in Italian?\n\nThe language chosen on the touchscreen has no effect while this is set. Only the stock Snapmaker UI is translated, not HelixScreen.\n\nThe touchscreen UI restarts to apply the change."
+            cmd:
+              - bash
+              - -xec
+              - |
+                /usr/local/bin/extended-config.py add /oem/printer_data/config/extended/extended2.cfg components gui_language it-IT
+                echo ""
+                echo ">> Italian selected. Restarting the touchscreen UI..."
+                /etc/init.d/S90lmd restart
+          pt-PT:
+            label: Português (Portugal)
+            confirm: "Show the touchscreen UI in Portuguese (Portugal)?\n\nThe language chosen on the touchscreen has no effect while this is set. Only the stock Snapmaker UI is translated, not HelixScreen.\n\nThe touchscreen UI restarts to apply the change."
+            cmd:
+              - bash
+              - -xec
+              - |
+                /usr/local/bin/extended-config.py add /oem/printer_data/config/extended/extended2.cfg components gui_language pt-PT
+                echo ""
+                echo ">> Portuguese (Portugal) selected. Restarting the touchscreen UI..."
+                /etc/init.d/S90lmd restart
         default: stock
