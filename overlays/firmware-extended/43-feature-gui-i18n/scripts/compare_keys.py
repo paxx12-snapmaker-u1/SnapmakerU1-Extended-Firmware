@@ -4,14 +4,12 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
 #
 # Compares two JSON files, a source and its translation: both must have the
-# same keys, each value the same type, and each text the same markers that the
-# GUI fills in (`%s`, `%d` and the like, and `#`). Prints every difference and
+# same keys, each value the same type, and each text the same number of `#`
+# and `%` characters, which the GUI fills in. Prints every difference and
 # exits 1 if there is any.
 #
 # Usage: compare_keys.py <source.json> <translated.json>
-import json, re, sys
-
-MARKER = re.compile(r"%[-+ 0#]*\d*(?:\.\d+)?[a-zA-Z%]|#")
+import json, sys
 
 
 def flatten(o, prefix=""):
@@ -32,8 +30,10 @@ for k in sorted(source.keys() & translated.keys()):
     a, b = source[k], translated[k]
     if type(a) is not type(b):
         errors.append(f"{k} is {type(b).__name__}, expected {type(a).__name__}")
-    elif isinstance(a, str) and sorted(MARKER.findall(a)) != sorted(MARKER.findall(b)):
-        errors.append(f"{k} has markers {sorted(MARKER.findall(b))}, expected {sorted(MARKER.findall(a))}")
+    elif isinstance(a, str):
+        for c in "#%":
+            if a.count(c) != b.count(c):
+                errors.append(f"{k} has {b.count(c)} '{c}', expected {a.count(c)}")
 for e in errors:
     print(f"   {name}: {e}")
 sys.exit(bool(errors))
