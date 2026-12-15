@@ -89,6 +89,43 @@ The setting is stored as `tag_store` (`card_uids` or `native`) in the
 `[spoolman]` section of `extended2.cfg`. Editing it by hand switches the store
 without moving any links.
 
+## Card Cache
+
+SpoolLink keeps the last resolved spool of every scanned card in
+`/oem/printer_data/config/extended/spoollink/<UID>.json`. The cache is only used
+when Spoolman cannot be reached while a card is scanned.
+
+Entries expire so that cards which are no longer used do not stay forever. An
+entry is removed when it was not written for 14 days.
+
+**The age is measured on Spoolman's clock, not the printer's.** The printer clock
+may be wrong or unsynchronized (NTP unreachable, no battery-backed clock), which
+would drop entries too early or keep them forever. Every Spoolman response
+carries its time in the `Date` header, and SpoolLink uses that instead:
+
+- every successful scan overwrites the entry of that card and sets its file
+  modification time (`mtime`) to Spoolman's time from that response. Writing the
+  entry does not depend on this; if setting the time fails, the entry is still written
+- the first Spoolman response of a new day (Spoolman's calendar, UTC) starts an
+  expiry run, which removes the entries older than 14 days. When Klippy becomes
+  ready, SpoolLink asks Spoolman for its time (`GET /api/v1/info`) so that the
+  first run does not have to wait for a scan. After that, the first scan that
+  reaches Spoolman after midnight starts the next run, so a printer that stays up
+  for days is cleaned up as well
+- a run does not wait for Spoolman or for a scan, and it cannot interleave with
+  the writing of a cache entry. Nothing is removed while Spoolman cannot be reached. If
+  Spoolman is not up when Klippy becomes ready, the first run starts with the
+  first scan that reaches it
+- the first run after an update only sets the `mtime` of the existing entries to
+  Spoolman's time, so their 14 days start then. The marker file `.spoolman-time`
+  in the cache directory records that this happened. An entry whose `mtime`
+  cannot be set is skipped with a warning and does not stop the others
+- without a usable `Date` header in the responses (for example, behind a proxy
+  that removes it), no entry expires and the cache stays as it is
+
+A card that was not scanned for 14 days is no longer in the cache. If Spoolman
+is unreachable when it is scanned the next time, it cannot be resolved offline.
+
 ## Apps
 
 Community apps that support SpoolLink, so scanning a tag resolves its spool
