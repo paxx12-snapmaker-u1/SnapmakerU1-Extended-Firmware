@@ -17,7 +17,6 @@ SCRIPTS="$(realpath "$(dirname "$0")")"
 STOCK="$1/home/lava/resource"
 I18N="$1/usr/local/share/gui-i18n"
 SETTINGS="$1/usr/local/share/firmware-config/functions/26_settings_snapmaker_components_gui_language.yaml"
-CONFIG=/oem/printer_data/config/extended/extended2.cfg
 
 echo ">> Checking touchscreen languages against the stock en-GB files"
 failed=0
@@ -40,23 +39,20 @@ if [[ "$failed" != 0 ]]; then
   exit 1
 fi
 
-# One option per language, appended to the template: <code> <name>. Strings
-# are written as JSON, which YAML reads as double-quoted scalars.
+# One option per language, appended to the template: <code> <name>
 option() {
-  local cmd="/usr/local/bin/extended-config.py add $CONFIG components gui_language $1
-echo \"\"
-echo \">> $2 ($1) selected. Restarting the touchscreen UI...\"
-/etc/init.d/S90lmd restart"
-  local confirm="Show $2 on the touchscreen?
-
-Select English on the touchscreen to see it. Only the stock Snapmaker UI is translated, not HelixScreen.
-
-The touchscreen UI restarts to apply the change."
   cat <<YAML
           $1:
-            label: $(jq -n --arg s "$2 ($1)" '$s')
-            confirm: $(jq -n --arg s "$confirm" '$s')
-            cmd: $(jq -cn --arg s "$cmd" '["bash", "-xec", $s]')
+            label: "$2 ($1)"
+            confirm: "Show $2 on the touchscreen?\n\nSelect English on the touchscreen to see it. Only the stock Snapmaker UI is translated, not HelixScreen.\n\nThe touchscreen UI restarts to apply the change."
+            cmd:
+              - bash
+              - -xec
+              - |
+                /usr/local/bin/extended-config.py add /oem/printer_data/config/extended/extended2.cfg components gui_language $1
+                echo ""
+                echo ">> $2 ($1) selected. Restarting the touchscreen UI..."
+                /etc/init.d/S90lmd restart
 YAML
 }
 
