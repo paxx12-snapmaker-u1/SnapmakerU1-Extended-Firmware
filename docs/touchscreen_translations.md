@@ -59,7 +59,9 @@ The mounts live only in memory: selecting `stock` removes them at the next
 For each language in `gui-i18n/locales/`, `scripts/01-gui-i18n.sh` runs
 `scripts/compare_keys.py` on both files against the stock `en-GB` files of the
 firmware it is built on. The build fails and lists the keys when a translation
-misses a stock key or has one that stock does not have. After a stock firmware
+misses a stock key, has one that stock does not have, has a value of another
+type, or a text whose markers differ from stock: `%s`, `%d` and the like, and
+`#`, which the GUI replaces with a number. After a stock firmware
 update that adds keys, the build therefore stops until the translations are
 brought up to date.
 
