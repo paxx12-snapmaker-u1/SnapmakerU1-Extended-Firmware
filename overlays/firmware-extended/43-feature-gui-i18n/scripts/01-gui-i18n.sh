@@ -19,18 +19,10 @@ I18N="$1/usr/local/share/gui-i18n"
 SETTINGS="$1/usr/local/share/firmware-config/functions/26_settings_snapmaker_components_gui_language.yaml"
 
 echo ">> Checking touchscreen languages against the stock en-GB files"
+ui=("$I18N"/locales/*.json)
 failed=0
-errors=()
-for ui in "$I18N"/locales/*.json; do
-  code="$(basename "$ui" .json)"
-  if [[ ! "$code" =~ ^[a-z]{2}-[A-Z]{2}$ ]]; then
-    echo "   $ui: not named like pl-PL.json"
-    failed=1
-  fi
-  errors+=("$I18N/text/exception_$code.json")
-done
-python3 -I "$SCRIPTS/compare_keys.py" "$STOCK/locales/en-GB.json" "$I18N"/locales/*.json || failed=1
-python3 -I "$SCRIPTS/compare_keys.py" "$STOCK/text/exception_en-GB.json" "${errors[@]}" || failed=1
+python3 -I "$SCRIPTS/compare_keys.py" "$STOCK/locales/en-GB.json" "${ui[@]}" || failed=1
+python3 -I "$SCRIPTS/compare_keys.py" "$STOCK/text/exception_en-GB.json" "${ui[@]/\/locales\//\/text\/exception_}" || failed=1
 if [[ "$failed" != 0 ]]; then
   echo "!! Update the touchscreen languages for this stock firmware"
   exit 1
@@ -56,7 +48,12 @@ YAML
 echo ">> Writing the touchscreen language setting"
 {
   cat "$SCRIPTS/$(basename "$SETTINGS").tpl"
-  for ui in "$I18N"/locales/*.json; do
-    option "$(basename "$ui" .json)" "$(jq -r .language_name "$ui")"
+  for file in "${ui[@]}"; do
+    code="$(basename "$file" .json)"
+    if [[ ! "$code" =~ ^[a-z]{2}-[A-Z]{2}$ ]]; then
+      echo "!! $file: not named like pl-PL.json" >&2
+      exit 1
+    fi
+    option "$code" "$(jq -r .language_name "$file")"
   done
 } > "$SETTINGS"
