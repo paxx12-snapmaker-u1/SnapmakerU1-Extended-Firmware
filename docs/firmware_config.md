@@ -68,7 +68,7 @@ Changes are applied immediately and relevant services are restarted.
 
 The firmware config, filament manager and notifications pages are available in Polish, Italian and Portuguese. Choose the language with the selector at the top right of each page. The choice is stored in the browser. `Auto` uses the browser languages, then English, and texts without a translation stay in English.
 
-The translations are made by AI and have not been checked by native speakers. To add a language, see [`I18N.md`](https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware/blob/develop/overlays/firmware-extended/02-firmware-config/I18N.md).
+The translations are made by AI and have not been checked by native speakers.
 
 ### RFID Reader Power (Slots 3 and 4)
 

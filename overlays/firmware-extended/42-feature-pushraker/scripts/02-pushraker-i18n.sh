@@ -9,10 +9,10 @@ fi
 
 set -eo pipefail
 
-# Page translations for the pushraker settings page (optional, see
-# 02-firmware-config/I18N.md). The page itself is pushraker's (@noon92): this only
-# adds one <script src="i18n.js"> line plus the translation files next to the
-# package's web/index.html. Without i18n.js the page is unchanged (English).
+# Page translations for the pushraker settings page (optional). The page itself is
+# pushraker's (@noon92): this only adds one <script src="i18n.js"> line plus the
+# translation files next to the package's web/index.html. Without i18n.js the page
+# is unchanged (English).
 WEB=$(readlink "$ROOTFS_DIR/usr/local/share/pushraker/web")
 test -n "$WEB"
 test -e "$ROOTFS_DIR$WEB/index.html"
