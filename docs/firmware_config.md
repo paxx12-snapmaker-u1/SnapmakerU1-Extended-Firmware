@@ -201,7 +201,7 @@ See [Alternative Filament Detection](design/rfid.md#enabling-openrfid) for setup
 
 **gui_language** - Language of the stock touchscreen UI
 - `stock` (default) - Languages of the stock firmware
-- `pl-PL`, `it-IT`, `pt-PT` - Bundled translation, see [Touchscreen Translations](touchscreen_translations.md)
+- `pl-PL`, `it-IT`, `pt-PT` - Bundled translation shown in place of English, see [Touchscreen Translations](touchscreen_translations.md)
 
 #### [rfid_power]
 
