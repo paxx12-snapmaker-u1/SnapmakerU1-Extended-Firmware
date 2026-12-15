@@ -3,12 +3,12 @@
 # SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
 # SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
 #
-# Compares two JSON files, a source and its translation: both must have the
-# same keys at every level, each value the same type, and each text the same number of `#`
-# and `%` characters, which the GUI fills in. Prints every difference and
-# exits 1 if there is any.
+# Compares JSON translations with their source: each must have the same keys
+# at every level, each value the same type, and each text the same number of `#`
+# and `%` characters, which the GUI fills in. Prints `OK` or the differences
+# for each translation, and exits 1 if any differs.
 #
-# Usage: compare_keys.py <source.json> <translated.json>
+# Usage: compare_keys.py <source.json> <translated.json>...
 import json, sys
 
 
@@ -33,8 +33,16 @@ def compare(a, b, path="(top)"):
     return []
 
 
-source, translated = (json.load(open(p, encoding="utf-8")) for p in sys.argv[1:3])
-errors = sorted(compare(source, translated))
-for e in errors:
-    print(f"   {sys.argv[2]}: {e}")
-sys.exit(bool(errors))
+source = json.load(open(sys.argv[1], encoding="utf-8"))
+failed = False
+for path in sys.argv[2:]:
+    try:
+        errors = sorted(compare(source, json.load(open(path, encoding="utf-8"))))
+    except (OSError, ValueError) as e:
+        errors = [f"cannot read: {e}"]
+    for e in errors:
+        print(f"   {path}: {e}")
+    if not errors:
+        print(f"OK {path}")
+    failed |= bool(errors)
+sys.exit(failed)

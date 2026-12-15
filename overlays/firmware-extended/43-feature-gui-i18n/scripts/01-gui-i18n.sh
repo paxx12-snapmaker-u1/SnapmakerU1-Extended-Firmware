@@ -20,20 +20,17 @@ SETTINGS="$1/usr/local/share/firmware-config/functions/26_settings_snapmaker_com
 
 echo ">> Checking touchscreen languages against the stock en-GB files"
 failed=0
+errors=()
 for ui in "$I18N"/locales/*.json; do
   code="$(basename "$ui" .json)"
   if [[ ! "$code" =~ ^[a-z]{2}-[A-Z]{2}$ ]]; then
     echo "   $ui: not named like pl-PL.json"
     failed=1
-    continue
   fi
-  if python3 -I "$SCRIPTS/compare_keys.py" "$STOCK/locales/en-GB.json" "$ui" &&
-    python3 -I "$SCRIPTS/compare_keys.py" "$STOCK/text/exception_en-GB.json" "$I18N/text/exception_$code.json"; then
-    echo "OK $code"
-  else
-    failed=1
-  fi
+  errors+=("$I18N/text/exception_$code.json")
 done
+python3 -I "$SCRIPTS/compare_keys.py" "$STOCK/locales/en-GB.json" "$I18N"/locales/*.json || failed=1
+python3 -I "$SCRIPTS/compare_keys.py" "$STOCK/text/exception_en-GB.json" "${errors[@]}" || failed=1
 if [[ "$failed" != 0 ]]; then
   echo "!! Update the touchscreen languages for this stock firmware"
   exit 1
