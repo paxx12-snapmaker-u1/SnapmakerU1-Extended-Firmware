@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+
 /* Translation of the web page. The English texts stay in the page code; this script replaces them using a catalog
  * "English text -> translation": i18n/index.json lists the languages, i18n/<code>.json holds one catalog each.
  * The choice is stored in localStorage: "auto", "en" or a language code.
