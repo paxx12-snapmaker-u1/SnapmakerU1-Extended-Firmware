@@ -4,7 +4,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
 #
 # Compares two JSON files, a source and its translation: both must have the
-# same keys, each value the same type, and each text the same number of `#`
+# same keys at every level, each value the same type, and each text the same number of `#`
 # and `%` characters, which the GUI fills in. Prints every difference and
 # exits 1 if there is any.
 #
@@ -12,28 +12,29 @@
 import json, sys
 
 
-def flatten(o, prefix=""):
-    """Map of key path to value, nested keys joined with a dot."""
-    out = {}
-    for k, v in o.items():
-        out[prefix + k] = v
-        if isinstance(v, dict):
-            out |= flatten(v, f"{prefix}{k}.")
-    return out
-
-
-source, translated = (flatten(json.load(open(p, encoding="utf-8"))) for p in sys.argv[1:3])
-name = sys.argv[2]
-errors = [f"{k} missing" for k in sorted(source.keys() - translated.keys())]
-errors += [f"{k} not in {sys.argv[1]}" for k in sorted(translated.keys() - source.keys())]
-for k in sorted(source.keys() & translated.keys()):
-    a, b = source[k], translated[k]
+def compare(a, b, path="(top)"):
+    """Differences between a source value and its translation, nested
+    objects and lists included. `path` names the value, like `_meta.version`."""
+    at = lambda k: k if path == "(top)" else f"{path}.{k}"
     if type(a) is not type(b):
-        errors.append(f"{k} is {type(b).__name__}, expected {type(a).__name__}")
-    elif isinstance(a, str):
-        for c in "#%":
-            if a.count(c) != b.count(c):
-                errors.append(f"{k} has {b.count(c)} '{c}', expected {a.count(c)}")
+        return [f"{path} is {type(b).__name__}, expected {type(a).__name__}"]
+    if isinstance(a, dict):
+        errors = [f"{at(k)} missing" for k in a.keys() - b.keys()]
+        errors += [f"{at(k)} not in source" for k in b.keys() - a.keys()]
+        for k in a.keys() & b.keys():
+            errors += compare(a[k], b[k], at(k))
+        return errors
+    if isinstance(a, list):
+        if len(a) != len(b):
+            return [f"{path} has {len(b)} items, expected {len(a)}"]
+        return [e for i, (x, y) in enumerate(zip(a, b)) for e in compare(x, y, at(i))]
+    if isinstance(a, str):
+        return [f"{path} has {b.count(c)} '{c}', expected {a.count(c)}" for c in "#%" if a.count(c) != b.count(c)]
+    return []
+
+
+source, translated = (json.load(open(p, encoding="utf-8")) for p in sys.argv[1:3])
+errors = sorted(compare(source, translated))
 for e in errors:
-    print(f"   {name}: {e}")
+    print(f"   {sys.argv[2]}: {e}")
 sys.exit(bool(errors))
