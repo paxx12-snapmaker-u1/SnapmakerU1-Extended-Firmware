@@ -1,5 +1,6 @@
 {
  "_name": "Português",
+ "Run": "Executar",
  "Toolhead 1": "Cabeça de impressão 1",
  "Temporary thermistor, heating, and MCU bypass for Toolhead 1.": "Desvio temporário do termístor, do aquecimento e da MCU da cabeça de impressão 1.",
  "Toolhead 2": "Cabeça de impressão 2",

@@ -1,5 +1,6 @@
 {
  "_name": "Italiano",
+ "Run": "Esegui",
  "Toolhead 1": "Testina 1",
  "Temporary thermistor, heating, and MCU bypass for Toolhead 1.": "Bypass temporaneo di termistore, riscaldamento e MCU per la testina 1.",
  "Toolhead 2": "Testina 2",
