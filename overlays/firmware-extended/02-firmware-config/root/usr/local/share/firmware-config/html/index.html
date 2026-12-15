@@ -177,6 +177,7 @@
         </div>
     </div>
 
+    <script src="i18n.js"></script>
     <script>
         // Helper function to get element by ID
         const $ = id => document.getElementById(id);
@@ -234,12 +235,12 @@
                 throw new Error('Authentication required');
             } else if (resp.status === 502) {
                 showServiceNotice();
-                throw new Error('Service unavailable');
+                throw new Error(tt('Service unavailable'));
             } else if (resp.status >= 500 && resp.status < 600) {
                 showServiceError();
-                throw new Error(`Service unavailable (HTTP ${resp.status})`);
+                throw new Error(tt('Service unavailable (HTTP {0})', resp.status));
             } else if (!resp.ok) {
-                throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
+                throw new Error(tt('HTTP {0}: {1}', resp.status, resp.statusText));
             }
             return resp;
         }
@@ -265,7 +266,7 @@
                     </div>`;
                 }).join('');
             } catch (e) {
-                container.innerHTML = `<div class="loading" style="color:var(--error)">Error: ${e.message}</div>`;
+                container.innerHTML = `<div class="loading" style="color:var(--error)">${tt('Error: {0}', tt(e.message))}</div>`;
             }
         }
 
@@ -281,7 +282,7 @@
                     </a>`
                 ).join('');
             } catch (e) {
-                container.innerHTML = `<div class="loading" style="color:var(--error)">Error: ${e.message}</div>`;
+                container.innerHTML = `<div class="loading" style="color:var(--error)">${tt('Error: {0}', tt(e.message))}</div>`;
             }
         }
 
@@ -317,7 +318,7 @@
                 ).join('');
             } catch (e) {
                 if (card) card.style.display = 'block';
-                container.innerHTML = `<div class="loading" style="color:var(--error)">Error: ${e.message}</div>`;
+                container.innerHTML = `<div class="loading" style="color:var(--error)">${tt('Error: {0}', tt(e.message))}</div>`;
             }
         }
 
@@ -354,7 +355,7 @@
                     </div>`
                 ).join('');
             } catch (e) {
-                container.innerHTML = `<div class="loading" style="color:var(--error)">Error: ${e.message}</div>`;
+                container.innerHTML = `<div class="loading" style="color:var(--error)">${tt('Error: {0}', tt(e.message))}</div>`;
             }
         }
 
@@ -461,6 +462,28 @@
             return values;
         }
 
+        /* translation of texts built in JavaScript (catalog i18n/<code>.json; without i18n.js the English text is returned) */
+        function tt(k) { var a = [].slice.call(arguments, 1); return window.fcT ? window.fcT.apply(null, arguments) : String(k).replace(/\{(\d+)\}/g, function (m, i) { return a[i] !== undefined ? a[i] : m; }); }
+        function ttMsg(m) {
+            return String(m || '').split('\n\n').map(function (par) {
+                var x = /^Show (.+) on the touchscreen\?$/.exec(par);
+                return x ? tt('Show {0} on the touchscreen?', x[1]) : tt(par);
+            }).join('\n\n');
+        }
+        /* command log from the printer: whole lines are translated (known texts and templates), the rest (command trace) stays unchanged */
+        var LOGRX = [
+            [/^=== Updating (.+) ===$/, '=== Updating {0} ==='], [/^Setting: (.+)$/, 'Setting: {0}'], [/^Time: (.+)$/, 'Time: {0}'],
+            [/^>> (.+) selected\. Restarting the touchscreen UI\.\.\.$/, '>> {0} selected. Restarting the touchscreen UI...'],
+            [/^ERROR: Command completed with exit code (\d+)$/, 'ERROR: Command completed with exit code {0}'],
+            [/^ERROR: Failed with exit code:? ?(\d+)$/, 'ERROR: Failed with exit code {0}']
+        ];
+        function ttLogLine(l) {
+            if (!l) return l;
+            var ex = tt(l); if (ex !== l) return ex;
+            for (var i = 0; i < LOGRX.length; i++) { var m = LOGRX[i][0].exec(l); if (m) return tt.apply(null, [LOGRX[i][1]].concat(m.slice(1).map(function (a) { return tt(a); }))); }
+            return tt(l);
+        }
+        function ttLog(t) { return String(t).split('\n').map(ttLogLine).join('\n'); }
         function showConfirmModal(title, message, onConfirm, onCancel, inputs, helpUrl) {
             $('confirm-title').textContent = title;
             $('confirm-message').textContent = message;
@@ -557,7 +580,7 @@
                 });
                 await streamResponse(resp);
             } catch (e) {
-                appendLog(`\nERROR: ${e.message}`);
+                appendLog(`\n${tt('ERROR: {0}', tt(e.message))}`);
                 setMessage('Failed', 'var(--error)');
             } finally {
                 enableCloseButton();
@@ -672,8 +695,8 @@
 
             if (actionConfig?.confirm) {
                 const message = typeof actionConfig.confirm === 'string'
-                    ? actionConfig.confirm
-                    : `Are you sure you want to run "${title}"?`;
+                    ? ttMsg(actionConfig.confirm)
+                    : tt('Are you sure you want to run "{0}"?', title);
                 showConfirmModal(title, message, () => doRunAction(id, title));
             } else {
                 doRunAction(id, title);
@@ -692,7 +715,7 @@
                 await streamResponse(resp, id);
                 refreshAll();
             } catch (e) {
-                appendLog(`\nERROR: ${e.message}`);
+                appendLog(`\n${tt('ERROR: {0}', tt(e.message))}`);
                 setMessage('Failed', 'var(--error)');
                 enableCloseButton();
             }
@@ -701,16 +724,19 @@
         async function streamResponse(resp, actionId = null) {
             const reader = resp.body.getReader();
             const decoder = new TextDecoder();
-            let fullLog = '';
+            let fullLog = '', pend = '';
 
             while (true) {
                 const { done, value } = await reader.read();
                 if (done) break;
 
                 const text = decoder.decode(value, { stream: true });
-                fullLog += text;
-                appendLog(text);
+                fullLog += text; pend += text;
+                const nl = pend.lastIndexOf('\n');
+                if (nl >= 0) { appendLog(ttLog(pend.slice(0, nl + 1))); pend = pend.slice(nl + 1); }
             }
+
+            if (pend) appendLog(ttLog(pend));
 
             // Parse last line for SUCCESS/ERROR status
             const lastLine = fullLog.trim().split('\n').pop() || '';
@@ -751,11 +777,11 @@
             const label = Array.from(labelEl.childNodes).filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join('').trim();
             const helpUrl = selectEl.dataset.helpUrl || '';
 
-            const message = confirmMsg || `Change ${label} to "${optLabel}"?`;
-            const warning = '⚠️ Warning: Changing settings will restart services and may interrupt printing.';
+            const message = confirmMsg ? ttMsg(confirmMsg) : tt('Change {0} to "{1}"?', label, optLabel);
+            const warning = tt('⚠️ Warning: Changing settings will restart services and may interrupt printing.');
 
             showConfirmModal(
-                `Update ${label}`,
+                tt('Update {0}', label),
                 `${message}\n\n${warning}`,
                 (inputValues) => { selectEl.dataset.prevValue = value; doUpdateSetting(key, value, inputValues); },
                 () => { selectEl.value = prevValue; },
@@ -778,7 +804,7 @@
                 await streamResponse(resp);
                 refreshAll();
             } catch (e) {
-                appendLog(`\nERROR: ${e.message}`);
+                appendLog(`\n${tt('ERROR: {0}', tt(e.message))}`);
                 setMessage('Failed', 'var(--error)');
             }
         }
@@ -809,7 +835,7 @@
                 a.click();
                 URL.revokeObjectURL(a.href);
             } catch (e) {
-                alert('Download failed: ' + e.message);
+                alert(tt('Download failed: {0}', e.message));
             }
         }
 

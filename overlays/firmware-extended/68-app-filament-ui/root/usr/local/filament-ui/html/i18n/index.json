@@ -1,0 +1,16 @@
+{
+ "languages": [
+  {
+   "code": "pl-PL",
+   "name": "Polski"
+  },
+  {
+   "code": "it-IT",
+   "name": "Italiano"
+  },
+  {
+   "code": "pt-PT",
+   "name": "Português"
+  }
+ ]
+}
