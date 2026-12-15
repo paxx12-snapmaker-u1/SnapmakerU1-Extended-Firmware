@@ -343,6 +343,5 @@
  "SUCCESS: Completed successfully (exit code: 0)": "SUCCESSO: completato (codice di uscita: 0)",
  "ERROR: Command completed with exit code {0}": "ERRORE: il comando è terminato con codice {0}",
  "ERROR: Failed with exit code {0}": "ERRORE: non riuscito, codice di uscita {0}",
- ">> {0} selected. Restarting the touchscreen UI...": ">> {0} selezionata. Riavvio dell'interfaccia del touchscreen...",
- ">> Stock touchscreen languages selected. Restarting the touchscreen UI...": ">> Selezionate le lingue originali del touchscreen. Riavvio dell'interfaccia..."
+ ">> {0} selected. Restarting the touchscreen UI...": ">> {0} selezionata. Riavvio dell'interfaccia del touchscreen..."
 }
