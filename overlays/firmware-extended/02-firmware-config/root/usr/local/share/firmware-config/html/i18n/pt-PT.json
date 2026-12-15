@@ -344,8 +344,5 @@
  "ERROR: Command completed with exit code {0}": "ERRO: o comando terminou com o código {0}",
  "ERROR: Failed with exit code {0}": "ERRO: falhou, código de saída {0}",
  ">> {0} selected. Restarting the touchscreen UI...": ">> {0} selecionado. A reiniciar a interface do ecrã tátil...",
- ">> Stock touchscreen languages selected. Restarting the touchscreen UI...": ">> Idiomas originais do ecrã tátil selecionados. A reiniciar a interface...",
- ">> Touchscreen UI restarted": ">> Interface do ecrã tátil reiniciada",
- ">> ERROR: lmd did not start": ">> ERRO: o lmd não arrancou",
- ">> lmd did not exit within 30 s, forcing it to stop": ">> o lmd não terminou em 30 s, a forçar a paragem"
+ ">> Stock touchscreen languages selected. Restarting the touchscreen UI...": ">> Idiomas originais do ecrã tátil selecionados. A reiniciar a interface..."
 }

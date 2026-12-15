@@ -344,8 +344,5 @@
  "ERROR: Command completed with exit code {0}": "BŁĄD: polecenie zakończyło się kodem {0}",
  "ERROR: Failed with exit code {0}": "BŁĄD: niepowodzenie, kod wyjścia {0}",
  ">> {0} selected. Restarting the touchscreen UI...": ">> Wybrano {0}. Restartuję interfejs ekranu dotykowego...",
- ">> Stock touchscreen languages selected. Restarting the touchscreen UI...": ">> Wybrano fabryczne języki ekranu dotykowego. Restartuję interfejs...",
- ">> Touchscreen UI restarted": ">> Interfejs ekranu dotykowego zrestartowany",
- ">> ERROR: lmd did not start": ">> BŁĄD: lmd nie wystartował",
- ">> lmd did not exit within 30 s, forcing it to stop": ">> lmd nie zakończył się w ciągu 30 s, wymuszam zatrzymanie"
+ ">> Stock touchscreen languages selected. Restarting the touchscreen UI...": ">> Wybrano fabryczne języki ekranu dotykowego. Restartuję interfejs..."
 }
