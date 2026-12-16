@@ -34,15 +34,21 @@ upgrade: none   # or: stable, testing, develop
 
 ## Upstream builds only
 
-Upgrades are only available on images built by this project's own CI in
+Upgrades are only available on release builds of
 [`paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware`](https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware).
-An image built anywhere else — a fork's CI or a local `make build` — ships
+The release workflows set `FIRMWARE_SOURCE` to the repository they run in,
+and the image stores it in `/etc/FIRMWARE_SOURCE`. Any other image (a fork's
+release, a pull request build or a local `make build`) ships
 `/etc/FIRMWARE_UPGRADE_DISABLED`, which hides the setting and the quick
-actions and keeps the update check blocked as if `none` were selected, since
-the mirror has no image for that build to upgrade to.
+actions and keeps the update check blocked as if `none` were selected.
 
-Building with `FIRMWARE_UPGRADE=1` keeps upgrades enabled anyway (e.g. to
-test this feature locally); `FIRMWARE_UPGRADE=0` disables them in any build.
+To test upgrades in a local build, set `FIRMWARE_SOURCE` to the upstream
+repository:
+
+```bash
+FIRMWARE_SOURCE=paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware \
+  ./dev.sh make build PROFILE=extended OUTPUT_FILE=firmware/U1_extended.bin
+```
 
 If the mirror is asked about a build profile it never publishes, it answers
 that the printer is already up to date rather than returning an error.

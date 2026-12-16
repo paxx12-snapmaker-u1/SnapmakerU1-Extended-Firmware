@@ -30,3 +30,8 @@ fi
 if [[ -n "$PROFILE" ]]; then
   echo "$PROFILE" > "$ROOTFS_DIR/etc/BUILD_PROFILE"
 fi
+
+# `<owner>/<repo>` of the release build, set by the release workflows
+if [[ -n "$FIRMWARE_SOURCE" ]]; then
+  echo "$FIRMWARE_SOURCE" > "$ROOTFS_DIR/etc/FIRMWARE_SOURCE"
+fi
