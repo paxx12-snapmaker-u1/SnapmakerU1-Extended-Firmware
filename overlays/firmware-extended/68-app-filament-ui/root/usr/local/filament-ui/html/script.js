@@ -4,9 +4,6 @@
 
 'use strict';
 
-// Translation of texts built in JavaScript (catalog i18n/<code>.json; without i18n.js the English text is used)
-const tt = (k, ...a) => window.fcT ? window.fcT(k, ...a) : k.replace(/\{(\d+)\}/g, (m, i) => a[i] !== undefined ? a[i] : m);
-
 // Subscribe to all fields so we get state[] push updates too
 const QUERY_OBJECTS = {
     filament_detect: null,
@@ -221,7 +218,7 @@ async function loadInitialData() {
         rebuildFromCache();
         if (spoolmanActive) await refreshSpoolWeights();
     } catch (err) {
-        showStatus(tt('Load failed: {0}', err.message), 'error');
+        showStatus(`Load failed: ${err.message}`, 'error');
     }
 }
 
@@ -298,7 +295,7 @@ async function refreshAllChannels() {
         for (let i = 0; i < 4; i++) gcodes.push(`FILAMENT_DT_UPDATE CHANNEL=${i}`);
         await sendGcode(gcodes.join('\n'));
     } catch (err) {
-        showStatus(tt('Refresh failed: {0}', err.message), 'error');
+        showStatus(`Refresh failed: ${err.message}`, 'error');
     } finally {
         refreshing = false;
         if (btn) { btn.disabled = !wsReady; btn.textContent = 'Read spool tags'; }
@@ -310,7 +307,7 @@ async function refreshSingleChannel(channel) {
     try {
         await sendGcode(`FILAMENT_DT_CLEAR CHANNEL=${channel}\nFILAMENT_DT_UPDATE CHANNEL=${channel}`);
     } catch (err) {
-        showStatus(tt('Refresh failed: {0}', err.message), 'error');
+        showStatus(`Refresh failed: ${err.message}`, 'error');
     }
 }
 
@@ -475,7 +472,7 @@ function createChannelCard(channel) {
 
     const titleEl = document.createElement('span');
     titleEl.className = 'channel-title';
-    titleEl.textContent = tt('Extruder {0}', displayCh);
+    titleEl.textContent = `Extruder ${displayCh}`;
     header.appendChild(titleEl);
 
     const badgesDiv = document.createElement('div');
@@ -981,7 +978,7 @@ function describeSpool(spool) {
 function ensureChannelUid(channel, expectedUid) {
     const actualUid = currentChannelUid(channel);
     if (actualUid !== normalizeUid(expectedUid)) {
-        throw new Error(tt('The RFID in Extruder {0} changed. Read the spool tag again before continuing.', channel + 1));
+        throw new Error(`The RFID in Extruder ${channel + 1} changed. Read the spool tag again before continuing.`);
     }
 }
 
@@ -1032,7 +1029,7 @@ async function executeSpoolAssignment(channel, targetSpool, uid) {
         }
     }
     rebuildFromCache();
-    throw new Error(tt('RFID {0} assignment could not be verified', formatUid(uid)));
+    throw new Error(`RFID ${formatUid(uid)} assignment could not be verified`);
 }
 
 const SPOOL_TAB_INTRO = {
@@ -1058,7 +1055,7 @@ function showSpoolTab(tab) {
 async function openSpoolPicker(channel) {
     spoolPickerChannel = channel;
     const ch = channelsData.find(item => item.channel === channel);
-    document.getElementById('spoolman-modal-title').textContent = tt('Spoolman — Extruder {0}', channel + 1);
+    document.getElementById('spoolman-modal-title').textContent = `Spoolman — Extruder ${channel + 1}`;
     document.getElementById('spoolman-search').value = '';
     prepareCreateSpoolForm(channel);
     document.getElementById('spool-tab-create').disabled = !canCreateSpool(ch);
@@ -1172,7 +1169,7 @@ async function pickSpool(spoolId) {
         const spools = await fetchSpoolmanList('/v1/spool');
         ensureChannelUid(channel, uid);
         const target = spools.find(spool => Number(spool.id) === Number(spoolId));
-        if (!target) throw new Error(tt('Spool #{0} no longer exists', spoolId));
+        if (!target) throw new Error(`Spool #${spoolId} no longer exists`);
 
         const owners = uid ? findUidOwners(spools, uid) : [];
         if (owners.length > 1) {
@@ -1197,9 +1194,9 @@ async function pickSpool(spoolId) {
         closeModal('spoolman-modal');
         showStatus('Assigning spool…', 'info');
         await executeSpoolAssignment(channel, target, uid);
-        showStatus(tt('Spool #{0} assigned to Extruder {1}', spoolId, channel + 1), 'success');
+        showStatus(`Spool #${spoolId} assigned to Extruder ${channel + 1}`, 'success');
     } catch (err) {
-        showStatus(tt('Failed to assign spool: {0}', err.message), 'error');
+        showStatus(`Failed to assign spool: ${err.message}`, 'error');
     } finally {
         spoolAssignmentBusy = false;
     }
@@ -1210,7 +1207,7 @@ async function clearSpoolForChannel(channel) {
     const rows = [
         { label: 'Extruder', value: String(channel + 1) },
         { label: 'Assigned to', value: assigned ? describeSpool(assigned)
-            : spoolPickerCurrentId != null ? tt('Spool #{0}', spoolPickerCurrentId) : 'Nothing' },
+            : spoolPickerCurrentId != null ? `Spool #${spoolPickerCurrentId}` : 'Nothing' },
     ];
     // SpoolLink unlinks the tag in the extruder too, so the next scan does not
     // reassign the same spool.
@@ -1222,7 +1219,7 @@ async function clearSpoolForChannel(channel) {
     try {
         showStatus('Clearing spool…', 'info');
         await sendGcode(`SET_SPOOL_ID LANE=E${channel} SPOOL_ID=0`);
-        showStatus(tt('Extruder {0} spool cleared', channel + 1), 'success');
+        showStatus(`Extruder ${channel + 1} spool cleared`, 'success');
         if (uid && assigned) {
             // The unlink runs asynchronously in SpoolLink, after the gcode returns.
             await new Promise(resolve => setTimeout(resolve, 1500));
@@ -1231,7 +1228,7 @@ async function clearSpoolForChannel(channel) {
             rebuildFromCache();
         }
     } catch (err) {
-        showStatus(tt('Failed to clear spool: {0}', err.message), 'error');
+        showStatus(`Failed to clear spool: ${err.message}`, 'error');
     }
 }
 
@@ -1366,7 +1363,7 @@ async function handleCreateSpool(event) {
         const owners = findUidOwners(spools, context.uid);
         if (owners.length > 1) {
             const ids = owners.map(owner => `#${owner.id}`).join(', ');
-            throw new Error(tt('This tag is stored on multiple spools ({0}); resolve the duplicate in Spoolman first', ids));
+            throw new Error(`This tag is stored on multiple spools (${ids}); resolve the duplicate in Spoolman first`);
         }
         if (owners.length === 1) {
             // SpoolLink linked the tag while the dialog was open; honour that
@@ -1398,7 +1395,7 @@ async function handleCreateSpool(event) {
         created.push(`spool #${spool.id}`);
 
         if (spoolmanTagApi) {
-            setCreateSpoolNotice(tt('Spool #{0} created. Attaching its RFID tag…', spool.id));
+            setCreateSpoolNotice(`Spool #${spool.id} created. Attaching its RFID tag…`);
             await spoolmanRequest('POST', `/v1/spool/${spool.id}/tag`, { body: { uid: context.uid } });
             created.push(`tag ${formatUid(context.uid)} on spool #${spool.id}`);
         }
@@ -1410,10 +1407,10 @@ async function handleCreateSpool(event) {
         // Nothing is rolled back: each record is valid on its own, and a retry
         // reuses them rather than creating a second set.
         const retained = created.length
-            ? tt(' Records already created were kept for a safe retry: {0}.', created.join(', '))
+            ? ` Records already created were kept for a safe retry: ${created.join(', ')}.`
             : '';
         setCreateSpoolNotice(`${err.message.replace(/\.$/, '')}.${retained}`, 'error');
-        showStatus(tt('Create spool failed: {0}', err.message), 'error');
+        showStatus(`Create spool failed: ${err.message}`, 'error');
     } finally {
         if (createSpoolContext === context) setCreateSpoolBusy(false);
     }
@@ -1428,7 +1425,7 @@ function openMismatchModal(channel) {
     const forceGenericApplied = !!ch.force_generic_applied;
 
     document.getElementById('mismatch-modal-title').textContent =
-        tt('Tag Mismatch — Extruder {0}', channel + 1);
+        `Tag Mismatch — Extruder ${channel + 1}`;
     document.getElementById('mismatch-apply').dataset.channel = channel;
 
     const rfid      = ch.rfid_data || {};
@@ -1559,7 +1556,7 @@ function initializeModals() {
             await sendGcode(gcode);
             showStatus('RFID data applied', 'success');
         } catch (err) {
-            showStatus(tt('Failed: {0}', err.message), 'error');
+            showStatus(`Failed: ${err.message}`, 'error');
         }
     });
 
@@ -1603,11 +1600,11 @@ function initializeModals() {
 async function resetChannel(channel) {
     if (!wsReady) return;
     try {
-        showStatus(tt('Resetting extruder {0}…', channel + 1), 'info');
+        showStatus(`Resetting extruder ${channel + 1}…`, 'info');
         await sendGcode(`FILAMENT_DT_CLEAR CHANNEL=${channel}`);
-        showStatus(tt('Extruder {0} reset', channel + 1), 'success');
+        showStatus(`Extruder ${channel + 1} reset`, 'success');
     } catch (err) {
-        showStatus(tt('Reset failed: {0}', err.message), 'error');
+        showStatus(`Reset failed: ${err.message}`, 'error');
     }
 }
 
@@ -2042,7 +2039,7 @@ function resizeVisibleColorCanvases() {
 
 function openOverwriteModal(channel) {
     const form = document.getElementById('overwrite-form');
-    document.getElementById('overwrite-modal-title').textContent = tt('User Filament — Extruder {0}', channel + 1);
+    document.getElementById('overwrite-modal-title').textContent = `User Filament — Extruder ${channel + 1}`;
     form.reset();
     form.elements.channel.value = channel;
     setFilamentValue('material', 'PLA');
@@ -2068,7 +2065,7 @@ function openOverwriteModal(channel) {
     if (ch && ch.spool_id != null) sources.push('Spoolman');
     const warningEl = document.getElementById('overwrite-warning');
     if (sources.length) {
-        warningEl.textContent = tt("This extruder's filament is currently set from {0}. Saving here will overwrite it.", sources.map(x => tt(x)).join(tt(' and ')));
+        warningEl.textContent = `This extruder's filament is currently set from ${sources.join(' and ')}. Saving here will overwrite it.`;
         warningEl.style.display = '';
     } else {
         warningEl.style.display = 'none';
@@ -2112,7 +2109,7 @@ async function handleOverwriteFilament(e) {
         closeModal('overwrite-modal');
         showStatus(`Extruder ${parseInt(channel) + 1} filament set`, 'success');
     } catch (err) {
-        showStatus(tt('Failed: {0}', err.message), 'error');
+        showStatus(`Failed: ${err.message}`, 'error');
     }
 }
 
