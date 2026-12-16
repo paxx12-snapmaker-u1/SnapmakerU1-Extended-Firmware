@@ -1,0 +1,14 @@
+--- rootfs.original/etc/init.d/S49mqtt-broker
++++ rootfs/etc/init.d/S49mqtt-broker
+@@ -8,7 +8,10 @@
+ MQTT_CONF=/home/lava/printer_data/mqtt
+ PASSWD_FILE=$MQTT_CONF/users.conf
+ 
+-FULL_VERSION=$(cat /etc/FULLVERSION)
++# On extended firmware `FULLVERSION` is our own version (`2.1.2-paxx12-25`), without
++# the build date, so `BUILD_DATE` was invalid and generating certificates failed.
++# `BASE_VERSION` keeps the stock `<version>_<date>` string.
++FULL_VERSION=$(cat /etc/BASE_VERSION || cat /etc/FULLVERSION)
+ BUILD_DATE=${FULL_VERSION#*_}
+ BUILD_DATE=${BUILD_DATE:0:8}
+ 

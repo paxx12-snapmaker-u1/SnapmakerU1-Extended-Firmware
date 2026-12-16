@@ -54,14 +54,34 @@ Toggle settings directly from the web interface:
 | Klipper Metrics Exporter | Enabled, Disabled | Enable Prometheus metrics |
 | VPN Provider | None, Tailscale | Enable VPN remote access (Experimental) |
 | Cloud | None, OctoEverywhere | Enable Cloud-based remote access (Experimental) |
-| Tweaks | Max Speed, TMC AutoTune, TMC Reduced Current, Object Processing, AFC Stub | Experimental Klipper tweaks ([tweaks](tweaks.md)) |
+| Snapmaker Components | Filament Detection, Heated Bed Type, Filament Feeders, Touchscreen GUI (Experimental) | Select built-in Snapmaker hardware and UI components |
+| Integrations | Firmware Upgrade, AFC Lite via Fluidd/Mainsail, Spoolman Integration, Spoolman Tag Storage, PandaBreath / DragonBreath Chamber Heater | Optional accessory and service integrations |
+| Print Preferences | Force Bed Mesh Calibration, Object Processing for Adaptive Mesh, Force Timelapse | Print behavior preferences |
+| Tweaks | Max Speed, TMC AutoTune, TMC Reduced Current, RFID Reader Power (Slots 3 and 4) | Experimental Klipper tweaks ([tweaks](tweaks.md)) |
 | Troubleshooting | Faulty Toolhead Bypass | Temporary toolhead thermistor bypass so the remaining toolheads can still be used ([faulty_toolhead](faulty_toolhead.md)) |
-| RFID Detection System | External, Snapmaker, OpenRFID, OpenRFID (force generic vendor) | Set how filament is detected ([RFID Format & Reader Design](design/rfid.md)) |
-| Spoolman Integration | Enabled, Disabled | Connect to a Spoolman server for filament tracking and tag-to-spool linking; prompts for the Spoolman URL ([Spoolman Integration](spoolman.md)) |
 
 ![Firmware Config settings](screenshots/firmware-config-settings.png)
 
 Changes are applied immediately and relevant services are restarted.
+
+### RFID Reader Power (Slots 3 and 4)
+
+Keep **Stock** if all your tags read correctly. Slots 3 and 4 share one reader, and
+with a tagged spool on slot 4, slot 3 may not be read or may show slot 4's
+filament. In that case choose **Reduced**, which lowers the reader
+power of slots 3 and 4 to about a quarter. Both change together because lowering
+only slot 3 made slot 4 stop reading for one user. Slots 1 and 2 are never changed.
+
+If a slot then stops reading its own tag, go back to **Stock** and check the tag
+placement.
+
+To check a change:
+
+1. Load a tagged spool on both slot 3 and slot 4.
+2. Open the Filament page and press **Read spool tags** a few times. Changing the setting restarts the readers, so the tags have to be read again.
+3. Repeat with only the slot 3 spool, then only the slot 4 spool.
+
+Each slot should show its own filament every time. Details: [RFID Reader Power](design/rfid.md#rfid-reader-power).
 
 ### Troubleshooting
 
@@ -178,6 +198,14 @@ Note: Remote screen requires additional Moonraker configuration. See [Remote Scr
 - `openrfid-generic` - Same as openrfid, labels all spool vendors as generic
 
 See [Alternative Filament Detection](design/rfid.md#enabling-openrfid) for setup instructions.
+
+#### [rfid_power]
+
+**slot34** - RFID reader power of slots 3 and 4
+- `stock` (default) - Power from the stock config (`medium` for slot 3 on some boards, otherwise full)
+- `reduced` - About 25% of stock power for slots 3 and 4
+
+See [RFID Reader Power](design/rfid.md#rfid-reader-power).
 
 #### [remote_access]
 

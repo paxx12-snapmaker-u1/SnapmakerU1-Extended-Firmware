@@ -1,9 +1,11 @@
 --- a/moonraker/components/file_manager/metadata.py
 +++ b/moonraker/components/file_manager/metadata.py
-@@ -248,6 +248,18 @@
-     def parse_filament_weights(self) -> Optional[List[float]]:
+@@ -267,8 +267,20 @@
          return None
  
+     def parse_filament_weights(self) -> Optional[List[float]]:
++        return None
++
 +    def parse_printer_vendor(self) -> Optional[str]:
 +        return None
 +
@@ -11,25 +13,25 @@
 +        return None
 +
 +    def parse_printer_variant(self) -> Optional[str]:
-+        return None
-+
+         return None
+ 
 +    def parse_profile_version(self) -> Optional[str]:
 +        return None
 +
      def parse_filament_retract_length_toolchange(self) -> Optional[List[float]]:
          return None
  
-@@ -260,6 +272,9 @@
-     def parse_filament_colors(self) -> Optional[List[str]]:
+@@ -279,6 +291,9 @@
          return None
  
-+    def parse_filament_change_count(self) -> Optional[int]:
+     def parse_filament_colors(self) -> Optional[List[str]]:
 +        return None
 +
-     def parse_extruder_colors(self) -> Optional[List[str]]:
++    def parse_filament_change_count(self) -> Optional[int]:
          return None
  
-@@ -288,51 +303,83 @@
+     def parse_extruder_colors(self) -> Optional[List[str]]:
+@@ -312,33 +327,25 @@
          return None
  
      def parse_thumbnails(self) -> Optional[List[Dict[str, Any]]]:
@@ -48,42 +50,20 @@
          else:
              return None
 -        # Create the top-level .thumbs directory
-+
+-        file_dir = os.path.dirname(self.path)
+ 
+-        # Look for "gcodes" directory in the path as root_dir
+-        path_parts = self.path.split(os.sep)
+-        gcodes_index = -1
+-        for i, part in enumerate(path_parts):
+-            if part == "gcodes":
+-                gcodes_index = i
+-                break
 +        # Match mainline moonraker: .thumbs lives as a sibling directory
 +        # right next to the gcode file itself. This is what Fluidd/Mainsail
 +        # expect when resolving a thumbnail's relative_path.
-         file_dir = os.path.dirname(self.path)
++        file_dir = os.path.dirname(self.path)
 +        thumb_dir = os.path.join(file_dir, ".thumbs")
-+
-+        if not os.path.exists(thumb_dir):
-+            try:
-+                os.mkdir(thumb_dir)
-+            except Exception:
-+                logger.info(f"Unable to create thumb dir: {thumb_dir}")
-+                return None
-+
-+        def rel_thumb_path_for(name: str) -> str:
-+            return os.path.join(".thumbs", name)
- 
--        # Look for "gcodes" directory in the path as root_dir
-+        # The Snapmaker U1 screens don't consistently resolve thumbnails via
-+        # the JSON relative_path - the file-selection screen looks for a
-+        # 96x96 and the Filament Setup screen looks for a 300x300, both
-+        # directly out of a single flat .thumbs directory at the root of
-+        # the "gcodes" folder (the layout the original Snapmaker firmware
-+        # patch used), regardless of which subfolder the gcode file itself
-+        # lives in.
-         path_parts = self.path.split(os.sep)
-         gcodes_index = -1
-         for i, part in enumerate(path_parts):
-             if part == "gcodes":
-                 gcodes_index = i
-                 break
-+        root_dir = (
-+            os.sep.join(path_parts[:gcodes_index + 1])
-+            if gcodes_index != -1 else file_dir
-+        )
-+        root_thumb_dir = os.path.join(root_dir, ".thumbs")
  
 -        if gcodes_index != -1:
 -            # Found the "gcodes" directory
@@ -93,30 +73,54 @@
 -            root_dir = file_dir
 -
 -        thumb_dir = os.path.join(root_dir, ".thumbs")
-+        try:
-+            os.makedirs(root_thumb_dir, exist_ok=True)
-+        except Exception:
-+            logger.info(f"Unable to create root thumb dir: {root_thumb_dir}")
- 
--        if not os.path.exists(thumb_dir):
-+        def mirror_to_root(name: str, src_path: str) -> None:
-+            if os.path.normpath(root_thumb_dir) == os.path.normpath(thumb_dir):
-+                return
-             try:
--                os.mkdir(thumb_dir)
--            except Exception:
--                logger.info(f"Unable to create thumb dir: {thumb_dir}")
--                return None
 -
+         if not os.path.exists(thumb_dir):
+             try:
+                 os.mkdir(thumb_dir)
+@@ -346,17 +353,57 @@
+                 logger.info(f"Unable to create thumb dir: {thumb_dir}")
+                 return None
+ 
 -        # Calculate the path relative to root_dir
 -        rel_path = os.path.relpath(file_dir, root_dir)
 -        if rel_path != ".":
 -            thumb_dir = os.path.join(thumb_dir, rel_path)
 -            os.makedirs(thumb_dir, exist_ok=True)
++        def rel_thumb_path_for(name: str) -> str:
++            return os.path.join(".thumbs", name)
++
++        # The Snapmaker U1 screens don't consistently resolve thumbnails via
++        # the JSON relative_path - the file-selection screen looks for a
++        # 96x96 and the Filament Setup screen looks for a 300x300, both
++        # directly out of a single flat .thumbs directory at the root of
++        # the "gcodes" folder (the layout the original Snapmaker firmware
++        # patch used), regardless of which subfolder the gcode file itself
++        # lives in.
++        path_parts = self.path.split(os.sep)
++        gcodes_index = -1
++        for i, part in enumerate(path_parts):
++            if part == "gcodes":
++                gcodes_index = i
++                break
++        root_dir = (
++            os.sep.join(path_parts[:gcodes_index + 1])
++            if gcodes_index != -1 else file_dir
++        )
++        root_thumb_dir = os.path.join(root_dir, ".thumbs")
+ 
++        try:
++            os.makedirs(root_thumb_dir, exist_ok=True)
++        except Exception:
++            logger.info(f"Unable to create root thumb dir: {root_thumb_dir}")
++
++        def mirror_to_root(name: str, src_path: str) -> None:
++            if os.path.normpath(root_thumb_dir) == os.path.normpath(thumb_dir):
++                return
++            try:
 +                shutil.copyfile(src_path, os.path.join(root_thumb_dir, name))
 +            except Exception as e:
 +                logger.info(f"Unable to mirror thumbnail to root: {e}")
- 
++
          thumb_base = os.path.splitext(os.path.basename(self.path))[0]
          parsed_matches: List[Dict[str, Any]] = []
 +        # Fluidd/Mainsail's file list expects a small 32x32 preview. The
@@ -137,7 +141,7 @@
              info = regex_find_ints(r"(%D)", lines[0])
              data = "".join(lines[1:-1])
              if len(info) != 3:
-@@ -345,54 +392,85 @@
+@@ -369,54 +416,84 @@
                      f"MetadataError: Thumbnail Size Mismatch: "
                      f"detected {info[2]}, actual {len(data)}")
                  continue
@@ -152,10 +156,9 @@
 -                rel_thumb_path = os.path.join(".thumbs", thumb_name)
 +            raw = base64.b64decode(data.encode())
 +            if dest_ext != ext:
-+                # Convert image. Format is determined by destination file
-+                # extension. Only formats supported by Pillow should be used.
++                # Convert image (FMT_CONV_MAP only converts to png).
 +                with Image.open(io.BytesIO(raw)) as im:
-+                    im.save(thumb_path)
++                    _sync_save_png(im, thumb_path)
              else:
 -                rel_path_from_root = os.path.relpath(file_dir, root_dir)
 -                rel_thumb_path = os.path.join(".thumbs", rel_path_from_root, thumb_name)
@@ -207,7 +210,7 @@
 -                with Image.open(thumb_path) as im:
 -                    # Create 96x96 thumbnail
 -                    im.thumbnail((96, 96))
--                    im.save(thumb_path_medium, format="PNG")
+-                    _sync_save_png(im, thumb_path_medium)
 -                    parsed_matches.insert(0, {
 -                        'width': im.width, 'height': im.height,
 -                        'size': os.path.getsize(thumb_path_medium),
@@ -219,7 +222,7 @@
 +                        thumb_path_small = os.path.join(thumb_dir, small_name)
 +                        with src_im.copy() as im:
 +                            im.thumbnail((32, 32))
-+                            im.save(thumb_path_small, format="PNG")
++                            _sync_save_png(im, thumb_path_small)
 +                        parsed_matches.insert(0, {
 +                            'width': im.width, 'height': im.height,
 +                            'size': os.path.getsize(thumb_path_small),
@@ -231,7 +234,7 @@
 +                            thumb_dir, medium_name)
 +                        with src_im.copy() as im:
 +                            im.thumbnail((96, 96))
-+                            im.save(thumb_path_medium, format="PNG")
++                            _sync_save_png(im, thumb_path_medium)
 +                        mirror_to_root(medium_name, thumb_path_medium)
 +                        parsed_matches.insert(0, {
 +                            'width': im.width, 'height': im.height,
@@ -246,7 +249,7 @@
 +                            # largest embedded thumbnail is already
 +                            # smaller than 300x300 this is a no-op resize.
 +                            im.thumbnail((300, 300))
-+                            im.save(thumb_path_full, format="PNG")
++                            _sync_save_png(im, thumb_path_full)
 +                        mirror_to_root(full_name, thumb_path_full)
 +                        parsed_matches.insert(0, {
 +                            'width': im.width, 'height': im.height,
@@ -256,7 +259,7 @@
              except Exception as e:
                  logger.info(str(e))
          return parsed_matches
-@@ -538,14 +616,7 @@
+@@ -573,14 +650,7 @@
          return None
  
      def parse_filament_type(self) -> Optional[str]:
@@ -270,9 +273,9 @@
 -        return None
 +        return regex_find_string(r";\sfilament_type\s=\s(%S)", self.footer_data)
  
-     def parse_filament_volume_type(self) -> Optional[str]:
-         result = regex_find_string(r";\sfilament_volume_type\s=\s(%S)", self.footer_data)
-@@ -672,6 +743,18 @@
+     def parse_filament_is_support(self) -> Optional[List[int]]:
+         line = regex_find_string(
+@@ -716,6 +786,18 @@
              return res
          return regex_find_int(r"; total filament change = (%D)", self.footer_data)
  

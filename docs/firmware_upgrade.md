@@ -4,7 +4,7 @@ title: Firmware Upgrade Channels
 
 # Firmware Upgrade Channels
 
-Controls how the stock `unisrv` firmware-update check behaves, via the
+Controls how the stock `unisrv` firmware-update check behaves. Configure the channel via **Integrations → Firmware Upgrade** in Firmware Config, or via the
 `components.upgrade` setting in `extended/extended2.cfg`.
 
 Stock firmware periodically asks `https://id.snapmaker.com/api/device/firmware/latest`

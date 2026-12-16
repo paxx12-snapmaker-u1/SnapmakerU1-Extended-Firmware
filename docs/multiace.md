@@ -29,7 +29,7 @@ the firmware source, downloaded on demand, and verified with a SHA256 checksum.
 ## Enable it
 
 1. Install the `extended-multiace` image from the project's rolling release.
-2. Open **Firmware Config** and then **Snapmaker Components**.
+2. Open **Firmware Config** and then **Integrations**.
 3. Set **multiACE Integration** to **Enabled**.
 4. Confirm the action and allow the printer to reboot.
 
@@ -46,9 +46,10 @@ For the adapter tested with the ACE 2 Pro (USB ID `1a86:7523`), add
 `/home/lava/printer_data/config/extended/ace.cfg`. The default intentionally
 does not accept every generic serial adapter as an ACE. PAXX installs a
 persistent udev rule for this exact USB ID so the `lava` account can open the
-serial device after boot and USB reconnection. Verify that behavior after
-flashing this change; the test printer previously needed a one-time manual
-permission correction before the ACE reached ready state.
+serial device after boot and USB reconnection. The same rule also covers the
+four-port CH9104 adapter (USB ID `1a86:55d5`) used for daisy chains. Verify
+that behavior after flashing this change; the test printer previously needed a
+one-time manual permission correction before the ACE reached ready state.
 
 When enabling multiACE, PAXX checks whether the installed package differs from
 the firmware's reviewed version pin and upgrades it when needed. If multiACE is
@@ -119,10 +120,10 @@ is treated as an error rather than silently replacing another installation.
 
 ## Current pin and scope
 
-PAXX pins multiACE version `1.97` from the regular
-[`v1.97` release](https://github.com/decay71/multiACE/releases/tag/v1.97),
+PAXX pins multiACE version `2.00` from the regular
+[`v2.00` release](https://github.com/decay71/multiACE/releases/tag/v2.00),
 built from source commit
-[`2a60bcd`](https://github.com/decay71/multiACE/commit/2a60bcdd6d85c9133f694f36687fb51c5229ed80).
+[`4f6d38d`](https://github.com/decay71/multiACE/commit/4f6d38da124223007faaad899846fdd4a195c307).
 The exact managed archive URL and SHA256 are pinned in the package definition;
 the installer does not follow a moving `latest` release or an unverified
 branch. This release includes the Gen 1 tunnel, the web preflight helper and
@@ -130,7 +131,7 @@ the split Klipper modules (`ace_drivers.py`, `ace_unit.py`, `ace_swap.py` and
 others) as required managed-package files. PAXX bind-mounts each of them into
 the Klipper `extras` tree.
 
-The `v1.97` managed archive ships `tools/merge_ace_cfg.py`, so PAXX invokes the
+The `v2.00` managed archive ships `tools/merge_ace_cfg.py`, so PAXX invokes the
 provider helper during package refresh to merge new template options into an
 existing user `ace.cfg`.
 

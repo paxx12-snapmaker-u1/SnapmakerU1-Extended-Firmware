@@ -11,7 +11,9 @@ DAEMON="/usr/local/bin/fb-http.py"
 PIDFILE="/var/run/$NAME.pid"
 
 FB_DEVICE="/dev/fb0"
-TOUCH_DEVICE="/dev/input/event0"
+# A USB HID device present at boot can take `event0`, so look up the touchscreen by its driver.
+TOUCH_DEVICE="/dev/input/$(basename /sys/bus/i2c/drivers/tlsc6x_ts/*/input/input*/event*)"
+[ -e "$TOUCH_DEVICE" ] || TOUCH_DEVICE="/dev/input/event0"
 HTML_DIR="/usr/share/fb-http/html"
 PORT=8092
 BIND=127.0.0.1

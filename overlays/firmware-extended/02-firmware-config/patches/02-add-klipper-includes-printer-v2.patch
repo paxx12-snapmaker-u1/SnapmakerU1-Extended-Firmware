@@ -1,0 +1,20 @@
+--- a/home/lava/origin_printer_data/config/printer_v2.cfg
++++ b/home/lava/origin_printer_data/config/printer_v2.cfg
+@@ -1,3 +1,5 @@
++[include /usr/local/share/firmware-config/hooks/klipper.pre-conf.d/*.cfg]
++
+ [include fluidd.cfg]
+ 
+ [exclude_object]
+@@ -1460,6 +1462,11 @@
+         FORCE_MOVE STEPPER=stepper_z DISTANCE={distance} VELOCITY={velocity} ACCEL={accel}
+     {% endif %}
+ 
++#################################################################
++###    extended custom includes
++#################################################################
++[include extended/klipper/*.cfg]
++
+ #*# <---------------------- SAVE_CONFIG ---------------------->
+ #*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.
+ #*#

@@ -9,6 +9,7 @@ settings:
         label: TMC AutoTune
         description: Optimizes TMC2240 driver settings for quieter operation and better performance.
         help_url: http://snapmakeru1-extended-firmware.pages.dev/tweaks#tmc-autotune
+        if_cmd: test -e /var/run/printer-v1
         get_cmd:
           - bash
           - -c

@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 @decay71 and contributors
 
 settings:
-  snapmaker_components:
+  integrations:
     items:
       ace:
         label: multiACE Integration
