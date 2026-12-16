@@ -56,7 +56,14 @@ remove the image's features on install. This covers the rolling-only
 on printers set to `stable` or `testing`. A fallback response carries an extra
 top-level `notice` string, which the "Check for Firmware Upgrade" quick action
 prints; `msg` stays exactly `success` for `unisrv`. If no channel has the
-profile, the endpoint responds with `404`.
+profile (a fork's or a local build's, e.g. `extended-<user>`), the endpoint
+responds with `404`. With `NO_ASSET_UP_TO_DATE` set to `1` or `true`, it
+instead answers `200` and says the device is already up to date: its `note`
+points to `current?fullversion=<fullversion>` (`current.js`), which echoes the device's own
+`?fullversion=` back. `unisrv` retries a failed check every 60 seconds for as
+long as it is connected to the cloud, but after a check that finds its own
+version it waits a day. Without `?fullversion=` it responds with `404` either
+way.
 `?build_version=` is the device's own `/etc/BUILD_VERSION`
 (`<fullversion>-<git abbrev>`, e.g. `1.4.1-paxx12-20-gabcdef1`); if it
 already starts with the resolved release's version, the device is already
@@ -173,5 +180,8 @@ Two independent cache layers, both on Cloudflare's edge Cache API:
 | `GITHUB_REPO`  | No       | `owner/repo`; defaults to `paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware`  |
 | `GITHUB_TOKEN` | No       | Lifts GitHub's 60 req/hour unauthenticated rate limit                         |
 
-Set both in the Cloudflare Pages dashboard (Settings → Environment
-variables), not in this repo.
+| `NO_ASSET_UP_TO_DATE` | No  | `1` or `true` answers `200` "already up to date" for a build profile no channel has, instead of `404` (off by default) |
+
+Set them in the Cloudflare Pages dashboard (Settings → Environment
+variables), not in this repo. Production and Preview (`develop.`) have their
+own values, and a change applies from the next deployment.

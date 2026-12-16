@@ -32,6 +32,10 @@ upgrade: none   # or: stable, testing, develop
 - **develop** — same mirror, but tracks the latest build off the `develop`
   branch — whatever is queued for the next release, ahead of any tag.
 
+If the mirror is asked about a build profile it never publishes, it returns an
+error. It can be configured to answer that the printer is already up to date
+instead.
+
 ## What is being sent
 
 When `stable`, `testing`, or `develop` is selected, `unisrv`'s update-check
