@@ -40,7 +40,7 @@ The release workflows set `FIRMWARE_SOURCE` to the repository they run in,
 and the image stores it in `/etc/FIRMWARE_SOURCE`. Any other image (a fork's
 release, a pull request build or a local `make build`) has no upgrades: the
 setting and the quick actions are hidden, and the update check stays blocked
-as if `none` were selected. The printer decides this at boot and creates
+as if `none` were selected. The printer decides this when `lmd` starts and creates
 `/var/run/extended-upgrades` when upgrades are available.
 
 To test upgrades in a local build, set `FIRMWARE_SOURCE` to the upstream

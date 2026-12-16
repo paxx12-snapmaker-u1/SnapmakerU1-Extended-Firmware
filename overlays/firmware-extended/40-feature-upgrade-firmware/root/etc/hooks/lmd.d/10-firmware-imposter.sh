@@ -5,11 +5,18 @@
 if [ "$1" = start ]; then
     EXTENDED_CFG="/home/lava/printer_data/config/extended/extended2.cfg"
     FIRMWARE_IMPOSTER=$(/usr/local/bin/extended-config.py get "$EXTENDED_CFG" components upgrade none)
-    if [ ! -e /var/run/extended-upgrades ]; then
-        # No image to upgrade to (see `S49extended-upgrades`), and a failing
-        # check makes `unisrv` retry every minute, so never ask.
+
+    # Upgrades are only available on upstream release builds, as the mirror
+    # publishes no image for any other. `firmware-config` checks this flag too.
+    rm -f /var/run/extended-upgrades
+    if [ "$(cat /etc/FIRMWARE_SOURCE 2>/dev/null)" = "paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware" ]; then
+        touch /var/run/extended-upgrades
+    else
+        # A failing check makes `unisrv` retry every minute, so never ask.
+        echo "Firmware upgrades are not available for this build."
         FIRMWARE_IMPOSTER=none
     fi
+
     export LD_PRELOAD="/usr/local/lib/libfirmware-imposter.so${LD_PRELOAD:+:$LD_PRELOAD}"
     export FW_UPDATE_URL="/api/device/firmware/latest"
 
