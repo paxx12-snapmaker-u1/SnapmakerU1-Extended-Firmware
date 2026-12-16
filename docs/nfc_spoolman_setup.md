@@ -78,9 +78,9 @@ page won't load, Advanced Mode isn't on yet, go back to section 1.
 
 ![Finding the printer's IP address](screenshots/printer-ip.png)
 
-In Firmware-config go to **Settings** > **Snapmaker Components**.
+In Firmware-config go to **Settings** > **Integrations**.
 
-![Snapmaker Components settings](screenshots/snapmaker-components.png)
+![Firmware Config settings](screenshots/snapmaker-components.png)
 
 **Filament Detection.** Set it to **OpenRFID**. It reads far more tag formats
 than the stock reader does, including factory tags from Bambu, Elegoo, Creality
