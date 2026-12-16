@@ -35,3 +35,8 @@ fi
 if [[ -n "$FIRMWARE_SOURCE_URL" ]]; then
   echo "$FIRMWARE_SOURCE_URL" > "$ROOTFS_DIR/etc/FIRMWARE_SOURCE_URL"
 fi
+
+# Upgrade mirror endpoint. Images without it have firmware upgrades disabled
+if [[ -n "$FIRMWARE_UPGRADE_URL" ]]; then
+  echo "$FIRMWARE_UPGRADE_URL" > "$ROOTFS_DIR/etc/FIRMWARE_UPGRADE_URL"
+fi

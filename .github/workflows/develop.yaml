@@ -92,6 +92,8 @@ jobs:
     - name: Build rolling profiles
       env:
         FIRMWARE_SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+        # Repository variable, set only on the upstream repository
+        FIRMWARE_UPGRADE_URL: ${{ vars.FIRMWARE_UPGRADE_DEVELOP_URL }}
       run: |
         for profile in $(sed -e 's/#.*//' -e '/^\s*$/d' .github/rolling-profiles.txt); do
           ./dev.sh make build PROFILE=$profile OUTPUT_FILE=U1_${profile}_${{ env.GIT_VERSION }}_upgrade.bin
