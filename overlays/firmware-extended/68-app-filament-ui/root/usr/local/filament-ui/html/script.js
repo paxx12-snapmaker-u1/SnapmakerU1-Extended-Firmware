@@ -1680,7 +1680,18 @@ function itemValue(item) { return typeof item === 'object' ? item.value : item; 
 function createPaletteTile(label, value, onSelect) {
     const tile = document.createElement('div');
     tile.className = 'palette-tile';
-    tile.textContent = label;
+    const shown = tt(label);
+    // A long (translated) label gets two grid columns and stays on one line;
+    // beyond 30 characters it is cut and the full text stays in the tooltip
+    tile.textContent = shown.length > 30 ? shown.slice(0, 29) + '…' : shown;
+    if (shown.length > 11) {
+        tile.title = shown;
+        tile.style.gridColumn = 'span 2';
+        tile.style.display = 'block';
+        tile.style.whiteSpace = 'nowrap';
+        tile.style.overflow = 'hidden';
+        tile.style.textOverflow = 'ellipsis';
+    }
     tile.dataset.value = value;
     tile.setAttribute('role', 'button');
     tile.setAttribute('tabindex', '0');
