@@ -16,6 +16,6 @@ fi
 TTY_FLAG=""
 [[ -t 0 ]] && TTY_FLAG="-it"
 
-ENV_FLAGS="-e GIT_VERSION -e CI -e PASSWORD"
+ENV_FLAGS="-e GIT_VERSION -e CI -e PASSWORD -e FIRMWARE_SOURCE_URL"
 
 exec docker run --rm $DOCKER_OPTS $TTY_FLAG $ENV_FLAGS -w "$PWD" -v "$PWD:$PWD" "$IMAGE_NAME" "$@"
