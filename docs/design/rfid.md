@@ -212,7 +212,8 @@ FILAMENT_DT_UPDATE CHANNEL=0
   colours with an optional `#`, `UID` with optional `:` separators. The command
   returns when the write starts; its one result is printed to the console when
   it ends. The reader stops a write at its next step after 120 s and it fails;
-  a write whose last page is already written still ends as written
+  a write whose last page is already written still ends as written. A peek or
+  write stopped by its time limit ends with `state` `failed`
 - `FILAMENT_TAG_CANCEL` stops a running write before its next page. A peek
   cannot be cancelled: it holds the G-code queue until it ends
 
@@ -236,9 +237,10 @@ Rules:
   write is seen before the next one, so one page write, the last page 4 write
   included, can overlap the start of a print
 - `UID` must be the one `FILAMENT_TAG_PEEK` reported. Only a wake-up that ends
-  on the reader chip's timer without an answer counts as no tag. A collision, a
-  timeout after a tag answered the wake-up, or any other error ends the job
-  without a retry
+  on the reader chip's timer without an answer or an error counts as no tag. A
+  collision, also one flagged together with the timer, a wake-up that ends on
+  the host's own time limit, a timeout after a tag answered the wake-up, or any
+  other error ends the job without a retry
 - A page write or its read-back is retried after a NAK, no answer or wrong
   data read back. A collision or any other error there ends the job without a
   retry, with the tag as described below
@@ -248,29 +250,38 @@ Rules:
 - Only NTAG215 and NTAG216 are written: `GET_VERSION` must be
   `0004040201001103` or `0004040201001303`, and the capability container
   `E1 10 3E 00` or `E1 10 6D 00`. NTAG213, other NTAG-like tags, MIFARE Classic,
-  tags with lock bits set, password protection below page 128, the UID or
+  tags with lock bits set, password protection that starts inside the
+  capability container's data area (below page 128 on NTAG215, below page 222
+  on NTAG216), the UID or
   counter mirror on, unreadable configuration pages, or a `UID` starting with
   `E1` are refused
 - When a write is retried, the tag is selected again, the other channel is
   checked again, and `GET_VERSION`, pages 0 to 3, the lock and the
-  configuration pages must match the first inspection. Pages 4 to 127 must
-  hold the inspected data with the pages written so far, apart from the page
-  being retried
+  configuration pages must match the first inspection. The data area must
+  hold the inspected data with the pages written so far, and the page being
+  retried its old or its new data; anything else is another tag
 - Only pages 4 to 127 are written, which limits the record to 496 bytes on both
   types. Pages 0 to 3, the lock bytes, the configuration and the password pages
   are never written
 - A tag that already holds data is refused without `OVERWRITE=1`. Empty means
   that the TLVs up to the terminator are only NULL TLVs, lock and memory
   control TLVs with a 1-byte length of 3, and empty NDEF message TLVs, and the
-  tag does not parse as OpenSpool
+  tag does not parse as OpenSpool. The inspection reads the whole data area
+  given in the capability container, 496 bytes on NTAG215 and 872 on NTAG216,
+  though only pages 4 to 127 are written
 - Before the first write, the new record is parsed together with the tag's
-  pages 0 to 3, and the tag with page 4 blanked must not parse. Either failure
-  stops the job with the tag unchanged
-- Page 4 is first set to an empty NDEF message, then pages 5 onwards are
-  written, then page 4. Every page is read back after it is written, and the
-  whole record is read back and parsed at the end. A write that stops before
-  the last page 4 write leaves a tag that reads as empty, or unchanged if it
-  stops on the first write. `filament_protocol_ndef` reads the capability
+  pages 0 to 3 and the data after it. Page 4 is blanked first, then pages 5
+  onwards are written, then page 4. For every page write of that plan, every
+  mix of the page's old and new bytes is parsed as a normal scan reads the
+  tag (pages 0 to 134), and must give the old content, nothing, or the new
+  record. Page 4 is blanked with `03 00 FE 00`, else `FE 00 00 00`, else
+  `FE FE FE FE`, else left as it is until the end, the first that passes. If
+  the new record does not parse or no blank passes, the job stops with the
+  tag unchanged
+- Every page is read back after it is written, and the whole record is read
+  back and parsed at the end. A write that stops part way, also with a page
+  half written, leaves a tag that reads as before, as empty, or as the new
+  record. `filament_protocol_ndef` reads the capability
   container at page 3 of a full tag image, so `UID` bytes that look like one are
   skipped. It stops at a reserved TLV type, or at a lock or memory control TLV
   whose length is not 3, and refuses an NDEF message that runs past the data
