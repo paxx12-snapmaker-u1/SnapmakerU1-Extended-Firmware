@@ -18,7 +18,7 @@
  # About M1 Card
  # EEPROM
  FM175XX_M1_CARD_EEPROM_SIZE             = 1024
-@@ -278,6 +289,13 @@
+@@ -278,6 +289,14 @@
          self._hkdf_key_a = None
          self._hkdf_key_b = None
  
@@ -27,12 +27,13 @@
 +        self.__raw_job_channel = None
 +        self.__raw_jobs_closed = None
 +        self.__raw_lock = threading.Lock()
++        self.__hw_released = False
 +        self.__printer.load_object(config, 'filament_tag_writer')
 +
          self.enabled = config.getboolean('enabled', True)
          if not self.enabled:
              return
-@@ -319,11 +337,20 @@
+@@ -319,11 +338,30 @@
  
      def __ready(self):
          # Threading
@@ -45,16 +46,42 @@
 +            self.__bg_thread()
 +        finally:
 +            self.__raw_jobs_close("RFID reader thread exited")
++            if self.__stop_event.is_set():
++                self.__release_hardware()
 +
      def __shutdown(self, eventtime=None):
          self.__stop_event.set()
 +        if not self.__raw_jobs_close("RFID reader stopped"):
-+            logging.error("raw tag job still running, RFID hardware not released")
++            logging.error("raw tag job still running, RFID hardware released when the reader thread exits")
 +            return
++        self.__release_hardware()
++
++    # Once, from shutdown or from the reader thread after it
++    def __release_hardware(self):
++        with self.__raw_lock:
++            if self.__hw_released:
++                return
++            self.__hw_released = True
          try:
              self.__soc_rst_pin.release()
          except Exception:
-@@ -1036,6 +1063,8 @@
+@@ -520,12 +558,15 @@
+             # timeout
+             new_time = time.time() * 1000
+             if (new_time - last_time > 50 + cmd.timeout):
++                cmd.host_timeout = True
+                 result = FM175XX_CARD_TIMER_ERR
+                 break
+             irq = self.__register_read(FM175XX_COM_IRQ_REG)
+ 
+             # timeout
+             if (irq & 0x01):
++                if (irq & 0x02):
++                    cmd.error = self.__register_read(FM175XX_ERROR_REG)
+                 self.__register_write(FM175XX_COM_IRQ_REG, 0x01)
+                 result = FM175XX_CARD_TIMER_ERR
+                 break
+@@ -1036,6 +1077,8 @@
              if self.__stop_event.is_set():
                  break
  
@@ -63,7 +90,7 @@
              retry_times_1 = 6
              retry_times_2 = 8
              retry_times_3 = 6
-@@ -1234,6 +1263,222 @@
+@@ -1234,6 +1277,229 @@
          except Exception as e:
              logging.error("Param[cb] is not a callable function")
  
@@ -72,8 +99,9 @@
 +    # may use only the raw_* methods below, and never calls the card info
 +    # callback. The carrier is switched off when the job ends. On shutdown, or
 +    # when the background thread exits, a queued job fails at once. A running
-+    # job fails at its next raw_* call, and shutdown releases the hardware only
-+    # after it has ended.
++    # job fails at its next raw_* call, and the hardware is released only
++    # after it has ended: by shutdown, or by the background thread on its exit
++    # when shutdown gave up waiting.
 +    def raw_job_submit(self, channel, func):
 +        if channel < 0 or channel >= FM175XX_CHANNEL_NUMS:
 +            raise ValueError("invalid channel %d" % channel)
@@ -151,7 +179,14 @@
 +        cmd.bytes_to_recv = bytes_to_recv
 +        cmd.timeout = timeout
 +        cmd.cmd = FM175XX_CMD_TRANSCEIVE
-+        return self.__command_exe(cmd)
++        cmd.error = 0
++        cmd.host_timeout = False
++        result = self.__command_exe(cmd)
++        # __command_exe takes the timer flag before the error flag; an error
++        # set with it, such as a collision, is returned instead
++        if FM175XX_CARD_TIMER_ERR == result.err_code and not cmd.host_timeout and cmd.error:
++            result.err_code = FM175XX_CARD_COLL_ERR if cmd.error & 0x08 else FM175XX_CARD_COMM_ERR
++        return result
 +
 +    # Halt the tag and switch the carrier off. Also runs while stopping.
 +    def raw_release(self):
@@ -163,18 +198,17 @@
 +            self.__set_carrier_wave(FM175XX_CW_DISABLE)
 +
 +    # WUPA, then anticollision and SELECT on each cascade level. Only a WUPA
-+    # that the chip's own timer ends without an answer returns
++    # that the chip's own timer ends without an answer or error returns
 +    # FM175XX_CARD_TIMER_ERR. A host-side timeout of the WUPA returns
 +    # FM175XX_CHIP_COMM_ERR, and a timeout after a tag answered the WUPA
 +    # returns FM175XX_CARD_SELECT_ERR. Other errors are returned as is.
 +    def __raw_select(self):
-+        start = time.time()
 +        result = self.__raw_transceive([FM175XX_RF_CMD_WUPA], 2, FM175XX_RESET,
 +                                       FM175XX_RESET, bits_to_send=7)
 +        if FM175XX_CARD_TIMER_ERR == result.err_code:
-+            # __command_exe gives up after 50 ms plus the timeout without
-+            # reading the chip's timer; that is no proof of an empty field
-+            if (time.time() - start) * 1000 >= 50 + 10:
++            # __command_exe gave up on its own clock without reading the
++            # chip's timer: no proof of an empty field
++            if result.out_param.host_timeout:
 +                return FM175XX_CHIP_COMM_ERR
 +            return FM175XX_CARD_TIMER_ERR
 +        if FM175XX_OK != result.err_code:
