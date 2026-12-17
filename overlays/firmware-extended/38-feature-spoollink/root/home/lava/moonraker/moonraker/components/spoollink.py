@@ -83,6 +83,9 @@ class SpoolLink:
         self._toolhead_extruder: str = "extruder"
         self._ptc_spool_ids: List[int] = []
         self._active_spool_id: Optional[int] = None
+        self._klippy_ready: bool = False
+        self._spoolman_connected: bool = False
+        self._recovering: bool = False
 
         self.server.register_remote_method(RESOLVE_METHOD, self._resolve_spool)
         self.server.register_remote_method(UNLINK_METHOD, self._unlink_card)
@@ -92,6 +95,8 @@ class SpoolLink:
             "server:klippy_disconnect", self._handle_klippy_disconnect)
         self.server.register_event_handler(
             "spoolman:active_spool_set", self._handle_active_spool_set)
+        self.server.register_event_handler(
+            "spoolman:spoolman_status_changed", self._handle_spoolman_status_changed)
 
     async def component_init(self) -> None:
         logging.info(
@@ -107,6 +112,7 @@ class SpoolLink:
 
     async def _handle_klippy_ready(self) -> None:
         logging.info("[spoollink] Klippy ready, subscribing to objects")
+        self._klippy_ready = True
         status = await self.klippy_apis.subscribe_objects({
             "filament_detect": None,
             "print_task_config": ["filament_spool_id"],
@@ -116,11 +122,50 @@ class SpoolLink:
 
     def _handle_klippy_disconnect(self) -> None:
         logging.info("[spoollink] Klippy disconnected")
+        self._klippy_ready = False
         self._channel_event_times = {}
         self._ptc_spool_ids = []
         self._active_spool_id = None
 
     # -- Remote method / subscription callbacks -----------------------------
+
+    def _handle_spoolman_status_changed(self, payload: Dict[str, Any]) -> None:
+        connected = bool(payload.get("spoolman_connected"))
+        was_connected = self._spoolman_connected
+        self._spoolman_connected = connected
+        if connected and not was_connected:
+            logging.info("[spoollink] Spoolman connected, scheduling channel recovery")
+            self._fire(self._recover_channels())
+
+    async def _recover_channels(self) -> None:
+        if self._recovering:
+            return
+        self._recovering = True
+        try:
+            await self._ensure_fields()
+            if not self._klippy_ready:
+                return
+            status = await self.klippy_apis.query_objects({
+                "filament_detect": None,
+                "print_task_config": ["filament_spool_id"],
+            })
+            info_list = status.get("filament_detect", {}).get("info", [])
+            spool_ids = status.get("print_task_config", {}).get("filament_spool_id", [])
+            for ch, info in enumerate(info_list):
+                if not isinstance(info, dict):
+                    continue
+                uid = self._uid_to_hex(info.get("CARD_UID"))
+                if not uid:
+                    continue
+                current_spool = (spool_ids[ch] if ch < len(spool_ids) else 0) or 0
+                if current_spool == 0:
+                    logging.info("[spoollink] ch%d: recovering spool for card %s",
+                                 ch, uid)
+                    await self._resolve_spool(ch, card_uid=uid)
+        except Exception as e:
+            logging.error("[spoollink] recovery scan failed: %s", e)
+        finally:
+            self._recovering = False
 
     def _handle_active_spool_set(self, payload: Dict[str, Any]) -> None:
         spool_id = payload.get("spool_id")
@@ -362,7 +407,7 @@ class SpoolLink:
             else:
                 logging.warning(
                     "[spoollink] could not create field %s/%s: HTTP %s %s",
-                    entity_type, key, resp.status_code, resp.text())
+                    entity_type, key, resp.status_code, resp.text)
         except Exception as e:
             logging.warning(
                 "[spoollink] custom fields check failed (%s/%s): %s",
@@ -375,7 +420,7 @@ class SpoolLink:
             return resp.json()
         if resp.status_code == 404:
             return None
-        raise RuntimeError(f"HTTP {resp.status_code}: {resp.text()}")
+        raise RuntimeError(f"HTTP {resp.status_code}: {resp.text}")
 
     def _card_uids(self, spool: dict) -> List[str]:
         if self._tag_api:
@@ -389,12 +434,12 @@ class SpoolLink:
                 f"{self._spoolman_url}/api/v1/spool?tag={uid_upper}",
                 enable_cache=False)
             if resp.status_code != 200:
-                raise RuntimeError(f"HTTP {resp.status_code}: {resp.text()}")
+                raise RuntimeError(f"HTTP {resp.status_code}: {resp.text}")
             return resp.json()
         resp = await self.http_client.get(
             f"{self._spoolman_url}/api/v1/spool?limit=1000", enable_cache=False)
         if resp.status_code != 200:
-            raise RuntimeError(f"HTTP {resp.status_code}: {resp.text()}")
+            raise RuntimeError(f"HTTP {resp.status_code}: {resp.text}")
         spools = resp.json()
         return [s for s in spools if uid_upper in _parse_card_uids(s)]
 
@@ -405,19 +450,19 @@ class SpoolLink:
         if resp.status_code == 409:
             holder = (resp.json() or {}).get("spool_id")
             if holder is None or holder == spool["id"]:
-                raise RuntimeError(f"HTTP 409: {resp.text()}")
+                raise RuntimeError(f"HTTP 409: {resp.text}")
             logging.info("[spoollink] moving tag %s from spool %s to %s",
                          card_uid, holder, spool["id"])
             await self._spoolman_unlink_tag({"id": holder}, card_uid)
             resp = await self.http_client.post(url, body={"uid": card_uid})
         if resp.status_code not in (200, 201):
-            raise RuntimeError(f"HTTP {resp.status_code}: {resp.text()}")
+            raise RuntimeError(f"HTTP {resp.status_code}: {resp.text}")
 
     async def _spoolman_unlink_tag(self, spool: dict, card_uid: str) -> None:
         resp = await self.http_client.delete(
             f"{self._spoolman_url}/api/v1/spool/{spool['id']}/tag/{card_uid}")
         if resp.status_code not in (200, 204, 404):
-            raise RuntimeError(f"HTTP {resp.status_code}: {resp.text()}")
+            raise RuntimeError(f"HTTP {resp.status_code}: {resp.text}")
 
     async def _spoolman_patch_card_uids(self, spool: dict, uids: List[str]) -> dict:
         encoded = json.dumps(",".join(uids))
@@ -426,7 +471,7 @@ class SpoolLink:
             body={"extra": {"card_uids": encoded}})
         if resp.status_code == 200:
             return resp.json()
-        raise RuntimeError(f"HTTP {resp.status_code}: {resp.text()}")
+        raise RuntimeError(f"HTTP {resp.status_code}: {resp.text}")
 
     async def _spoolman_add_card_uid(self, spool: dict, card_uid: str) -> dict:
         uid_upper = card_uid.upper()
