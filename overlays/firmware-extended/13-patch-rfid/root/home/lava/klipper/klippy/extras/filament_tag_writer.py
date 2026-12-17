@@ -18,7 +18,14 @@ from . import filament_protocol_ndef
 # Pages this writer may change: user memory present on both NTAG215 and NTAG216
 USER_FIRST_PAGE = 4
 USER_LAST_PAGE = 127
-BLANK_HEADER = [0x03, 0x00, 0xFE, 0x00]  # empty NDEF message, then terminator
+# Page 4 while the other pages are written, tried in this order: the first
+# with which every torn page write reads as the old data, none or the new
+BLANK_HEADERS = ([0x03, 0x00, 0xFE, 0x00],  # empty NDEF message, then terminator
+                 [0xFE, 0x00, 0x00, 0x00],  # terminator
+                 [0xFE, 0xFE, 0xFE, 0xFE])
+BLANK_HEADER = BLANK_HEADERS[0]
+# The printer's scan reads pages 0-134 (13-patch-rfid patch 01) and parses that
+READER_IMAGE_BYTES = 540
 MIME_TYPE = b'application/json'
 
 # Full GET_VERSION answer -> (name, capability container, dynamic lock page).
@@ -138,7 +145,9 @@ def user_area_empty(data):
     return True
 
 def parse_tag_image(image):
-    error, info = filament_protocol_ndef.ndef_proto_data_parse(list(image))
+    """The OpenSpool info the printer's scan reads from a tag image from
+    page 0, or None."""
+    error, info = filament_protocol_ndef.ndef_proto_data_parse(list(image[:READER_IMAGE_BYTES]))
     if error != filament_protocol.FILAMENT_PROTO_OK:
         return None
     return info
@@ -205,6 +214,7 @@ def identify(reader, sak, guard=None):
         return 'unknown', None, "not an NTAG215 or NTAG216 (GET_VERSION %s)" % (
             format_uid(version) if version else 'no answer')
     model, cc, dyn_lock_page = NTAG_MODELS[version]
+    area_last = USER_FIRST_PAGE - 1 + cc[2] * 2  # last page of the CC data area
     head = read_pages(reader, 0, 3, guard)
     # One READ per page: a READ that runs into a read-protected page wraps to
     # page 0, so only the first page of each answer is used.
@@ -217,7 +227,8 @@ def identify(reader, sak, guard=None):
         except TagError:
             return model, None, "lock and configuration pages are not readable"
     dyn_lock, cfg0, cfg1 = config
-    layout = {'version': version, 'head': head, 'config': dyn_lock + cfg0 + cfg1}
+    layout = {'version': version, 'head': head, 'config': dyn_lock + cfg0 + cfg1,
+              'area_last': area_last}
     if head[12:16] != cc:
         reason = "capability container %s is not the %s one (%s)" % (
             format_uid(head[12:16]), model, format_uid(cc))
@@ -230,7 +241,7 @@ def identify(reader, sak, guard=None):
         reason = "dynamic lock bits are set"
     elif cfg0[0] & 0xC0:
         reason = "UID or counter mirror is on"
-    elif cfg0[3] <= USER_LAST_PAGE:
+    elif cfg0[3] <= area_last:
         reason = "password protection starts at page %d" % cfg0[3]
     else:
         return model, layout, None
@@ -247,39 +258,95 @@ def inspect(reader, channel, uid=None, guard=None):
     res['model'], res['layout'], res['reason'] = identify(reader, sak, guard)
     if res['reason']:
         return res
-    res['user'] = read_pages(reader, USER_FIRST_PAGE, USER_LAST_PAGE, guard)
+    # The whole CC data area (NTAG216: 872 bytes), though only pages 4-127
+    # are written
+    res['user'] = read_pages(reader, USER_FIRST_PAGE, res['layout']['area_last'], guard)
     res['info'] = parse_tag_image(res['layout']['head'] + res['user'])
     res['empty'] = res['info'] is None and user_area_empty(res['user'])
     return res
 
-def reselect(reader, channel, uid, layout, user, page, guard):
+def reselect(reader, channel, uid, layout, user, page, data, guard):
     """Select the tag again and check it is the one inspected: same sibling
     rule, UID, model, capability container, locks and configuration, and
-    user pages 4-127 as `user` (the inspected data with the pages written
-    so far), except `page`, the one being written."""
+    the data area as `user` (the inspected data with the pages written so
+    far), except `page`, the one being written, which must hold its value
+    in `user` or `data`."""
     check_sibling(reader, channel, uid, guard)
     _, sak = activate(reader, channel, uid, guard)
     _, now, reason = identify(reader, sak, guard)
     if now != layout:
         raise TagError("tag on channel %d is not the inspected one after reselection: %s"
                        % (channel, reason or "version, pages 0-3 or configuration differ"))
-    got = read_pages(reader, USER_FIRST_PAGE, USER_LAST_PAGE, guard)
+    got = read_pages(reader, USER_FIRST_PAGE, layout['area_last'], guard)
     i = (page - USER_FIRST_PAGE) * 4
     if got[:i] + got[i + 4:] != user[:i] + user[i + 4:]:
         raise TagError("tag on channel %d is not the inspected one after reselection: "
                        "user pages differ" % channel)
+    if got[i:i + 4] not in (user[i:i + 4], list(data)):
+        raise TagError("tag on channel %d is not the inspected one after reselection: "
+                       "page %d holds neither its old nor its new data" % (channel, page))
 
-def plan_write(head, old_user, pages):
+def write_order(pages, blank):
+    """Page 4 blanked first and written last, so a write that stops part way
+    leaves page 4 blank."""
+    order = [(USER_FIRST_PAGE, list(blank))]
+    order += [(USER_FIRST_PAGE + i, pages[i]) for i in range(1, len(pages))]
+    return order + [(USER_FIRST_PAGE, pages[0])]
+
+class _ThreadLogFilter(logging.Filter):
+    # Drops this thread's log lines: the NDEF parser logs a dump per call
+    def __init__(self):
+        super().__init__()
+        self.thread = threading.get_ident()
+
+    def filter(self, record):
+        return record.thread != self.thread
+
+def torn_states_read(head, user, order, allowed, guard=None):
+    """True when, at every write of `order` on the data area `user`, every
+    mix of old and new bytes of the page reads with the printer's parser
+    as one of `allowed`."""
+    user = list(user)
+    for page, data in order:
+        if guard:
+            guard()
+        i = (page - USER_FIRST_PAGE) * 4
+        old = user[i:i + 4]
+        mixes = {tuple(data[b] if mask >> b & 1 else old[b] for b in range(4))
+                 for mask in range(16)}
+        mixes.discard(tuple(old))  # the state before this write
+        for mix in mixes:
+            user[i:i + 4] = mix
+            if parse_tag_image(head + user) not in allowed:
+                return False
+        user[i:i + 4] = list(data)
+    return True
+
+def plan_write(head, old_user, pages, guard=None):
     """Check before any write that the new data parses as OpenSpool with this
-    tag's pages 0-3, and that the tag reads as empty once page 4 is blanked.
-    Returns the expected parse of the written tag."""
+    tag's pages 0-3 and data past it, and choose the blank page 4 with which
+    a write torn at any page, with any of its bytes written, reads as the
+    old data, nothing, or the new data. Returns (expected parse of the
+    written tag, write order)."""
     new = [b for p in pages for b in p]
-    expected = parse_tag_image(head + new)
+    expected = parse_tag_image(head + new + old_user[len(new):])
     if expected is None:
         raise TagError("the new tag data does not parse as OpenSpool, nothing written")
-    if parse_tag_image(head + BLANK_HEADER + old_user[4:]) is not None:
-        raise TagError("the tag would still parse after blanking page 4, nothing written")
-    return expected
+    allowed = [None, parse_tag_image(head + old_user), expected]
+    blanks = list(BLANK_HEADERS)
+    if old_user[0:4] not in blanks:
+        blanks.append(old_user[0:4])  # page 4 left as it is until the end
+    quiet = _ThreadLogFilter()
+    root = logging.getLogger()
+    root.addFilter(quiet)
+    try:
+        for blank in blanks:
+            order = write_order(pages, blank)
+            if torn_states_read(head, old_user, order, allowed, guard):
+                return expected, order
+    finally:
+        root.removeFilter(quiet)
+    raise TagError("a write torn part way could make the tag read as other data, nothing written")
 
 def write_page(reader, channel, uid, layout, user, page, data, guard):
     """Write one page and read it back. A NAK, no answer or a read-back
@@ -287,7 +354,7 @@ def write_page(reader, channel, uid, layout, user, page, data, guard):
     collision, ends the job at once. `user` is updated with the page."""
     for attempt in range(WRITE_RETRIES):
         if attempt:
-            reselect(reader, channel, uid, layout, user, page, guard)
+            reselect(reader, channel, uid, layout, user, page, data, guard)
         guard()
         err = reader.raw_write_page(page, data)
         if err == 0:
@@ -301,8 +368,7 @@ def write_page(reader, channel, uid, layout, user, page, data, guard):
     raise TagError("write of page %d failed" % page)
 
 def write_tag(reader, channel, uid, pages, overwrite, guard, progress=None):
-    """Write `pages` from page 4 on. Page 4 is blanked first and written last,
-    so a write that stops part way leaves a tag that reads as empty."""
+    """Write `pages` from page 4 on, in the order from `plan_write`."""
     res = inspect(reader, channel, uid, guard)
     if res['reason']:
         raise TagError(res['reason'])
@@ -310,10 +376,7 @@ def write_tag(reader, channel, uid, pages, overwrite, guard, progress=None):
         raise TagError("tag already holds data, use OVERWRITE=1 to replace it")
     layout = res['layout']
     user = list(res['user'])
-    expected = plan_write(layout['head'], res['user'], pages)
-    order = [(USER_FIRST_PAGE, BLANK_HEADER)]
-    order += [(USER_FIRST_PAGE + i, pages[i]) for i in range(1, len(pages))]
-    order += [(USER_FIRST_PAGE, pages[0])]
+    expected, order = plan_write(layout['head'], res['user'], pages, guard)
     for n, (page, data) in enumerate(order):
         write_page(reader, channel, uid, layout, user, page, data, guard)
         if progress:
@@ -322,7 +385,7 @@ def write_tag(reader, channel, uid, pages, overwrite, guard, progress=None):
     user = read_pages(reader, USER_FIRST_PAGE, USER_FIRST_PAGE + len(pages) - 1)
     if head != layout['head'] or user != [b for p in pages for b in p]:
         raise TagError("read-back does not match the written data")
-    if parse_tag_image(head + user) != expected:
+    if parse_tag_image(head + user + res['user'][len(user):]) != expected:
         raise TagError("written tag does not parse as the planned OpenSpool record")
     return expected
 
@@ -422,7 +485,8 @@ class FilamentTagWriter:
             raise gcmd.error("tag peek timed out")
         self.job = None
         if raw['error'] is not None:
-            self.status.update({'state': 'idle', 'message': str(raw['error'])})
+            state = 'failed' if job['timed_out'] else 'idle'
+            self.status.update({'state': state, 'message': str(raw['error'])})
             raise gcmd.error("channel %d: %s" % (job['channel'], raw['error']))
         res = raw['result']
         self.status.update({'state': 'idle', 'uid': format_uid(res['uid'])})

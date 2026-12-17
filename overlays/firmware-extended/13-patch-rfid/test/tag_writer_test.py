@@ -432,6 +432,154 @@ def test_tears():
     check("%d UIDs x %d old x 2 new records, %d torn states: each reads empty, old or the complete new tag"
           % (len(uids), len(olds), states), bad, [])
 
+def torn_states(tag, pages, overwrite=True):
+    """Writes `pages`; returns (result, bad torn states, torn states). Every
+    mix of old and new bytes of every page write must read as the tag
+    before, as nothing, or as the written tag."""
+    initial, old_info = bytes(tag.mem), info(tag)
+    snapshots = []
+    f = Field(tag)
+    f.on_write = lambda page, data: snapshots.append((bytes(tag.mem), page, list(data)))
+    res = write(f, tag, pages, overwrite)
+    if not isinstance(res, dict):
+        return res, ['written' for _ in f.writes] + (['changed'] if bytes(tag.mem) != initial else []), 0
+    final, bad, states = bytes(tag.mem), [], 0
+    for mem, page, data in snapshots:
+        for mask in range(16):
+            m = bytearray(mem)
+            for i in range(4):
+                if mask >> i & 1:
+                    m[page * 4 + i] = data[i]
+            got = w.parse_tag_image(list(m[0:540]))
+            states += 1
+            if got not in (None, old_info, res):
+                bad.append((page, mask, (got or {}).get('VENDOR')))
+    return res, bad, states
+
+def test_blank_tears():
+    print("blank page 4 over an empty tag with a stale record further on")
+    stale = [b for p in short_payload(type='ABS', brand='Stale') for b in p]
+    # Review case: 03 00 00 FE torn to 03 00 00 00 by the 03 00 FE 00 blank
+    tag = Tag(UID)
+    tag.mem[16:20 + len(stale)] = bytes([0x03, 0x00, 0x00, 0xFE] + stale)
+    check("03 00 00 FE + stale record reads as empty", (info(tag), w.user_area_empty(list(tag.mem[16:512]))),
+          (None, True))
+    m = bytearray(tag.mem)
+    m[16:20] = bytes([0x03, 0x00, 0x00, 0x00])
+    check("the torn state 03 00 00 00 would read the stale record",
+          (w.parse_tag_image(list(m[0:512])) or {}).get('VENDOR'), 'Stale')
+    res, bad, states = torn_states(tag, SHORT, overwrite=False)
+    check("written without OVERWRITE, %d torn states: none reads the stale record" % states,
+          (isinstance(res, dict), bad), (True, []))
+    # Page 4 headers built from TLV bytes, the stale record at 3 places
+    rnd = random.Random(3)
+    alphabet = [0x00, 0x03, 0xFE, 0xFF, 0x01, 0xD2, 0x10]
+    heads = [[0x03, 0x00, 0x00, 0xFE], [0x00, 0x03, 0x00, 0xFE], [0x00, 0x00, 0x00, 0xFE],
+             [0xFE, 0x00, 0x00, 0x00], [0x00, 0x00, 0x03, 0x00], [0x03, 0x00, 0x03, 0x00]]
+    heads += [[rnd.choice(alphabet) for _ in range(4)] for _ in range(24)]
+    counts = {'written': 0, 'refused': 0}
+    bad_all, total = [], 0
+    for head4, gap in itertools.product(heads, (0, 4, 8)):
+        tag = Tag(UID)
+        user = head4 + [0] * gap + stale
+        tag.mem[16:16 + len(user)] = bytes(user)
+        res, bad, states = torn_states(tag, SHORT)
+        counts['written' if isinstance(res, dict) else 'refused'] += 1
+        total += states
+        bad_all += [(w.format_uid(head4), gap) + b for b in bad]
+    check("%d page 4 headers x 3 stale offsets (%d written, %d refused), %d torn states: "
+          "each reads as before, empty or new; a refusal writes nothing"
+          % (len(heads), counts['written'], counts['refused'], total), bad_all, [])
+    # No blank page 4 keeps every torn state safe: refused before any write
+    saved = w.BLANK_HEADERS
+    w.BLANK_HEADERS = ()
+    tag = Tag(UID)
+    tag.mem[16:16 + len(stale)] = bytes(stale)  # 03 6D D2 10 ...: page 4 kept is not safe
+    before = bytes(tag.mem)
+    f = Field(tag)
+    res = str(write(f, tag, SHORT, overwrite=True))
+    w.BLANK_HEADERS = saved
+    check("OVERWRITE=1, no blank page 4 and the old one unsafe: refused, no WRITE frame",
+          ('torn part way' in res, f.writes, bytes(tag.mem) == before), (True, [], True))
+
+def test_retry_page():
+    print("page being retried after reselection")
+    other = [0x04, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66]
+    # write 3 is page 6; it NAKs with the page holding: the new data (retried),
+    # a third value, a byte mix of old and new
+    for desc, value, ok in [("new data", 'new', True), ("old data", 'old', True),
+                            ("a third value", [0x55, 0x55, 0x55, 0x55], False),
+                            ("a mix of old and new bytes", 'mix', False)]:
+        tag = Tag(UID)
+        f = Field(tag)
+        orig = f.raw_write_page
+        state = {'n': 0}
+
+        def nak(page, data, value=value, state=state, orig=orig, tag=tag):
+            state['n'] += 1
+            if state['n'] != 3:
+                return orig(page, data)
+            old = list(tag.mem[page * 4:page * 4 + 4])
+            v = {'new': list(data), 'old': old,
+                 'mix': [data[0], data[1]] + old[2:4]}.get(value, value) if isinstance(value, str) else value
+            orig(page, v)
+            return w.ERR_WRITE_NAK
+        f.raw_write_page = nak
+        res = str(write(f, tag, PAGES))
+        if ok:
+            check("page holds %s: retried, written" % desc, res.startswith('{'), True)
+        else:
+            check("page holds %s: refused, no write after it" % desc,
+                  ('neither its old nor its new' in res, len(f.writes)), (True, 3))
+    # Review case: a same-UID tag that differs only in page 4, by FD 01 AA FE,
+    # answers after the first write (the blank page 4) NAKs
+    tag = Tag(UID)
+    clone = Tag(UID)
+    clone.mem[16:20] = bytes([0xFD, 0x01, 0xAA, 0xFE])
+    before = bytes(clone.mem)
+    f = Field(tag)
+    orig = f.raw_write_page
+
+    def nak_swap(page, data, f=f, orig=orig):
+        if len(f.writes) == 0:
+            f.writes.append((page, list(data)))
+            f.field[0] = [clone]
+            return w.ERR_WRITE_NAK
+        return orig(page, data)
+    f.raw_write_page = nak_swap
+    res = str(write(f, tag, PAGES))
+    check("same-UID tag with FD 01 AA FE on page 4 after a NAK: refused, unchanged",
+          ('neither its old nor its new' in res, bytes(clone.mem) == before), (True, True))
+
+def test_ntag216_area():
+    print("NTAG216 data area past page 127")
+    record = [b for p in short_payload(type='ABS', brand='High') for b in p]
+    for desc, at, data in [("OpenSpool record at page 128", 128, record),
+                           ("one byte at page 221", 221, [0x55]),
+                           ("NULL TLVs to page 127, then a proprietary TLV", 128, [0xFD, 0x01, 0x55, 0xFE])]:
+        tag = Tag(UID, 'NTAG216')
+        tag.mem[16:20] = bytes(4)  # NULL TLVs from page 4 on
+        tag.mem[at * 4:at * 4 + len(data)] = bytes(data)
+        f = Field(tag)
+        res = w.inspect(f, 0)
+        before = bytes(tag.mem)
+        refused = str(write(f, tag, PAGES))
+        check("%s: not empty, write without OVERWRITE refused, no WRITE frame" % desc,
+              (res['empty'], refused.startswith('refused: tag already'), f.writes, bytes(tag.mem) == before),
+              (False, True, [], True))
+    tag = Tag(UID, 'NTAG216')
+    f = Field(tag)
+    pages_read = []
+    orig = f.raw_read_pages
+    f.raw_read_pages = lambda page: (pages_read.append(page), orig(page))[1]
+    res = w.inspect(f, 0)
+    check("blank NTAG216: empty, inspection reads the data area to page 221 (872 bytes)",
+          (res['empty'], len(res['user']), 220 in pages_read,
+           [p for p in pages_read if 221 <= p < tag.dyn]), (True, 872, True, []))
+    check("NTAG216 password from page 200 refused",
+          'password' in str(write(Field(Tag(UID, 'NTAG216', cfg0=[0x04, 0, 0, 200])),
+                                  Tag(UID, 'NTAG216'), PAGES)), True)
+
 def test_parser_lengths():
     print("NDEF TLVs in the parser")
     tag = Tag(UID)
@@ -522,8 +670,8 @@ def test_inputs():
 def main():
     logging.disable(logging.CRITICAL)
     for test in (test_round_trip, test_emptiness, test_refusals, test_collisions_and_reselection,
-                 test_write_errors, test_inspect_guard, test_guard, test_tears, test_parser_lengths,
-                 test_inputs):
+                 test_write_errors, test_inspect_guard, test_guard, test_tears, test_blank_tears,
+                 test_retry_page, test_ntag216_area, test_parser_lengths, test_inputs):
         test()
     print("FAILED %d" % failures if failures else "OK")
     sys.exit(1 if failures else 0)
