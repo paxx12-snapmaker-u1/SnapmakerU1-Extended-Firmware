@@ -47,7 +47,9 @@ def ndef_parse(data_buf):
 
         start_offset = 0
         if len(data) > 12 and data[0] != 0xE1:
-            for i in range(min(16, len(data) - 4)):
+            # In a full tag image the CC is page 3; UID bytes before it can look like a CC
+            first = [12] if len(data) >= 16 else []
+            for i in first + list(range(min(16, len(data) - 4))):
                 if data[i] == 0xE1 and (data[i+1] == 0x10 or data[i+1] == 0x11 or data[i+1] == 0x40):
                     start_offset = i
                     break
@@ -79,6 +81,8 @@ def ndef_parse(data_buf):
 
             if tag == 0x03:
                 ndef_data = data_io.read(tlv_len)
+                if len(ndef_data) < tlv_len:
+                    break
                 ndef_offset = 0
 
                 while ndef_offset < len(ndef_data) - 2:
