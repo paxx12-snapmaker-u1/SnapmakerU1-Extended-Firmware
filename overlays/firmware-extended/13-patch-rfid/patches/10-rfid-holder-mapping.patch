@@ -1,0 +1,66 @@
+--- rootfs.original/home/lava/klipper/klippy/extras/filament_detect.py
++++ rootfs/home/lava/klipper/klippy/extras/filament_detect.py
+@@ -55,1 +55,28 @@ class FilamentDetector:
+-    def _ready(self):
++    def _load_rfid_reader_mapping(self):
++        self._reader_to_head = list(range(self._channel_nums))
++        self._head_to_reader = list(range(self._channel_nums))
++        import configparser
++        config = configparser.RawConfigParser(interpolation=None)
++        config.read("/oem/printer_data/config/extended/extended2.cfg")
++        self._rfid_mode = config.get('components', 'rfid', fallback='snapmaker').strip().lower()
++        self._external_rfid_channel = config.get('components', 'rfid_external_channel',
++                                                  fallback='toolhead').strip().lower()
++        raw_mapping = config.get('components', 'rfid_mapping', fallback='0,1,2,3')
++        try:
++            reader_to_head = [int(value.strip()) for value in raw_mapping.split(',')]
++            if len(reader_to_head) != self._channel_nums or sorted(reader_to_head) != list(range(self._channel_nums)):
++                raise ValueError('expected a permutation of 0, 1, 2, 3')
++        except (TypeError, ValueError) as exc:
++            logging.warning("[filament_detect] invalid RFID reader mapping '%s': %s; using defaults",
++                            raw_mapping, exc)
++            reader_to_head = list(range(self._channel_nums))
++        self._reader_to_head = reader_to_head
++        self._head_to_reader = [reader_to_head.index(head) for head in range(self._channel_nums)]
++
++    def _external_channel_to_head(self, channel):
++        if self._rfid_mode == 'external' and self._external_rfid_channel == 'reader':
++            return self._reader_to_head[channel]
++        return channel
++
++    def _ready(self):
++        self._load_rfid_reader_mapping()
+@@ -128,6 +155,7 @@ class FilamentDetector:
+         if channel < 0 or channel >= self._channel_nums:
+             return
+ 
++        channel = self._reader_to_head[channel]
+         if (fm175xx_reader.FM175XX_CARD_INFO_READ == operation):
+             if (fm175xx_reader.FM175XX_MIFARE_CARD_TYPE_M1 == card_type and  fm175xx_reader.FM175XX_OK == result):
+                 logging.info("channel[%d] m1 card data parsing....", channel)
+@@ -157,1 +185,1 @@ class FilamentDetector:
+-            self._fm175xx_reader.request_read_card_info(channel)
++            self._fm175xx_reader.request_read_card_info(self._head_to_reader[channel])
+@@ -165,6 +193,6 @@ class FilamentDetector:
+         if self._fm175xx_reader is not None:
+             self._state[channel] = FILAMENT_DT_STATE_DETECTING
+-            self._fm175xx_reader.request_clear_card_info(channel)
++            self._fm175xx_reader.request_clear_card_info(self._head_to_reader[channel])
+         else:
+             self._state[channel] = FILAMENT_DT_STATE_IDLE
+             self._filament_info_update(channel, dict(filament_protocol.FILAMENT_INFO_STRUCT), True)
+@@ -229,6 +257,7 @@ class FilamentDetector:
+             if (channel < 0 or channel >= self._channel_nums):
+                 raise web_request.error("channel[%d] is out of range[0, %d]"
+                                         % (channel, self._channel_nums - 1))
++            channel = self._external_channel_to_head(channel)
+ 
+             params = web_request.get_dict('info', {})
+             filament_info = dict(filament_protocol.FILAMENT_INFO_STRUCT)
+@@ -309,5 +338,5 @@ class FilamentDetector:
+         self._self_test_success_cnt = 0
+-        self._fm175xx_reader.self_test(channel, times)
++        self._fm175xx_reader.self_test(self._head_to_reader[channel], times)
+         while (1):
+             finish, test_times, success_times = self._fm175xx_reader.self_test_result()
+             if finish:
