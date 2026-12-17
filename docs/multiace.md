@@ -120,10 +120,10 @@ is treated as an error rather than silently replacing another installation.
 
 ## Current pin and scope
 
-PAXX pins multiACE version `2.00` from the regular
-[`v2.00` release](https://github.com/decay71/multiACE/releases/tag/v2.00),
+PAXX pins multiACE version `2.01` from the regular
+[`v2.01` release](https://github.com/decay71/multiACE/releases/tag/v2.01),
 built from source commit
-[`4f6d38d`](https://github.com/decay71/multiACE/commit/4f6d38da124223007faaad899846fdd4a195c307).
+[`d8809e6`](https://github.com/decay71/multiACE/commit/d8809e609df4e9b7b0d27114d765ebdc412e4cb7).
 The exact managed archive URL and SHA256 are pinned in the package definition;
 the installer does not follow a moving `latest` release or an unverified
 branch. This release includes the Gen 1 tunnel, the web preflight helper and
@@ -131,7 +131,7 @@ the split Klipper modules (`ace_drivers.py`, `ace_unit.py`, `ace_swap.py` and
 others) as required managed-package files. PAXX bind-mounts each of them into
 the Klipper `extras` tree.
 
-The `v2.00` managed archive ships `tools/merge_ace_cfg.py`, so PAXX invokes the
+The `v2.01` managed archive ships `tools/merge_ace_cfg.py`, so PAXX invokes the
 provider helper during package refresh to merge new template options into an
 existing user `ace.cfg`.
 
