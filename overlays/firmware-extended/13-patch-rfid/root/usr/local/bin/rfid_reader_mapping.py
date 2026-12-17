@@ -14,6 +14,7 @@ import sys
 
 CONFIG_FILE = "/oem/printer_data/config/extended/extended2.cfg"
 OPENRFID_MAPPING_FILE = "/oem/printer_data/config/extended/rfid_reader_mapping.cfg"
+POWER_TEMPLATE = "/usr/local/share/openrfid/extended/openrfid_u1_rfid_slot34_reduced.cfg"
 DEFAULT_MAPPING = (0, 1, 2, 3)
 EXTERNAL_CHANNEL_MODES = ("toolhead", "reader")
 
@@ -110,17 +111,30 @@ def _write_setting(key, value, config_file=CONFIG_FILE):
     )
 
 
-def _write_openrfid_mapping(mapping, path=OPENRFID_MAPPING_FILE):
+def _write_openrfid_mapping(mapping, power_path=None):
+    path = OPENRFID_MAPPING_FILE
     os.makedirs(os.path.dirname(path), exist_ok=True)
     temporary_path = path + ".tmp"
     with open(temporary_path, "w", encoding="utf-8") as output:
         output.write(render_openrfid_mapping(mapping))
     os.replace(temporary_path, path)
+    if power_path:
+        # The template names physical holders. OpenRFID indexes sections by toolhead.
+        physical = configparser.RawConfigParser()
+        with open(POWER_TEMPLATE, encoding="utf-8") as source:
+            physical.read_file(source)
+        routed = configparser.RawConfigParser()
+        for reader in (2, 3):
+            routed[f"gpio_enabled_rfid_reader slot_{mapping[reader]}_reader"] = physical[
+                f"gpio_enabled_rfid_reader slot_{reader}_reader"
+            ]
+        with open(power_path + ".tmp", "w", encoding="utf-8") as output:
+            routed.write(output)
+        os.replace(power_path + ".tmp", power_path)
 
 
-def _apply_settings(mapping, rfid_mode):
+def _apply_settings(rfid_mode):
     if rfid_mode in ("openrfid", "openrfid-generic"):
-        _write_openrfid_mapping(mapping)
         subprocess.run(["/etc/init.d/S99openrfid", "stop"], check=False)
     subprocess.run(["/etc/init.d/S60klipper", "restart"], check=True)
     if rfid_mode in ("openrfid", "openrfid-generic"):
@@ -148,7 +162,8 @@ def main(argv=None):
     external_cmd = commands.add_parser("external", help="get or set external channel interpretation")
     external_cmd.add_argument("mode", nargs="?", choices=EXTERNAL_CHANNEL_MODES)
 
-    commands.add_parser("generate-openrfid", help="write the generated OpenRFID reader routing file")
+    generate = commands.add_parser("generate-openrfid", help="write OpenRFID routing files")
+    generate.add_argument("power_path", nargs="?", help="output for reduced reader power")
 
     args = parser.parse_args(argv)
     mapping, rfid_mode, external_mode = read_settings()
@@ -162,19 +177,19 @@ def main(argv=None):
     elif args.command == "swap":
         new_mapping = swap_reader_assignments(mapping, args.first_reader, args.second_reader)
         _write_setting("rfid_mapping", ",".join(str(value) for value in new_mapping))
-        _apply_settings(new_mapping, rfid_mode)
+        _apply_settings(rfid_mode)
     elif args.command == "set":
         new_mapping = set_reader_target(mapping, args.reader, args.toolhead)
         _write_setting("rfid_mapping", ",".join(str(value) for value in new_mapping))
-        _apply_settings(new_mapping, rfid_mode)
+        _apply_settings(rfid_mode)
     elif args.command == "external":
         if args.mode is None:
             print(external_mode)
         else:
             _write_setting("rfid_external_channel", args.mode)
-            _apply_settings(mapping, rfid_mode)
+            _apply_settings(rfid_mode)
     elif args.command == "generate-openrfid":
-        _write_openrfid_mapping(mapping)
+        _write_openrfid_mapping(mapping, args.power_path)
 
 
 if __name__ == "__main__":

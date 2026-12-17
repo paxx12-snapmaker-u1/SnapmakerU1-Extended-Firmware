@@ -13,6 +13,8 @@ settings:
     label: Filament Detection
   snapmaker_components:
     label: Snapmaker Components
+  integrations:
+    label: Integrations
   print_preferences:
     label: Print Preferences
   tweaks:

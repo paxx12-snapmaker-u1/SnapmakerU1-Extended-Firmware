@@ -1,0 +1,98 @@
+Optional per-slot FM175xx transmitter drive (cw_gsp / cw_gsn) for OpenRFID.
+
+Local copy of https://github.com/suchmememanyskill/OpenRFID/pull/48
+Drop this patch once that PR is merged and the pin in
+pre-scripts/01-install-openrfid.sh is updated past it.
+
+Applied by create_firmware.sh with `patch -F 0` at the rootfs root; the
+paths below are the installed tree under /usr/local/share/openrfid.
+
+--- rootfs.original/usr/local/share/openrfid/reader/fm175xx/rfid.py
++++ rootfs/usr/local/share/openrfid/reader/fm175xx/rfid.py
+@@ -46,8 +46,8 @@ class Fm175xx(MifareClassicReader, MifareUltralightReader):
+         self.reset_pin.set_high()
+         time.sleep(0.200)
+ 
+-    def start_session(self):
+-        self.__reader_a_init()
++    def start_session(self, cw_gsp: int | None = None, cw_gsn: int | None = None):
++        self.__reader_a_init(cw_gsp, cw_gsn)
+         self.__set_carrier_wave(Constants.FM175XX_CW_ENABLE)
+ 
+     def end_session(self):
+@@ -294,14 +294,16 @@ class Fm175xx(MifareClassicReader, MifareUltralightReader):
+         return ret
+ 
+     # Reader-A: init
+-    def __reader_a_init(self) -> None:
++    def __reader_a_init(self, cw_gsp: int | None = None, cw_gsn: int | None = None) -> None:
+         self.__register_write(Constants.FM175XX_TX_MODE_REG, 0x00)
+         self.__register_write(Constants.FM175XX_RX_MODE_REG, 0x08)
+         self.__register_modify(Constants.FM175XX_TX_AUTO_REG, 0x40, Constants.FM175XX_SET)
+         self.__register_write(Constants.FM175XX_MODE_WIDTH_REG, 0x26)
+         self.__register_write(Constants.FM175XX_CONTROL_REG, 0x10)
+-        self.__register_write(Constants.FM175XX_GSN_ON_REG, 0xF0)
+-        self.__register_write(Constants.FM175XX_CW_GSP_REG, 0x3F)
++        # Both registers are written on every session, so a drive override only
++        # applies to the session that asked for it.
++        self.__register_write(Constants.FM175XX_GSN_ON_REG, 0xF0 if cw_gsn is None else (cw_gsn & 0x0F) << 4)
++        self.__register_write(Constants.FM175XX_CW_GSP_REG, 0x3F if cw_gsp is None else cw_gsp & 0x3F)
+         self.__register_write(Constants.FM175XX_RF_CFG_REG, 0x60)
+         self.__register_write(Constants.FM175XX_RX_THRESHOLD_REG, 0x84)
+         self.__register_modify(Constants.FM175XX_STATUS_2_REG, 0x08, Constants.FM175XX_RESET)
+--- rootfs.original/usr/local/share/openrfid/reader/gpio_enabled_rfid_reader.py
++++ rootfs/usr/local/share/openrfid/reader/gpio_enabled_rfid_reader.py
+@@ -10,6 +10,9 @@ from typing import cast
+ 
+ from tag.mifare_classic_tag_processor import TagAuthentication
+ 
++# Transmitter drive options (FM175xx): config key -> maximum value
++DRIVE_OPTIONS = {"cw_gsp": 0x3F, "cw_gsn": 0x0F}
++
+ class GpioEnabledRfidReader(MifareClassicReader, MifareUltralightReader):
+     def __init__(self, config: dict):
+         super().__init__(config)
+@@ -17,6 +20,21 @@ class GpioEnabledRfidReader(MifareClassicReader, MifareUltralightReader):
+         self.gpio_pins_low = self.get_str_array_from_config("gpio_pins_low", True)
+         self.rfid_reader = cast(RfidReader, get_required_configurable_entity_by_name(config["rfid_reader"], TYPE_RFID_READER))
+ 
++        # Optional per-slot transmitter drive. Slots that share one reader chip can
++        # leak into each other; lowering one slot keeps its neighbour's tag asleep.
++        self.drive_options : dict[str, int] = {}
++        for key, maximum in DRIVE_OPTIONS.items():
++            if key not in config:
++                continue
++            try:
++                value = int(str(config[key]).strip(), 0)
++            except ValueError:
++                value = 0
++            if 1 <= value <= maximum:
++                self.drive_options[key] = value
++            else:
++                self.logger.warning("Ignoring invalid %s '%s' (expected 1..%#x), using default", key, config[key], maximum)
++
+         self.gpio_high : list[OutputPin] = []
+         self.gpio_low : list[OutputPin] = []
+ 
+@@ -36,7 +54,7 @@ class GpioEnabledRfidReader(MifareClassicReader, MifareUltralightReader):
+         # Allow channel to settle after changing GPIO states
+         sleep(0.100)
+ 
+-        self.rfid_reader.start_session()
++        self.rfid_reader.start_session(**self.drive_options)
+ 
+     def end_session(self):
+         self.rfid_reader.end_session()
+--- rootfs.original/usr/local/share/openrfid/reader/rfid_reader.py
++++ rootfs/usr/local/share/openrfid/reader/rfid_reader.py
+@@ -10,7 +10,9 @@ class RfidReader(ConfigurableEntity):
+         self.last_read_uid : str|None = None
+ 
+     @abstractmethod
+-    def start_session(self):
++    def start_session(self, cw_gsp: int | None = None, cw_gsn: int | None = None):
++        """Power up the reader. cw_gsp/cw_gsn optionally override the transmitter drive
++        (FM175xx CWGsP 1..0x3F, CWGsN 1..0xF); None keeps the reader default (full drive)."""
+         raise NotImplementedError("Subclasses must implement this method")
+     
+     @abstractmethod
