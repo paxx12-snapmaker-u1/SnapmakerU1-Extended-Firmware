@@ -10,6 +10,7 @@ import json
 import logging
 import math
 import threading
+import time
 
 from . import filament_protocol
 from . import filament_protocol_ndef
@@ -31,8 +32,14 @@ NTAG_MODELS = {
 NTAG213_VERSION = (0x00, 0x04, 0x04, 0x02, 0x01, 0x00, 0x0F, 0x03)
 SAK_NTAG = 0x00
 SAK_MIFARE_CLASSIC_1K = 0x08
-# raw_activate error when no tag answered the wake-up (FM175XX_CARD_TIMER_ERR)
+# raw_* errors (FM175XX_*). ERR_NO_TAG from raw_activate means that no tag
+# answered the wake-up; from raw_read_pages and raw_write_page, that the
+# selected tag did not answer.
 ERR_NO_TAG = -20
+ERR_WRITE_NAK = -30
+# Page write or read-back errors after which the tag is selected again and
+# the write retried. Any other error, such as a collision, ends the job.
+RETRY_ERRORS = (ERR_NO_TAG, ERR_WRITE_NAK)
 
 # print_stats states in which tags may be written; anything else is refused
 IDLE_PRINT_STATES = ('standby', 'complete', 'cancelled', 'error')
@@ -49,14 +56,14 @@ def format_uid(uid):
     return ''.join('%02X' % b for b in uid)
 
 def parse_hex(text, sizes, what):
-    text = text.replace(':', '').upper()
+    text = text.upper()
     if len(text) not in sizes or any(c not in HEX_DIGITS for c in text):
         raise ValueError("%s must be %s hex digits" % (
             what, ' or '.join(str(n) for n in sizes)))
     return text
 
 def parse_uid(text):
-    return list(bytes.fromhex(parse_hex(text, (8, 14, 20), "UID")))
+    return list(bytes.fromhex(parse_hex(text.replace(':', ''), (8, 14, 20), "UID")))
 
 def parse_color(text):
     text = text.strip()
@@ -105,28 +112,30 @@ def tlv_to_pages(tlv):
 
 def user_area_empty(data):
     """True when the TLVs up to the terminator (or the end of `data`) are only
-    NULL, lock control, memory control and empty NDEF message TLVs."""
+    NULL TLVs, lock and memory control TLVs of the Type 2 form (1-byte length
+    3) and empty NDEF message TLVs. Anything else, including a proprietary or
+    reserved TLV, is data."""
     i = 0
     while i < len(data):
         tag = data[i]
         if tag == 0x00:  # NULL TLV
             i += 1
-            continue
-        if tag == 0xFE:  # terminator
+        elif tag == 0xFE:  # terminator
             return True
-        if i + 1 >= len(data):
-            return False
-        length, i = data[i + 1], i + 2
-        if length == 0xFF:
-            if i + 1 >= len(data):
+        elif tag in (0x01, 0x02):  # lock or memory control TLV
+            if data[i + 1:i + 2] != [0x03] or i + 5 > len(data):
                 return False
-            length, i = (data[i] << 8) | data[i + 1], i + 2
-        if tag == 0x03 and length:
-            return False  # an NDEF message
-        if tag not in (0x01, 0x02, 0x03):
-            return False  # proprietary or unknown TLV
-        i += length
-    return i == len(data)
+            i += 5
+        elif tag == 0x03:  # NDEF message TLV, empty: 03 00 or 03 FF 00 00
+            if data[i + 1:i + 2] == [0x00]:
+                i += 2
+            elif data[i + 1:i + 4] == [0xFF, 0x00, 0x00]:
+                i += 4
+            else:
+                return False
+        else:
+            return False
+    return True
 
 def parse_tag_image(image):
     error, info = filament_protocol_ndef.ndef_proto_data_parse(list(image))
@@ -142,7 +151,9 @@ def describe(info):
 # fm175xx_reader and raise TagError on any refusal or failure. `guard` raises
 # when the job must stop (cancel, or a print running).
 
-def activate(reader, channel, uid=None):
+def activate(reader, channel, uid=None, guard=None):
+    if guard:
+        guard()
     err, got, sak = reader.raw_activate(channel)
     if err != 0 or not got:
         raise TagError("no single tag answered on channel %d (error %d)"
@@ -152,19 +163,23 @@ def activate(reader, channel, uid=None):
                        % (channel, format_uid(uid), format_uid(got)))
     return got, sak
 
-def read_pages(reader, first, last):
+def read_pages(reader, first, last, guard=None):
     data = []
     for page in range(first, last + 1, 4):
-        block = reader.raw_read_pages(page)
-        if block is None or len(block) != 16:
-            raise TagError("read of page %d failed" % page)
+        if guard:
+            guard()
+        err, block = reader.raw_read_pages(page)
+        if err != 0 or block is None or len(block) != 16:
+            raise TagError("read of page %d failed (error %d)" % (page, err))
         data += block
     return data[:(last - first + 1) * 4]
 
-def check_sibling(reader, channel, uid):
+def check_sibling(reader, channel, uid, guard=None):
     # Channels 0/1 and 2/3 share one reader chip; the other coil can wake the
     # same tag. Only no answer, or one other tag, is accepted there.
     sibling = channel ^ 1
+    if guard:
+        guard()
     err, got, _ = reader.raw_activate(sibling)
     if err == ERR_NO_TAG:
         return
@@ -174,7 +189,7 @@ def check_sibling(reader, channel, uid):
     if got == uid:
         raise TagError("tag %s also answers on channel %d" % (format_uid(uid), sibling))
 
-def identify(reader, sak):
+def identify(reader, sak, guard=None):
     """Returns (model, layout, reason) for the selected tag. `layout` holds
     every byte the write depends on: GET_VERSION, pages 0-3, the dynamic lock
     page, CFG0 and CFG1. It is None when the tag may not be written."""
@@ -190,14 +205,18 @@ def identify(reader, sak):
         return 'unknown', None, "not an NTAG215 or NTAG216 (GET_VERSION %s)" % (
             format_uid(version) if version else 'no answer')
     model, cc, dyn_lock_page = NTAG_MODELS[version]
-    head = read_pages(reader, 0, 3)
+    head = read_pages(reader, 0, 3, guard)
     # One READ per page: a READ that runs into a read-protected page wraps to
     # page 0, so only the first page of each answer is used.
-    try:
-        dyn_lock, cfg0, cfg1 = [read_pages(reader, p, p)
-                                for p in range(dyn_lock_page, dyn_lock_page + 3)]
-    except TagError:
-        return model, None, "lock and configuration pages are not readable"
+    config = []
+    for page in range(dyn_lock_page, dyn_lock_page + 3):
+        if guard:
+            guard()
+        try:
+            config.append(read_pages(reader, page, page))
+        except TagError:
+            return model, None, "lock and configuration pages are not readable"
+    dyn_lock, cfg0, cfg1 = config
     layout = {'version': version, 'head': head, 'config': dyn_lock + cfg0 + cfg1}
     if head[12:16] != cc:
         reason = "capability container %s is not the %s one (%s)" % (
@@ -220,32 +239,35 @@ def identify(reader, sak):
 def inspect(reader, channel, uid=None, guard=None):
     """Identify the tag on `channel`. Returns a dict; 'reason' is None when
     the tag may be written. The tag stays selected."""
-    if guard:
-        guard()
-    uid, _ = activate(reader, channel, uid)
-    check_sibling(reader, channel, uid)
-    if guard:
-        guard()
-    uid, sak = activate(reader, channel, uid)
+    uid, _ = activate(reader, channel, uid, guard)
+    check_sibling(reader, channel, uid, guard)
+    uid, sak = activate(reader, channel, uid, guard)
     res = {'uid': uid, 'model': 'unknown', 'reason': None, 'empty': None,
            'info': None, 'layout': None, 'user': None}
-    res['model'], res['layout'], res['reason'] = identify(reader, sak)
+    res['model'], res['layout'], res['reason'] = identify(reader, sak, guard)
     if res['reason']:
         return res
-    res['user'] = read_pages(reader, USER_FIRST_PAGE, USER_LAST_PAGE)
+    res['user'] = read_pages(reader, USER_FIRST_PAGE, USER_LAST_PAGE, guard)
     res['info'] = parse_tag_image(res['layout']['head'] + res['user'])
     res['empty'] = res['info'] is None and user_area_empty(res['user'])
     return res
 
-def reselect(reader, channel, uid, layout):
+def reselect(reader, channel, uid, layout, user, page, guard):
     """Select the tag again and check it is the one inspected: same sibling
-    rule, UID, model, capability container, locks and configuration."""
-    check_sibling(reader, channel, uid)
-    _, sak = activate(reader, channel, uid)
-    _, now, reason = identify(reader, sak)
+    rule, UID, model, capability container, locks and configuration, and
+    user pages 4-127 as `user` (the inspected data with the pages written
+    so far), except `page`, the one being written."""
+    check_sibling(reader, channel, uid, guard)
+    _, sak = activate(reader, channel, uid, guard)
+    _, now, reason = identify(reader, sak, guard)
     if now != layout:
         raise TagError("tag on channel %d is not the inspected one after reselection: %s"
                        % (channel, reason or "version, pages 0-3 or configuration differ"))
+    got = read_pages(reader, USER_FIRST_PAGE, USER_LAST_PAGE, guard)
+    i = (page - USER_FIRST_PAGE) * 4
+    if got[:i] + got[i + 4:] != user[:i] + user[i + 4:]:
+        raise TagError("tag on channel %d is not the inspected one after reselection: "
+                       "user pages differ" % channel)
 
 def plan_write(head, old_user, pages):
     """Check before any write that the new data parses as OpenSpool with this
@@ -259,17 +281,23 @@ def plan_write(head, old_user, pages):
         raise TagError("the tag would still parse after blanking page 4, nothing written")
     return expected
 
-def write_page(reader, channel, uid, layout, page, data, guard):
+def write_page(reader, channel, uid, layout, user, page, data, guard):
+    """Write one page and read it back. A NAK, no answer or a read-back
+    mismatch is retried after `reselect`; any other error, such as a
+    collision, ends the job at once. `user` is updated with the page."""
     for attempt in range(WRITE_RETRIES):
         if attempt:
-            guard()
-            reselect(reader, channel, uid, layout)
+            reselect(reader, channel, uid, layout, user, page, guard)
         guard()
-        if reader.raw_write_page(page, data) != 0:
-            continue
-        block = reader.raw_read_pages(page)
-        if block is not None and block[0:4] == list(data):
-            return
+        err = reader.raw_write_page(page, data)
+        if err == 0:
+            err, block = reader.raw_read_pages(page)
+            if err == 0 and block is not None and block[0:4] == list(data):
+                i = (page - USER_FIRST_PAGE) * 4
+                user[i:i + 4] = list(data)
+                return
+        if err not in RETRY_ERRORS and err != 0:
+            raise TagError("write of page %d failed with error %d, not retried" % (page, err))
     raise TagError("write of page %d failed" % page)
 
 def write_tag(reader, channel, uid, pages, overwrite, guard, progress=None):
@@ -281,12 +309,13 @@ def write_tag(reader, channel, uid, pages, overwrite, guard, progress=None):
     if not res['empty'] and not overwrite:
         raise TagError("tag already holds data, use OVERWRITE=1 to replace it")
     layout = res['layout']
+    user = list(res['user'])
     expected = plan_write(layout['head'], res['user'], pages)
     order = [(USER_FIRST_PAGE, BLANK_HEADER)]
     order += [(USER_FIRST_PAGE + i, pages[i]) for i in range(1, len(pages))]
     order += [(USER_FIRST_PAGE, pages[0])]
     for n, (page, data) in enumerate(order):
-        write_page(reader, channel, uid, layout, page, data, guard)
+        write_page(reader, channel, uid, layout, user, page, data, guard)
         if progress:
             progress(n + 1, len(order))
     head = read_pages(reader, 0, 3)
@@ -330,14 +359,18 @@ class FilamentTagWriter:
         return state in IDLE_PRINT_STATES, state
 
     def _guard(self, job):
-        # Called on the reader thread before every activation and page write
+        # Called on the reader thread before every activation, READ of the
+        # inspection and page write. The job deadline is enforced here.
+        if time.monotonic() > job['deadline']:
+            job['timed_out'] = True
+            raise TagError("timed out after %.0f s" % job['timeout'])
         if job['cancel'].is_set():
             raise TagError("cancelled")
         idle, state = self._print_idle()
         if not idle:
             raise TagError("printer state is %r, tags are written only when no print is running" % (state,))
 
-    def _start(self, gcmd, kind, func, total=0, uid=None):
+    def _start(self, gcmd, kind, func, timeout, total=0, uid=None):
         if self.reader is None or not getattr(self.reader, 'enabled', False):
             raise gcmd.error("built-in RFID reader is disabled")
         if self.job is not None:
@@ -347,7 +380,8 @@ class FilamentTagWriter:
             raise gcmd.error("printer state is %r, tags are written only when no print is running" % (state,))
         channel = gcmd.get_int('CHANNEL', minval=0, maxval=3)
         job = {'kind': kind, 'channel': channel, 'uid': uid, 'raw': None,
-               'cancel': threading.Event(), 'deadline': None, 'timed_out': False}
+               'cancel': threading.Event(), 'timeout': timeout,
+               'deadline': time.monotonic() + timeout, 'timed_out': False}
 
         def run(reader, ch):
             return func(reader, ch, job)
@@ -375,9 +409,12 @@ class FilamentTagWriter:
     cmd_FILAMENT_TAG_PEEK_help = "Identify the tag on a channel without changing it"
     def cmd_FILAMENT_TAG_PEEK(self, gcmd):
         job = self._start(gcmd, 'peek', lambda reader, ch, job: inspect(
-            reader, ch, guard=lambda: self._guard(job)))
+            reader, ch, guard=lambda: self._guard(job)), PEEK_TIMEOUT)
         raw = job['raw']
-        if not self._wait(raw, PEEK_TIMEOUT):
+        # The reader thread stops the peek at PEEK_TIMEOUT; the extra second
+        # covers one reader frame. A peek still running after that is
+        # cleared by _poll_job when the reader ends it, without a result.
+        if not self._wait(raw, PEEK_TIMEOUT + 1.):
             job['cancel'].set()
             job['timed_out'] = True
             self.status.update({'state': 'failed', 'message': 'peek timed out'})
@@ -436,8 +473,7 @@ class FilamentTagWriter:
                     self.status.update({'progress': done, 'total': total})
             return write_tag(reader, channel, uid, pages, overwrite,
                              lambda: self._guard(job), progress)
-        job = self._start(gcmd, 'writing', job_func, total=len(pages) + 1, uid=uid)
-        job['deadline'] = self.reactor.monotonic() + WRITE_TIMEOUT
+        job = self._start(gcmd, 'writing', job_func, WRITE_TIMEOUT, total=len(pages) + 1, uid=uid)
         gcmd.respond_info("channel %d: writing tag %s (%d pages)"
                           % (job['channel'], format_uid(uid), len(pages) + 1))
         self.reactor.update_timer(self.poll_timer, self.reactor.NOW)
@@ -448,12 +484,11 @@ class FilamentTagWriter:
             return self.reactor.NEVER
         raw = job['raw']
         if not raw['done'].is_set():
-            if job['deadline'] is not None and not job['timed_out'] and eventtime > job['deadline']:
-                job['timed_out'] = True
-                job['cancel'].set()
-                msg = "timed out after %.0f s, cancel requested" % WRITE_TIMEOUT
-                self.status.update({'state': 'failed', 'message': msg})
-                self.gcode.respond_raw("!! channel %d: tag write %s" % (job['channel'], msg))
+            # The reader thread enforces the deadline at its next step. A job
+            # past its last page write may still succeed: only the end of the
+            # job is reported as its result.
+            if job['kind'] == 'writing' and time.monotonic() > job['deadline']:
+                self.status['message'] = "past %.0f s, stopping" % job['timeout']
             return eventtime + 0.2
         self.job = None
         if job['kind'] != 'writing':
@@ -472,7 +507,7 @@ class FilamentTagWriter:
         logging.info("[filament_tag_writer] %s", msg)
         return self.reactor.NEVER
 
-    cmd_FILAMENT_TAG_CANCEL_help = "Stop a running tag job before its next page"
+    cmd_FILAMENT_TAG_CANCEL_help = "Stop a running tag write before its next page"
     def cmd_FILAMENT_TAG_CANCEL(self, gcmd):
         job = self.job
         if job is None:

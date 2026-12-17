@@ -68,6 +68,8 @@ class Field:
         self.active = None
         self.writes = []          # (page, data) of every WRITE frame
         self.on_write = None      # hook(page, data) before a write reaches memory
+        self.fail_write = {}      # write number -> error answered instead
+        self.fail_read = {}       # page -> error of its next READ
 
     def raw_activate(self, channel):
         tags = self.field[channel]
@@ -85,13 +87,18 @@ class Field:
     def raw_read_pages(self, page):
         t = self.active
         n = len(t.mem) // 4 if t else 0
+        if page in self.fail_read:
+            return self.fail_read.pop(page), None
         if page >= n:
-            return None
-        return [t.mem[((page + i) % n) * 4 + j] for i in range(4) for j in range(4)]
+            return w.ERR_NO_TAG, None
+        return 0, [t.mem[((page + i) % n) * 4 + j] for i in range(4) for j in range(4)]
 
     def raw_write_page(self, page, data):
         assert 4 <= page <= 127, page
         self.writes.append((page, list(data)))
+        err = self.fail_write.get(len(self.writes))
+        if err is not None:
+            return err
         if self.on_write:
             self.on_write(page, data)
         self.active.mem[page * 4:page * 4 + 4] = bytes(data)
@@ -113,8 +120,15 @@ def write(field, tag, pages, overwrite=False, guard=lambda: None):
     except w.TagError as e:
         return 'refused: %s' % e
 
+def short_payload(**kw):
+    """A record under 255 bytes: 1-byte NDEF TLV length, short record (SR)."""
+    fields = dict(type='PLA', color_hex='FFFFFF', brand='Short')
+    fields.update(kw)
+    return w.tlv_to_pages(w.encode_ndef_tlv(w.build_openspool_payload(fields)))
+
 UID = [0x04, 0xA1, 0xB2, 0xC3, 0xD4, 0xE5, 0xF6]
 PAGES = payload()
+SHORT = short_payload()
 
 def test_round_trip():
     print("round trip")
@@ -153,6 +167,17 @@ def test_emptiness():
         ("empty NDEF, then a proprietary TLV", [0x03, 0x00, 0xFD, 0x01, 0x55, 0xFE], False),
         ("unknown TLV", [0x42, 0x00, 0xFE], False),
         ("lock control TLV running off the end", [0] * 493 + [0x01, 0x30, 0x00], False),
+        ("lock control TLV with length 3 at the end", [0] * 491 + [0x01, 0x03, 0xA0, 0x10, 0x44], True),
+        ("lock and memory control TLVs, empty 3-byte NDEF length",
+         [0x01, 0x03, 0xA0, 0x10, 0x44, 0x02, 0x03, 0x00, 0x00, 0x00, 0x03, 0xFF, 0x00, 0x00, 0xFE], True),
+        ("review case 01 FF 01 EC skipping 492 bytes", [0x01, 0xFF, 0x01, 0xEC] + record, False),
+        ("lock control TLV with length 2", [0x01, 0x02, 0xA0, 0x10, 0xFE], False),
+        ("memory control TLV with length 4", [0x02, 0x04, 0x00, 0x00, 0x00, 0x00, 0xFE], False),
+        ("lock control TLV with a 3-byte length 3", [0x01, 0xFF, 0x00, 0x03, 0xA0, 0x10, 0x44, 0xFE], False),
+        ("3-byte NDEF length, not empty", [0x03, 0xFF, 0x00, 0x05, 1, 2, 3, 4, 5, 0xFE], False),
+        ("reserved TLV 0x42 with length 0", [0x42, 0x00, 0xFE], False),
+        ("reserved TLV 0xD2 after an empty NDEF", [0x03, 0x00, 0xD2, 0x10] + [0] * 16 + [0xFE], False),
+        ("NDEF TLV header cut off at the end", [0] * 495 + [0x03], False),
     ]
     for desc, data, empty in cases:
         data = data + [0] * (496 - len(data))
@@ -231,6 +256,103 @@ def test_collisions_and_reselection():
         check("reselection finds %s: refused, no write after it" % desc,
               (res.startswith('refused'), len(f.writes)), (True, 2))
 
+def test_write_errors():
+    print("errors during a page write or its read-back")
+    # Write 3 is page 6 (writes: page 4 blank, 5, 6, ...); page 5 is read only
+    # to check write 2, as the inspection reads 4, 8, 12, ...
+    cases = [("collision answering write 3", {3: -25}, {}, False, 3),
+             ("garbled answer to write 3", {3: -22}, {}, False, 3),
+             ("wrong length answer to write 3", {3: -21}, {}, False, 3),
+             ("collision reading back page 5", {}, {5: -25}, False, 2),
+             ("garbled read-back of page 5", {}, {5: -22}, False, 2),
+             ("no answer to write 3", {3: -20}, {}, True, None),
+             ("NAK to write 3", {3: -30}, {}, True, None),
+             ("no answer reading back page 5", {}, {5: -20}, True, None)]
+    for desc, fail_write, fail_read, retried, writes in cases:
+        tag = Tag(UID)
+        f = Field(tag)
+        f.fail_write, f.fail_read = dict(fail_write), dict(fail_read)
+        res = write(f, tag, PAGES)
+        if retried:
+            check("%s: retried after reselection, written" % desc,
+                  (isinstance(res, dict), info(tag) == res), (True, True))
+        else:
+            check("%s: job fails, no retry, tag reads empty" % desc,
+                  ('not retried' in str(res), len(f.writes), info(tag)), (True, writes, None))
+
+    # Reselection compares the user pages: a same-UID clone with other data
+    # (OVERWRITE not given) is not written after a NAK
+    record = [b for p in payload(type='ABS', brand='Clone') for b in p]
+    for desc, mem in [("clone with an OpenSpool record", record),
+                      ("clone with one other byte at page 100", None)]:
+        tag = Tag(UID)
+        f = Field(tag)
+        clone = Tag(UID)
+        if mem:
+            clone.mem[16:16 + len(mem)] = bytes(mem)
+        else:
+            clone.mem[400] = 0x55
+        before = bytes(clone.mem)
+        orig = f.raw_write_page
+        state = {'n': 0}
+
+        def nak(page, data, f=f, clone=clone, orig=orig, state=state):
+            state['n'] += 1
+            if state['n'] == 3:
+                f.field[0] = [clone]
+                return w.ERR_WRITE_NAK
+            return orig(page, data)
+        f.raw_write_page = nak
+        res = str(write(f, tag, PAGES))
+        check("%s swapped in at a NAK: refused, clone unchanged" % desc,
+              ('user pages differ' in res, bytes(clone.mem) == before), (True, True))
+    # The page being retried may hold either value: a NAK whose data reached
+    # the page still retries
+    tag = Tag(UID)
+    f = Field(tag)
+    orig = f.raw_write_page
+    state = {'n': 0}
+
+    def nak_after_write(page, data, orig=orig, state=state):
+        state['n'] += 1
+        orig(page, data)
+        return w.ERR_WRITE_NAK if state['n'] == 3 else 0
+    f.raw_write_page = nak_after_write
+    res = write(f, tag, PAGES)
+    check("NAK although the page changed: retried, written", isinstance(res, dict), True)
+
+def test_inspect_guard():
+    print("guard before every activation and READ of the inspection")
+    for model in ('NTAG215', 'NTAG216'):
+        stop_at = 0
+        while True:
+            stop_at += 1
+            tag = Tag(UID, model)
+            f = Field(tag)
+            ops = []
+            for name in ('raw_activate', 'raw_get_version', 'raw_read_pages'):
+                def wrap(*a, fn=getattr(f, name), name=name):
+                    ops.append(name)
+                    return fn(*a)
+                setattr(f, name, wrap)
+            seen = {'guards': 0, 'ops': None}
+
+            def guard(seen=seen, stop_at=stop_at, ops=ops):
+                seen['guards'] += 1
+                if seen['guards'] == stop_at:
+                    seen['ops'] = len(ops)
+                    raise w.TagError("cancelled")
+            try:
+                w.inspect(f, 0, guard=guard)
+                break
+            except w.TagError:
+                if len(ops) != seen['ops']:
+                    check("%s: stop at guard %d: no tag access after it" % (model, stop_at),
+                          len(ops), seen['ops'])
+                    break
+        check("%s: one guard before each of %d activations and READs, no access after a stop"
+              % (model, seen['guards']), len(ops) - ops.count('raw_get_version'), seen['guards'])
+
 def test_guard():
     print("guard before every page write")
     n = len(PAGES) + 1
@@ -275,10 +397,12 @@ def adversarial_uids():
 def test_tears():
     print("tear at every write, every byte mix of the torn page, adversarial UIDs")
     uids = adversarial_uids()
-    olds = [payload(type='PLA', brand='Old', subtype='S' * 30), payload(type='ABS', brand='Old')]
+    # Extended (03 FF ..) and short (03 6D D2 10) headers, old and new
+    olds = [payload(type='PLA', brand='Old', subtype='S' * 30), payload(type='ABS', brand='Old'),
+            short_payload(type='ABS', brand='Old')]
     bad = []
     states = 0
-    for uid, old in itertools.product(uids, olds):
+    for uid, old, new in itertools.product(uids, olds, (PAGES, SHORT)):
         tag = Tag(uid)
         f = Field(tag)
         if not isinstance(write(f, tag, old), dict):
@@ -289,7 +413,7 @@ def test_tears():
         snapshots = []
         f = Field(tag)
         f.on_write = lambda page, data, f=f: snapshots.append((bytes(f.active.mem), page, list(data)))
-        new_info = write(f, tag, PAGES, overwrite=True)
+        new_info = write(f, tag, new, overwrite=True)
         final = bytes(tag.mem)
         if not isinstance(new_info, dict):
             bad.append(('write', uid, new_info))
@@ -305,17 +429,67 @@ def test_tears():
                 allowed = [None] + ([old_info] if m == initial else []) + ([new_info] if m == final else [])
                 if got not in allowed:
                     bad.append((w.format_uid(uid), page, mask))
-    check("%d UIDs x %d old records, %d torn states: each reads empty, old or the complete new tag"
+    check("%d UIDs x %d old x 2 new records, %d torn states: each reads empty, old or the complete new tag"
           % (len(uids), len(olds), states), bad, [])
 
 def test_parser_lengths():
-    print("NDEF length beyond the data")
+    print("NDEF TLVs in the parser")
     tag = Tag(UID)
     write(Field(tag), tag, payload(type='PLA', brand='B' * 32, subtype='S' * 32,
                                    additional_color_hexes=['ABCDEF'] * 4))
     check("long record uses a 3-byte TLV length", list(tag.mem[16:18]), [0x03, 0xFF])
     tag.mem[18:20] = bytes([0xFE, 0x00])
     check("header 03 FF FE 00 over a record does not parse", info(tag), None)
+
+    # Review case: 03 6D D2 10 torn to 03 00 D2 10 over stale data that holds
+    # an OpenSpool record where the reserved TLVs would lead
+    short = [b for p in SHORT for b in p]
+    stale = [b for p in short_payload(type='ABS', brand='Stale') for b in p]
+    for skip in range(0, 200):
+        tag = Tag(UID)
+        image = short[:]
+        image[1] = 0x00                     # 03 00 D2 10 ...
+        image += [0] * (300 - len(image))
+        at = 4 + 0x10 + skip                # where D2 10 leads, then further
+        image[at:at + len(stale)] = stale
+        tag.mem[16:16 + 300] = bytes(image[:300])
+        if info(tag) is not None:
+            check("03 00 D2 10 with stale data at user byte %d: does not parse" % at, info(tag), None)
+            break
+    else:
+        check("03 00 D2 10 with stale data at 200 offsets: never parses", True, True)
+
+    head = list(Tag(UID).mem[0:16])
+    rec = list(w.encode_ndef_tlv(w.build_openspool_payload(
+        dict(type='PETG', color_hex='123456', brand='Big'))))[2:-1]  # record only
+    tlv = lambda body: ([0x03, len(body)] if len(body) < 0xFF
+                        else [0x03, 0xFF, len(body) >> 8, len(body) & 0xFF]) + body + [0xFE]
+    cases = [
+        ("NULL TLVs before the NDEF TLV", [0x00, 0x00, 0x00] + tlv(rec), 'PETG'),
+        ("lock control TLV, then the record", [0x01, 0x03, 0xA0, 0x10, 0x44] + tlv(rec), 'PETG'),
+        ("lock control TLV with length 4 first", [0x01, 0x04, 0xA0, 0x10, 0x44, 0x00] + tlv(rec), None),
+        ("lock control TLV with a 3-byte length", [0x01, 0xFF, 0x00, 0x03, 0xA0, 0x10, 0x44] + tlv(rec), None),
+        ("reserved TLV 0x42 first", [0x42, 0x00] + tlv(rec), None),
+        ("proprietary TLV first", [0xFD, 0x02, 0x11, 0x22] + tlv(rec), 'PETG'),
+    ]
+    for desc, user, expect in cases:
+        got = w.parse_tag_image(head + user + [0] * (496 - len(user)))
+        check("%s: %s" % (desc, expect or 'no record'), (got or {}).get('MAIN_TYPE'), expect)
+    # NDEF length past the CC data area (NTAG215: 496 bytes from page 4)
+    body = rec + [0] * (492 - len(rec))  # 4-byte TLV header + 492 = 496
+    got = w.parse_tag_image(head + tlv(body)[:-1] + [0] * 20)
+    check("NDEF TLV ending at the CC area end parses", (got or {}).get('MAIN_TYPE'), 'PETG')
+    got = w.parse_tag_image(head + tlv(body + [0])[:-1] + [0] * 20)
+    check("NDEF TLV one byte past the CC area end, within the data: no record", got, None)
+    # NTAG216: a 525-byte message, of which the scan's 540-byte read holds
+    # the first record, still reads as before the length check
+    head216 = list(Tag(UID, 'NTAG216').mem[0:16])
+    msg = [rec[0] & ~0x40 | 0x80] + rec[1:]  # MB, not ME
+    msg += [0x52, 0x10, 0xFF] + [0x41] * (525 - len(msg) - 3)
+    image = head216 + [0x03, 0xFF, 0x02, 0x0D] + msg + [0xFE]
+    got = w.parse_tag_image(image[:540])
+    check("NTAG216 525-byte message cut at the 540-byte scan read: first record parses",
+          (got or {}).get('MAIN_TYPE'), 'PETG')
 
 def test_inputs():
     print("parameters")
@@ -326,13 +500,16 @@ def test_inputs():
     for text in ('+12345', '-12345', '0x1234', '12 345', '1234567', 'GGGGGG'):
         check("COLOR %r refused" % text, _raises(lambda: w.parse_color(text)), True)
     check("COLOR #a1b2c3 accepted", w.parse_color('#a1b2c3'), 'A1B2C3')
+    for text in ('AA:BB:CC', '#AA:BB:CC'):
+        check("COLOR %r with separators refused" % text, _raises(lambda: w.parse_color(text)), True)
     for value in (float('nan'), float('inf')):
         check("DIAMETER %r refused" % value, _raises(lambda: payload(diameter=value)), True)
 
 def main():
     logging.disable(logging.CRITICAL)
     for test in (test_round_trip, test_emptiness, test_refusals, test_collisions_and_reselection,
-                 test_guard, test_tears, test_parser_lengths, test_inputs):
+                 test_write_errors, test_inspect_guard, test_guard, test_tears, test_parser_lengths,
+                 test_inputs):
         test()
     print("FAILED %d" % failures if failures else "OK")
     sys.exit(1 if failures else 0)

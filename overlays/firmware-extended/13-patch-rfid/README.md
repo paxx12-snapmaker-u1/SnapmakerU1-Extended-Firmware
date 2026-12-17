@@ -34,10 +34,14 @@ Patch set in `overlays/firmware-extended/13-rfid-support/patches`:
     one job; the background thread runs it between scans and never calls the card info
     callback. Inside a job, `raw_activate`, `raw_get_version`, `raw_read_pages` and
     `raw_write_page` reach the tag on the job channel or the other channel of the same chip.
-    `raw_activate` retries only when no tag answers and returns a collision or any other
-    error at once. `raw_write_page` refuses every page outside 4..127. The carrier is
-    switched off when the job ends. On shutdown a queued job fails, and a running job fails
-    at its next `raw_*` call before the pins and SPI are released.
+    `raw_activate` retries only when the chip's timer ends the wake-up with no answer, and
+    returns a collision, a timeout after the wake-up was answered, or any other error at
+    once. `raw_read_pages` returns `(err, data)` and `raw_write_page` its error, so a
+    collision is told from a NAK or no answer. `raw_write_page` refuses every page outside
+    4..127. The carrier is switched off when the job ends. On shutdown, or when the
+    background thread exits, a queued job fails; a running job fails at its next `raw_*`
+    call, and the pins and SPI are released only after it has ended (5 s at most, else
+    they are left).
   - Loads `filament_tag_writer` (in `root/`), also with the reader disabled, which adds
     `FILAMENT_TAG_PEEK`, `FILAMENT_TAG_WRITE` and `FILAMENT_TAG_CANCEL`. See
     [Writing tags](../../../docs/design/rfid.md#writing-tags).
@@ -45,8 +49,9 @@ Patch set in `overlays/firmware-extended/13-rfid-support/patches`:
 ## Tests
 
 `test/tag_writer_test.py` is an isolated test of the tag logic in `filament_tag_writer.py`:
-NDEF encoding, the empty check, refusals, the sibling and reselection checks, and a tear at
-every write over UIDs that look like a capability container. It answers the reader's
+NDEF encoding, the empty check, refusals, the sibling and reselection checks, errors during
+a page write, the guard during inspection, the parser's TLV checks, and a tear at every
+write, with short and long records, over UIDs that look like a capability container. It answers the reader's
 `raw_*` interface with an NTAG memory model. Run it from `test/` with `python3 tag_writer_test.py`.
 
 ## API Contract
