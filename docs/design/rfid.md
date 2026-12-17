@@ -142,6 +142,10 @@ Under **Filament Detection**, the four tiles show the physical spool holders as
 viewed from the front (touchscreen side) and their assigned toolheads. Select
 two holders to preview the new assignments,
 then choose **Apply swap**. Each toolhead is assigned to exactly one holder.
+The controls stay disabled until the page reads the map again. If the log
+says the setting was saved but a service failed to restart, refresh the page
+and restart the printer before printing. Repeating the swap would undo it.
+
 The map is stored in `extended2.cfg` and is independent of the selected
 detection provider and multiACE mode.
 

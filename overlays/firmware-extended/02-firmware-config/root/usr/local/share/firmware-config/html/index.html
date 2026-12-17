@@ -404,7 +404,13 @@
                 const option = [...selected].sort((a, b) => a - b).map(index => holders[index].id).join('_');
                 if (!Object.hasOwn(setting.options, option)) return;
                 showConfirmModal('Apply holder swap', `${preview.textContent}\n\nKlipper restarts when you apply the swap. Apply only when the printer is idle.`,
-                    () => doUpdateSetting(setting.id, option));
+                    () => {
+                        // Repeating the same swap would undo it. Wait for a fresh map.
+                        if (apply.disabled) return;
+                        for (const button of [...tiles, clear, apply]) button.disabled = true;
+                        preview.textContent = 'Refresh settings to see the saved assignments.';
+                        doUpdateSetting(setting.id, option);
+                    });
             };
         }
 

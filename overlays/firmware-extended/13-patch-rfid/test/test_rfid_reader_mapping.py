@@ -1,6 +1,8 @@
 import configparser
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -26,6 +28,29 @@ class ReaderMappingTests(unittest.TestCase):
             rfid_reader_mapping.set_reader_target((0, 3, 2, 1), reader=0, target=1),
             (1, 3, 2, 0),
         )
+
+    def test_swap_uses_physical_holders_on_an_existing_mapping(self):
+        swap = rfid_reader_mapping.swap_reader_assignments
+        self.assertEqual(swap((3, 2, 0, 1), 0, 2), (0, 2, 3, 1))
+        with self.assertRaises(ValueError):
+            swap((0, 1, 2, 3), 1, 1)
+
+    def test_reduced_power_follows_physical_holders_across_sides(self):
+        template = (Path(__file__).parents[2] / "64-app-openrfid/root"
+                    / rfid_reader_mapping.POWER_TEMPLATE.lstrip("/"))
+        with tempfile.TemporaryDirectory() as directory:
+            routing = str(Path(directory) / "mapping.cfg")
+            power = str(Path(directory) / "power.cfg")
+            with patch.multiple(rfid_reader_mapping, POWER_TEMPLATE=template, OPENRFID_MAPPING_FILE=routing):
+                rfid_reader_mapping._write_openrfid_mapping((2, 3, 1, 0), power)
+            config = configparser.RawConfigParser()
+            config.read(power)
+            source = configparser.RawConfigParser()
+            source.read(template)
+            self.assertEqual(len(config.sections()), 2)
+            for reader, target in ((2, 1), (3, 0)):
+                self.assertEqual(dict(config[f"gpio_enabled_rfid_reader slot_{target}_reader"]),
+                                 dict(source[f"gpio_enabled_rfid_reader slot_{reader}_reader"]))
 
     def test_openrfid_default_matches_the_factory_reader_layout(self):
         config = configparser.RawConfigParser()

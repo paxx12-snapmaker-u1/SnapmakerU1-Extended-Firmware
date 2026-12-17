@@ -134,6 +134,16 @@ def _write_openrfid_mapping(mapping, power_path=None):
 
 
 def _apply_settings(rfid_mode):
+    try:
+        _restart_services(rfid_mode)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        print(f"RFID setting saved, but service restart failed: {exc}. "
+              "Refresh settings and restart the printer before printing. "
+              "Do not repeat a saved swap.", file=sys.stderr)
+        sys.exit(1)
+
+
+def _restart_services(rfid_mode):
     if rfid_mode in ("openrfid", "openrfid-generic"):
         subprocess.run(["/etc/init.d/S99openrfid", "stop"], check=False)
     subprocess.run(["/etc/init.d/S60klipper", "restart"], check=True)

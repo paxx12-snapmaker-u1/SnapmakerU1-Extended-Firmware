@@ -36,7 +36,7 @@ settings:
       rfid_external_channel_mode:
         label: External Reader Channels
         description: Only used with External detection. Leave on Toolhead destination if the external reader sends the destination toolhead number.
-        help_url: https://snapmakeru1-extended-firmware.pages.dev/design/rfid.html#holder-mapping
+        help_url: https://snapmakeru1-extended-firmware.pages.dev/design/rfid.html#rfid-holder-mapping
         if_cmd: /usr/local/bin/rfid_reader_mapping.py is-external
         get_cmd: [/usr/local/bin/rfid_reader_mapping.py, external]
         options:
