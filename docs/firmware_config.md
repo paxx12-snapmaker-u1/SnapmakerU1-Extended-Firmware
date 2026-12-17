@@ -61,7 +61,7 @@ Toggle settings directly from the web interface:
 | Klipper Metrics Exporter | Enabled, Disabled | Enable Prometheus metrics |
 | VPN Provider | None, Tailscale | Enable VPN remote access (Experimental) |
 | Cloud | None, OctoEverywhere | Enable Cloud-based remote access (Experimental) |
-| Snapmaker Components | Filament Detection, Heated Bed Type, Filament Feeders, Touchscreen GUI (Experimental) | Select built-in Snapmaker hardware and UI components |
+| Snapmaker Components | Filament Detection, Heated Bed Type, Filament Feeders, Touchscreen GUI (Experimental), Touchscreen Language | Select built-in Snapmaker hardware and UI components |
 | Integrations | Firmware Upgrade, AFC Lite via Fluidd/Mainsail, Spoolman Integration, Spoolman Tag Storage, PandaBreath / DragonBreath Chamber Heater | Optional accessory and service integrations |
 | Print Preferences | Force Bed Mesh Calibration, Object Processing for Adaptive Mesh, Force Timelapse | Print behavior preferences |
 | Tweaks | Max Speed, TMC AutoTune, TMC Reduced Current, RFID Reader Power (Slots 3 and 4) | Experimental Klipper tweaks ([tweaks](tweaks.md)) |
@@ -205,6 +205,10 @@ Note: Remote screen requires additional Moonraker configuration. See [Remote Scr
 - `openrfid-generic` - Same as openrfid, labels all spool vendors as generic
 
 See [Alternative Filament Detection](design/rfid.md#enabling-openrfid) for setup instructions.
+
+**gui_language** - Language of the stock touchscreen UI
+- `stock` (default) - Languages of the stock firmware
+- `pl-PL`, `it-IT`, `pt-PT` - Bundled translation shown in place of English, see [Touchscreen Translations](touchscreen_translations.md)
 
 #### [rfid_power]
 
