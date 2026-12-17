@@ -62,6 +62,8 @@ def ndef_parse(data_buf):
             return NDEF_PARAMETER_ERR, [], card_uid
 
         records = []
+        # Data area size from the CC; the TLVs must end inside it
+        area_end = data_io.tell() + cc[2] * 8
 
         while True:
             base_tlv = data_io.read(2)
@@ -71,8 +73,18 @@ def ndef_parse(data_buf):
             tag = base_tlv[0]
             if tag == 0xFE:
                 break
+            if tag == 0x00:
+                # NULL TLV, one byte
+                data_io.seek(-1, 1)
+                continue
+            if tag not in (0x01, 0x02, 0x03, 0xFD):
+                # Reserved TLV: not a Type 2 layout, or a torn page; the bytes
+                # after it are not read, as they can be stale data
+                break
 
             tlv_len = base_tlv[1]
+            if tag in (0x01, 0x02) and tlv_len != 3:
+                break
             if tlv_len == 0xFF:
                 ext_len = data_io.read(2)
                 if len(ext_len) < 2:
@@ -80,9 +92,11 @@ def ndef_parse(data_buf):
                 tlv_len = (ext_len[0] << 8) | ext_len[1]
 
             if tag == 0x03:
-                ndef_data = data_io.read(tlv_len)
-                if len(ndef_data) < tlv_len:
+                if data_io.tell() + tlv_len > area_end:
                     break
+                # Within the data area but past the data read, as for a long
+                # message on an NTAG216: only the complete records are used
+                ndef_data = data_io.read(tlv_len)
                 ndef_offset = 0
 
                 while ndef_offset < len(ndef_data) - 2:
