@@ -196,23 +196,25 @@ as `FILAMENT_DT_UPDATE`.
 ```text
 FILAMENT_TAG_PEEK CHANNEL=0
 FILAMENT_TAG_WRITE CHANNEL=0 UID=04A1B2C3D4E5F6 TYPE=PLA COLOR=FF0000 BRAND=Generic SUBTYPE=Basic MIN_TEMP=190 MAX_TEMP=220 BED_MIN_TEMP=50 BED_MAX_TEMP=60
+; wait for "channel 0: tag 04A1B2C3D4E5F6 written" in the console
 FILAMENT_TAG_PEEK CHANNEL=0
 FILAMENT_DT_UPDATE CHANNEL=0
 ```
 
 - `FILAMENT_TAG_PEEK CHANNEL=<n>` reports the tag's `UID`, its type, its
   content (`empty`, `OpenSpool <brand> <type> <subtype> #<colour>`, or
-  `other data`) and whether it can be written. It waits up to 60 s for the
-  reader to run it
+  `other data`) and whether it can be written. The reader stops it after 60 s
 - `FILAMENT_TAG_WRITE CHANNEL=<n> UID=<hex> TYPE=<type> COLOR=<RRGGBB>` writes
   one OpenSpool record. Optional: `BRAND` (default `Generic`), `SUBTYPE`,
   `MIN_TEMP`, `MAX_TEMP`, `BED_MIN_TEMP`, `BED_MAX_TEMP`, `ALPHA` (0 to 255),
   `WEIGHT` (g), `DIAMETER` (mm), `ADDITIONAL_COLORS` (up to 4, comma
   separated `RRGGBB`), `OVERWRITE=1`. `UID` and colours take hex digits only,
-  `UID` with optional `:` separators. The command returns when the write starts;
-  the result is printed to the console when it ends. After 120 s the write is
-  reported as failed and cancelled
-- `FILAMENT_TAG_CANCEL` stops a running peek or write before its next page
+  colours with an optional `#`, `UID` with optional `:` separators. The command
+  returns when the write starts; its one result is printed to the console when
+  it ends. The reader stops a write at its next step after 120 s and it fails;
+  a write whose last page is already written still ends as written
+- `FILAMENT_TAG_CANCEL` stops a running write before its next page. A peek
+  cannot be cancelled: it holds the G-code queue until it ends
 
 A new command is refused until the reader has finished the previous job, also
 after a timeout.
@@ -227,11 +229,19 @@ The written tag is not loaded into the filament slot. Run
 Rules:
 
 - Commands are refused unless `print_stats` reports `standby`, `complete`,
-  `cancelled` or `error`. The state and `FILAMENT_TAG_CANCEL` are checked when
-  the command runs, before every tag selection, and right before every page
-  write
-- `UID` must be the one `FILAMENT_TAG_PEEK` reported. A collision, or any other
-  error than no answer, ends the job without a retry
+  `cancelled` or `error`. The state, the time limit and `FILAMENT_TAG_CANCEL`
+  are checked when the command runs, before every tag selection and every
+  read of the inspection, and right before every page write. This is best
+  effort, there is no print-start lock: a print that starts during a page
+  write is seen before the next one, so one page write, the last page 4 write
+  included, can overlap the start of a print
+- `UID` must be the one `FILAMENT_TAG_PEEK` reported. Only a wake-up that ends
+  on the reader chip's timer without an answer counts as no tag. A collision, a
+  timeout after a tag answered the wake-up, or any other error ends the job
+  without a retry
+- A page write or its read-back is retried after a NAK, no answer or wrong
+  data read back. A collision or any other error there ends the job without a
+  retry, with the tag as described below
 - Channels `0` and `1` share one reader chip, as do `2` and `3`. The other
   channel of the pair must give no answer or another tag's `UID`; the same tag,
   a collision or an error there is refused
@@ -243,13 +253,16 @@ Rules:
   `E1` are refused
 - When a write is retried, the tag is selected again, the other channel is
   checked again, and `GET_VERSION`, pages 0 to 3, the lock and the
-  configuration pages must match the first inspection
+  configuration pages must match the first inspection. Pages 4 to 127 must
+  hold the inspected data with the pages written so far, apart from the page
+  being retried
 - Only pages 4 to 127 are written, which limits the record to 496 bytes on both
   types. Pages 0 to 3, the lock bytes, the configuration and the password pages
   are never written
 - A tag that already holds data is refused without `OVERWRITE=1`. Empty means
-  that the TLVs up to the terminator are only NULL, lock control, memory
-  control and empty NDEF message TLVs, and the tag does not parse as OpenSpool
+  that the TLVs up to the terminator are only NULL TLVs, lock and memory
+  control TLVs with a 1-byte length of 3, and empty NDEF message TLVs, and the
+  tag does not parse as OpenSpool
 - Before the first write, the new record is parsed together with the tag's
   pages 0 to 3, and the tag with page 4 blanked must not parse. Either failure
   stops the job with the tag unchanged
@@ -259,7 +272,11 @@ Rules:
   the last page 4 write leaves a tag that reads as empty, or unchanged if it
   stops on the first write. `filament_protocol_ndef` reads the capability
   container at page 3 of a full tag image, so `UID` bytes that look like one are
-  skipped, and it refuses an NDEF message longer than the data read
+  skipped. It stops at a reserved TLV type, or at a lock or memory control TLV
+  whose length is not 3, and refuses an NDEF message that runs past the data
+  area given in the capability container. An NDEF message within that area but
+  past the data read, over 520 bytes on an NTAG216 in a normal scan, gives its
+  complete records
 - A WRITE frame waits 25 ms for the tag's answer, over the 10 ms an NTAG
   EEPROM write can take
 - Tag access runs on the reader thread between normal reads. It does not
