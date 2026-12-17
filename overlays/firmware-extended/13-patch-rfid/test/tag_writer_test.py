@@ -105,7 +105,7 @@ class Field:
         return 0
 
 def info(tag):
-    return w.parse_tag_image(list(tag.mem[0:512]))
+    return w.parse_tag_image(list(tag.mem[0:w.READER_IMAGE_BYTES]))
 
 def payload(**kw):
     fields = dict(type='PETG', color_hex='1A2B3C', brand='Elegoo', subtype='Rapid',
@@ -424,7 +424,7 @@ def test_tears():
                 for i in range(4):
                     if mask >> i & 1:
                         m[page * 4 + i] = data[i]
-                got = w.parse_tag_image(list(m[0:512]))
+                got = w.parse_tag_image(list(m[0:w.READER_IMAGE_BYTES]))
                 states += 1
                 allowed = [None] + ([old_info] if m == initial else []) + ([new_info] if m == final else [])
                 if got not in allowed:
@@ -442,7 +442,7 @@ def torn_states(tag, pages, overwrite=True):
     f.on_write = lambda page, data: snapshots.append((bytes(tag.mem), page, list(data)))
     res = write(f, tag, pages, overwrite)
     if not isinstance(res, dict):
-        return res, ['written' for _ in f.writes] + (['changed'] if bytes(tag.mem) != initial else []), 0
+        return res, [('written',) for _ in f.writes] + ([('changed',)] if bytes(tag.mem) != initial else []), 0
     final, bad, states = bytes(tag.mem), [], 0
     for mem, page, data in snapshots:
         for mask in range(16):
@@ -450,7 +450,7 @@ def torn_states(tag, pages, overwrite=True):
             for i in range(4):
                 if mask >> i & 1:
                     m[page * 4 + i] = data[i]
-            got = w.parse_tag_image(list(m[0:540]))
+            got = w.parse_tag_image(list(m[0:w.READER_IMAGE_BYTES]))
             states += 1
             if got not in (None, old_info, res):
                 bad.append((page, mask, (got or {}).get('VENDOR')))
@@ -467,7 +467,7 @@ def test_blank_tears():
     m = bytearray(tag.mem)
     m[16:20] = bytes([0x03, 0x00, 0x00, 0x00])
     check("the torn state 03 00 00 00 would read the stale record",
-          (w.parse_tag_image(list(m[0:512])) or {}).get('VENDOR'), 'Stale')
+          (w.parse_tag_image(list(m[0:w.READER_IMAGE_BYTES])) or {}).get('VENDOR'), 'Stale')
     res, bad, states = torn_states(tag, SHORT, overwrite=False)
     check("written without OVERWRITE, %d torn states: none reads the stale record" % states,
           (isinstance(res, dict), bad), (True, []))
@@ -579,6 +579,14 @@ def test_ntag216_area():
     check("NTAG216 password from page 200 refused",
           'password' in str(write(Field(Tag(UID, 'NTAG216', cfg0=[0x04, 0, 0, 200])),
                                   Tag(UID, 'NTAG216'), PAGES)), True)
+    # A record read only by the 540-byte scan, past byte 512, is the tag before
+    tag = Tag(UID, 'NTAG216')
+    tag.mem[16:20] = bytes(4)
+    tag.mem[540 - len(record):540] = bytes(record)
+    old = (info(tag) or {}).get('VENDOR')
+    res, bad, states = torn_states(tag, SHORT)
+    check("NTAG216 record ending at byte 540, %d torn states: each reads as before, empty or new" % states,
+          (old, isinstance(res, dict), bad), ('High', True, []))
 
 def test_parser_lengths():
     print("NDEF TLVs in the parser")
