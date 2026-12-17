@@ -61,6 +61,10 @@ Build extended firmware:
 ./dev.sh make build PROFILE=extended OUTPUT_FILE=firmware/U1_extended.bin
 ```
 
+The release workflows set `FIRMWARE_SOURCE_URL` to the URL of the repository
+they run in, and the image stores it in `/etc/FIRMWARE_SOURCE_URL`. Other
+builds do not have this file.
+
 Open a shell in the development environment:
 
 ```bash

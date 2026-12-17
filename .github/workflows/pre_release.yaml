@@ -64,6 +64,10 @@ jobs:
       run: ./dev.sh make firmware
 
     - name: Build with Extended Fluidd firmware
+      env:
+        FIRMWARE_SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+        # Repository variable, set only on the upstream repository
+        FIRMWARE_UPGRADE_URL: ${{ vars.FIRMWARE_UPGRADE_URL }}
       run: ./dev.sh make build PROFILE=extended OUTPUT_FILE=U1_extended_${{ env.GIT_VERSION }}_upgrade.bin
 
     - name: Generate Changelog
