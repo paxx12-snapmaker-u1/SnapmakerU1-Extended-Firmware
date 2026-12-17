@@ -7,7 +7,10 @@
 # tag interface of the patched fm175xx_reader, answered here by an NTAG memory
 # model. Reader and Klipper integration is tested on a printer.
 #
-#   cd overlays/firmware-extended/13-patch-rfid/test && python3 tag_writer_test.py
+#   cd overlays/firmware-extended/13-patch-rfid/test && python3 tag_writer_test.py [--full]
+#
+# The tear and stop sweeps run representative cases; --full runs them all
+# (about a minute).
 
 import itertools
 import logging
@@ -33,6 +36,7 @@ except ImportError:
 from app import filament_tag_writer as w
 
 failures = 0
+FULL = '--full' in sys.argv[1:]
 
 def check(desc, actual, expected):
     global failures
@@ -356,7 +360,8 @@ def test_inspect_guard():
 def test_guard():
     print("guard before every page write")
     n = len(PAGES) + 1
-    for stop_at in range(1, n):
+    stops = range(1, n) if FULL else (1, 2, n // 2, n - 1)
+    for stop_at in stops:
         tag = Tag(UID)
         f = Field(tag)
         calls = {'writes': 0}
@@ -371,8 +376,8 @@ def test_guard():
                   (len(f.writes), info(tag)), (stop_at, None))
             break
     else:
-        check("stopped after each of %d writes: no write after the stop, tag reads empty" % (n - 1),
-              True, True)
+        check("stopped after %d of %d writes: no write after the stop, tag reads empty"
+              % (len(stops), n - 1), True, True)
 
 def adversarial_uids():
     """UIDs whose bytes in pages 0-2 contain E1 10, E1 11 or E1 40 at every
@@ -397,6 +402,8 @@ def adversarial_uids():
 def test_tears():
     print("tear at every write, every byte mix of the torn page, adversarial UIDs")
     uids = adversarial_uids()
+    if not FULL:
+        uids = uids[:2]  # the review case and one E1 10 in the head
     # Extended (03 FF ..) and short (03 6D D2 10) headers, old and new
     olds = [payload(type='PLA', brand='Old', subtype='S' * 30), payload(type='ABS', brand='Old'),
             short_payload(type='ABS', brand='Old')]
@@ -476,7 +483,8 @@ def test_blank_tears():
     alphabet = [0x00, 0x03, 0xFE, 0xFF, 0x01, 0xD2, 0x10]
     heads = [[0x03, 0x00, 0x00, 0xFE], [0x00, 0x03, 0x00, 0xFE], [0x00, 0x00, 0x00, 0xFE],
              [0xFE, 0x00, 0x00, 0x00], [0x00, 0x00, 0x03, 0x00], [0x03, 0x00, 0x03, 0x00]]
-    heads += [[rnd.choice(alphabet) for _ in range(4)] for _ in range(24)]
+    if FULL:
+        heads += [[rnd.choice(alphabet) for _ in range(4)] for _ in range(24)]
     counts = {'written': 0, 'refused': 0}
     bad_all, total = [], 0
     for head4, gap in itertools.product(heads, (0, 4, 8)):
