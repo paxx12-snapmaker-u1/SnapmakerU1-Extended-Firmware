@@ -88,7 +88,7 @@
 </head>
 <body>
     <div class="container">
-        <h1>Firmware Config <button class="btn btn-primary" onclick="refreshAll()">&#x21bb; Refresh</button></h1>
+        <h1>Firmware Config <button class="btn btn-primary" onclick="refreshAll()">&#x21bb; Refresh</button><select id="fc-lang" data-i18n-skip="1" aria-label="Language" style="margin-left:12px;padding:6px 8px;border-radius:6px;background:#2d2d2d;color:#eee;border:1px solid #555;font-size:14px"><option value="auto">Auto</option><option value="en">English</option><option value="pl-PL">Polski</option><option value="it-IT">Italiano</option><option value="pt-PT">Português</option></select></h1>
 
         <div id="service-notice" class="notice">
             Service unavailable. Ensure <strong>Advanced Mode</strong> is enabled, then restart the printer. <a href="https://github.com/paxx12/SnapmakerU1-Extended-Firmware/blob/main/docs/firmware_config.md" target="_blank">View docs</a>
@@ -178,6 +178,1127 @@
     </div>
 
     <script>
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+
+/* Translation of the web page. The English texts stay in the page code; this block replaces them with the translations
+ * below when a language is chosen in the selector at the top of the page. The choice is kept in localStorage:
+ * "auto", "en" or a language code. Nothing goes through innerHTML: texts are set only with nodeValue/setAttribute. */
+(function () {
+    'use strict';
+    /* The translations: English text -> translation, one object per language ("_name" is the language name). */
+    var CATALOGS = {
+     "pl-PL": {
+      "_name": "Polski",
+      "Run": "Uruchom",
+      "Toolhead 1": "Głowica 1",
+      "Temporary thermistor, heating, and MCU bypass for Toolhead 1.": "Tymczasowe obejście termistora, grzania i MCU dla głowicy 1.",
+      "Toolhead 2": "Głowica 2",
+      "Temporary thermistor, heating, and MCU bypass for Toolhead 2.": "Tymczasowe obejście termistora, grzania i MCU dla głowicy 2.",
+      "Toolhead 3": "Głowica 3",
+      "Temporary thermistor, heating, and MCU bypass for Toolhead 3.": "Tymczasowe obejście termistora, grzania i MCU dla głowicy 3.",
+      "Toolhead 4": "Głowica 4",
+      "Temporary thermistor, heating, and MCU bypass for Toolhead 4.": "Tymczasowe obejście termistora, grzania i MCU dla głowicy 4.",
+      "Apply the faulty toolhead bypass to Toolhead 1? This disables normal temperature fault handling for Toolhead 1 so the printer can keep using the other toolheads. Do not heat or print with the faulty toolhead while this bypass is enabled.": "Zastosować obejście uszkodzonej głowicy dla głowicy 1? Wyłącza to normalną obsługę błędów temperatury dla głowicy 1, aby drukarka mogła nadal używać pozostałych głowic. Nie grzej ani nie drukuj uszkodzoną głowicą, dopóki to obejście jest włączone.",
+      "Apply the MCU bypass to Toolhead 1? Use this only if Toolhead 1's board is dead or its cable is disconnected. This makes Toolhead 1's stepper and heater fully inert - it cannot move, extrude, or heat at all - but lets the printer boot and keep using the other toolheads.": "Zastosować obejście MCU dla głowicy 1? Używaj tego tylko wtedy, gdy płytka głowicy 1 jest martwa albo jej kabel jest odłączony. Silnik krokowy i grzałka głowicy 1 stają się całkowicie nieaktywne (nie może się poruszać, wytłaczać ani grzać), ale drukarka może się uruchomić i nadal używać pozostałych głowic.",
+      "Apply the faulty toolhead bypass to Toolhead 2? This disables normal temperature fault handling for Toolhead 2 so the printer can keep using the other toolheads. Do not heat or print with the faulty toolhead while this bypass is enabled.": "Zastosować obejście uszkodzonej głowicy dla głowicy 2? Wyłącza to normalną obsługę błędów temperatury dla głowicy 2, aby drukarka mogła nadal używać pozostałych głowic. Nie grzej ani nie drukuj uszkodzoną głowicą, dopóki to obejście jest włączone.",
+      "Apply the MCU bypass to Toolhead 2? Use this only if Toolhead 2's board is dead or its cable is disconnected. This makes Toolhead 2's stepper and heater fully inert - it cannot move, extrude, or heat at all - but lets the printer boot and keep using the other toolheads.": "Zastosować obejście MCU dla głowicy 2? Używaj tego tylko wtedy, gdy płytka głowicy 2 jest martwa albo jej kabel jest odłączony. Silnik krokowy i grzałka głowicy 2 stają się całkowicie nieaktywne (nie może się poruszać, wytłaczać ani grzać), ale drukarka może się uruchomić i nadal używać pozostałych głowic.",
+      "Apply the faulty toolhead bypass to Toolhead 3? This disables normal temperature fault handling for Toolhead 3 so the printer can keep using the other toolheads. Do not heat or print with the faulty toolhead while this bypass is enabled.": "Zastosować obejście uszkodzonej głowicy dla głowicy 3? Wyłącza to normalną obsługę błędów temperatury dla głowicy 3, aby drukarka mogła nadal używać pozostałych głowic. Nie grzej ani nie drukuj uszkodzoną głowicą, dopóki to obejście jest włączone.",
+      "Apply the MCU bypass to Toolhead 3? Use this only if Toolhead 3's board is dead or its cable is disconnected. This makes Toolhead 3's stepper and heater fully inert - it cannot move, extrude, or heat at all - but lets the printer boot and keep using the other toolheads.": "Zastosować obejście MCU dla głowicy 3? Używaj tego tylko wtedy, gdy płytka głowicy 3 jest martwa albo jej kabel jest odłączony. Silnik krokowy i grzałka głowicy 3 stają się całkowicie nieaktywne (nie może się poruszać, wytłaczać ani grzać), ale drukarka może się uruchomić i nadal używać pozostałych głowic.",
+      "Apply the faulty toolhead bypass to Toolhead 4? This disables normal temperature fault handling for Toolhead 4 so the printer can keep using the other toolheads. Do not heat or print with the faulty toolhead while this bypass is enabled.": "Zastosować obejście uszkodzonej głowicy dla głowicy 4? Wyłącza to normalną obsługę błędów temperatury dla głowicy 4, aby drukarka mogła nadal używać pozostałych głowic. Nie grzej ani nie drukuj uszkodzoną głowicą, dopóki to obejście jest włączone.",
+      "Apply the MCU bypass to Toolhead 4? Use this only if Toolhead 4's board is dead or its cable is disconnected. This makes Toolhead 4's stepper and heater fully inert - it cannot move, extrude, or heat at all - but lets the printer boot and keep using the other toolheads.": "Zastosować obejście MCU dla głowicy 4? Używaj tego tylko wtedy, gdy płytka głowicy 4 jest martwa albo jej kabel jest odłączony. Silnik krokowy i grzałka głowicy 4 stają się całkowicie nieaktywne (nie może się poruszać, wytłaczać ani grzać), ale drukarka może się uruchomić i nadal używać pozostałych głowic.",
+      "System Information": "Informacje o systemie",
+      "Base": "Baza",
+      "Version": "Wersja",
+      "Profile": "Profil",
+      "Active Firmware": "Aktywne oprogramowanie",
+      "Device Name": "Nazwa urządzenia",
+      "WLAN Network": "Sieć WLAN",
+      "SSID": "SSID",
+      "BSSID": "BSSID",
+      "Signal": "Sygnał",
+      "MAC": "MAC",
+      "Ethernet Network": "Sieć Ethernet",
+      "eMMC & Performance": "eMMC i wydajność",
+      "Uptime": "Czas pracy",
+      "Load Avg": "Średnie obciążenie",
+      "CPU Freq": "Taktowanie CPU",
+      "CPU Temp": "Temperatura CPU",
+      "eMMC Pre-EOL": "eMMC Pre-EOL",
+      "eMMC Life Time": "Żywotność eMMC",
+      "Web": "Sieć",
+      "Camera": "Kamera",
+      "Remote Access": "Dostęp zdalny",
+      "Snapmaker Components": "Komponenty Snapmaker",
+      "Integrations": "Integracje",
+      "Print Preferences": "Preferencje druku",
+      "Tweaks": "Poprawki",
+      "Troubleshooting": "Rozwiązywanie problemów",
+      "Monitoring & Debugging": "Monitorowanie i debugowanie",
+      "Upgrades": "Aktualizacje",
+      "Recovery": "Odzyskiwanie",
+      "Services": "Usługi",
+      "System": "System",
+      "Filament Manager": "Menedżer filamentu",
+      "Web Interface": "Interfejs WWW",
+      "Frontend": "Interfejs",
+      "Choose between Fluidd and Mainsail as the web interface.": "Wybierz Fluidd albo Mainsail jako interfejs WWW.",
+      "Mainsail": "Mainsail",
+      "Fluidd": "Fluidd",
+      "Firmware Config": "Konfiguracja firmware",
+      "Enable or disable this web configuration interface.": "Włącz lub wyłącz ten interfejs konfiguracyjny.",
+      "Enabled": "Włączone",
+      "Disabled": "Wyłączone",
+      "Disabling will remove access to this page. Re-enabling requires editing extended2.cfg manually.": "Wyłączenie usunie dostęp do tej strony. Ponowne włączenie wymaga ręcznej edycji pliku extended2.cfg.",
+      "Remote Screen": "Zdalny ekran",
+      "Stream the printer touchscreen to the browser.": "Przesyłaj ekran dotykowy drukarki do przeglądarki.",
+      "Filament Detection": "Wykrywanie filamentu",
+      "Set how filament is detected.": "Ustaw sposób wykrywania filamentu.",
+      "External": "Zewnętrzne",
+      "Snapmaker": "Snapmaker",
+      "SSH Access": "Dostęp SSH",
+      "Enable remote shell access to the printer over SSH.": "Włącz zdalny dostęp do powłoki drukarki przez SSH.",
+      "Internal Camera": "Kamera wewnętrzna",
+      "USB Camera": "Kamera USB",
+      "Select the driver for the built-in MIPI camera.": "Wybierz sterownik wbudowanej kamery MIPI.",
+      "Paxx12": "Paxx12",
+      "Internal Camera Resolution": "Rozdzielczość kamery wewnętrznej",
+      "Resolution and framerate for the built-in MIPI camera. Resolution is always 1080p; only framerate can be lowered.": "Rozdzielczość i liczba klatek wbudowanej kamery MIPI. Rozdzielczość zawsze wynosi 1080p; można obniżyć tylko liczbę klatek.",
+      "1920x1080 @ 30fps": "1920x1080 @ 30 kl./s",
+      "1920x1080 @ 25fps": "1920x1080 @ 25 kl./s",
+      "1920x1080 @ 15fps": "1920x1080 @ 15 kl./s",
+      "1920x1080 @ 5fps": "1920x1080 @ 5 kl./s",
+      "Enable streaming from an attached USB camera.": "Włącz strumieniowanie z podłączonej kamery USB.",
+      "USB Camera Resolution": "Rozdzielczość kamery USB",
+      "Resolution and framerate for the USB camera stream. Only supported by the paxx12 USB camera driver.": "Rozdzielczość i liczba klatek strumienia kamery USB. Obsługiwane tylko przez sterownik kamery USB paxx12.",
+      "1280x720 @ 30fps": "1280x720 @ 30 kl./s",
+      "1280x720 @ 25fps": "1280x720 @ 25 kl./s",
+      "1280x720 @ 5fps": "1280x720 @ 5 kl./s",
+      "640x360 @ 30fps": "640x360 @ 30 kl./s",
+      "640x360 @ 25fps": "640x360 @ 25 kl./s",
+      "640x360 @ 5fps": "640x360 @ 5 kl./s",
+      "RTSP Stream (paxx12 only)": "Strumień RTSP (tylko paxx12)",
+      "Enable RTSP stream output for the internal camera (paxx12 driver only).": "Włącz wyjście strumienia RTSP dla kamery wewnętrznej (tylko sterownik paxx12).",
+      "OpenRFID": "OpenRFID",
+      "Please read the relevant documentation for this feature. Bambu Lab and Creality spools are not enabled by default.": "Przeczytaj dokumentację tej funkcji. Szpule Bambu Lab i Creality nie są domyślnie włączone.",
+      "OpenRFID (force generic vendor)": "OpenRFID (wymuś producenta generycznego)",
+      "Web Authentication (Experimental)": "Uwierzytelnianie WWW (eksperymentalne)",
+      "Password-protect access to Fluidd and Firmware Config via Moonraker authentication.": "Chroń dostęp do Fluidd i konfiguracji firmware hasłem przez uwierzytelnianie Moonraker.",
+      "Enable authentication? A new admin user with random password will be created. You will need to log in to access Fluidd and Firmware Config. Note: This is experimental and only works with Fluidd. Mainsail does not support this feature.": "Włączyć uwierzytelnianie? Zostanie utworzony nowy użytkownik admin z losowym hasłem. Aby korzystać z Fluidd i konfiguracji firmware, trzeba będzie się zalogować. Uwaga: funkcja jest eksperymentalna i działa tylko z Fluidd. Mainsail jej nie obsługuje.",
+      "Disable authentication? Anyone on your network will be able to access the printer.": "Wyłączyć uwierzytelnianie? Każdy w Twojej sieci będzie mógł korzystać z drukarki.",
+      "Tailscale Network": "Sieć Tailscale",
+      "Status": "Stan",
+      "IP Address": "Adres IP",
+      "Hostname": "Nazwa hosta",
+      "VPN Provider (Experimental)": "Dostawca VPN (eksperymentalne)",
+      "Connect the printer to a VPN for secure remote access from anywhere.": "Połącz drukarkę z VPN, aby bezpiecznie łączyć się z dowolnego miejsca.",
+      "None": "Brak",
+      "Tailscale": "Tailscale",
+      "Check for Firmware Upgrade": "Sprawdź aktualizację firmware",
+      "Check the configured channel for an available firmware upgrade and show its release notes.": "Sprawdź skonfigurowany kanał pod kątem dostępnej aktualizacji firmware i pokaż informacje o wydaniu.",
+      "Checking for firmware upgrades...": "Sprawdzanie aktualizacji firmware...",
+      "Install Firmware Upgrade": "Zainstaluj aktualizację firmware",
+      "Download the checked firmware upgrade, verify its checksum, and install it.": "Pobierz sprawdzoną aktualizację firmware, zweryfikuj jej sumę kontrolną i zainstaluj.",
+      "Download and install the firmware upgrade now? The printer will reboot when finished.": "Pobrać i zainstalować aktualizację firmware teraz? Po zakończeniu drukarka się uruchomi ponownie.",
+      "Installing firmware upgrade...": "Instalowanie aktualizacji firmware...",
+      "Show MCUs Version": "Pokaż wersje MCU",
+      "Display firmware version of all connected MCUs.": "Wyświetl wersje firmware wszystkich podłączonych MCU.",
+      "System status:": "Stan systemu:",
+      "Collect System Logs": "Zbierz logi systemowe",
+      "Bundle and download a system log archive for troubleshooting.": "Spakuj i pobierz archiwum logów systemowych do diagnozy problemów.",
+      "Collecting system logs might take a few minutes. These logs contain sensitive information like the serial number and Wi-Fi SSID, and should not be shared publicly. Continue?": "Zbieranie logów systemowych może potrwać kilka minut. Logi zawierają dane wrażliwe, takie jak numer seryjny i SSID sieci Wi-Fi, i nie należy ich publikować. Kontynuować?",
+      "Collecting system logs...": "Zbieranie logów systemowych...",
+      "Reset Extended to Defaults": "Przywróć ustawienia domyślne Extended",
+      "Clear all extended settings and reboot to a clean state.": "Wyczyść wszystkie ustawienia Extended i uruchom ponownie w czystym stanie.",
+      "Reset all extended settings to defaults and reboot?": "Przywrócić wszystkie ustawienia Extended do domyślnych i uruchomić ponownie?",
+      "Resetting extended to defaults...": "Przywracanie ustawień domyślnych Extended...",
+      "Reset Extended to Backup Firmware": "Przywróć Extended i przełącz na zapasowe firmware",
+      "Clear all extended settings, switch to the backup firmware slot, and reboot.": "Wyczyść wszystkie ustawienia Extended, przełącz na zapasowy slot firmware i uruchom ponownie.",
+      "Reset all extended settings to defaults, switch to backup firmware and reboot?": "Przywrócić wszystkie ustawienia Extended do domyślnych, przełączyć na zapasowe firmware i uruchomić ponownie?",
+      "Resetting to backup firmware...": "Przywracanie zapasowego firmware...",
+      "Switch to Backup Firmware": "Przełącz na zapasowe firmware",
+      "Boot from the backup firmware slot on next reboot.": "Przy następnym uruchomieniu uruchom system z zapasowego slotu firmware.",
+      "Switch to backup firmware and reboot?": "Przełączyć na zapasowe firmware i uruchomić ponownie?",
+      "Switching to backup firmware...": "Przełączanie na zapasowe firmware...",
+      "Restart Klipper": "Uruchom ponownie Klipper",
+      "Restart the Klipper firmware service.": "Uruchom ponownie usługę firmware Klipper.",
+      "Restarting Klipper...": "Ponowne uruchamianie Klippera...",
+      "Restart Moonraker": "Uruchom ponownie Moonraker",
+      "Restart the Moonraker API server.": "Uruchom ponownie serwer API Moonraker.",
+      "Restarting Moonraker...": "Ponowne uruchamianie Moonrakera...",
+      "Force Bed Mesh Calibration": "Wymuś kalibrację siatki stołu",
+      "Forces bed mesh calibration before each print.": "Wymusza kalibrację siatki stołu przed każdym wydrukiem.",
+      "Force Full Mesh": "Wymuś pełną siatkę",
+      "Force full bed mesh calibration before every print?": "Wymusić pełną kalibrację siatki stołu przed każdym wydrukiem?",
+      "Force Adaptive Mesh": "Wymuś siatkę adaptacyjną",
+      "Force adaptive bed mesh calibration before every print? Falls back to full mesh when exclude_object is not active. Make sure to enable 'Exclude Object' in your slicer so Klipper receives object boundary data — without it, adaptive mesh always falls back to a full mesh.": "Wymusić adaptacyjną kalibrację siatki stołu przed każdym wydrukiem? Gdy exclude_object nie jest aktywne, następuje powrót do pełnej siatki. Włącz „Exclude Object” w slicerze, aby Klipper otrzymywał dane o granicach obiektów, bo bez nich siatka adaptacyjna zawsze wraca do pełnej siatki.",
+      "Object Processing for Adaptive Mesh": "Przetwarzanie obiektów dla siatki adaptacyjnej",
+      "Enables Moonraker object processing for adaptive mesh. Prefer enabling exclude object in your slicer instead.": "Włącza przetwarzanie obiektów Moonraker dla siatki adaptacyjnej. Zamiast tego lepiej włączyć exclude object w slicerze.",
+      "Enable Moonraker object processing? Note: Enabling 'Exclude Object' in your slicer settings is preferred over this option. This can cause long processing times for large gcode files (> 100MB), delays when uploading files, and extended time stuck at 100% in Snapmaker Orca. Only enable if your slicer doesn't support exclude object.": "Włączyć przetwarzanie obiektów Moonraker? Uwaga: włączenie „Exclude Object” w ustawieniach slicera jest lepsze niż ta opcja. Może powodować długie przetwarzanie dużych plików gcode (> 100 MB), opóźnienia przy wysyłaniu plików i długie zawieszenie na 100% w Snapmaker Orca. Włączaj tylko wtedy, gdy Twój slicer nie obsługuje exclude object.",
+      "Force Timelapse": "Wymuś timelapse",
+      "Forces timelapse regardless if configured in the Snapmaker app. Your slicer must call TIMELAPSE_START, TIMELAPSE_TAKE_FRAME, and TIMELAPSE_STOP.": "Wymusza timelapse niezależnie od ustawień w aplikacji Snapmaker. Slicer musi wywoływać TIMELAPSE_START, TIMELAPSE_TAKE_FRAME i TIMELAPSE_STOP.",
+      "Allow TIMELAPSE_START to bypass the Snapmaker timelapse preference? Your slicer must call TIMELAPSE_START, TIMELAPSE_TAKE_FRAME, and TIMELAPSE_STOP.": "Pozwolić, aby TIMELAPSE_START omijał preferencję timelapse z aplikacji Snapmaker? Slicer musi wywoływać TIMELAPSE_START, TIMELAPSE_TAKE_FRAME i TIMELAPSE_STOP.",
+      "Heated Bed Type": "Typ stołu grzewczego",
+      "Select the installed heated bed.": "Wybierz zainstalowany stół grzewczy.",
+      "Stock": "Fabryczny",
+      "Select this option only if the stock heated bed is installed. It restores the stock bed heater and Z-axis settings.": "Wybierz tę opcję tylko wtedy, gdy zainstalowany jest fabryczny stół grzewczy. Przywraca fabryczne ustawienia grzałki stołu i osi Z.",
+      "R3men Graphite Bed": "Stół grafitowy R3men",
+      "Select this option only if the R3men graphite heated bed is installed. It changes bed heater and Z-axis settings. Set the printable height in the slicer to 260.5 mm. Select Stock again before heating or homing with the stock bed.": "Wybierz tę opcję tylko wtedy, gdy zainstalowany jest grafitowy stół grzewczy R3men. Zmienia ustawienia grzałki stołu i osi Z. Ustaw w slicerze wysokość druku na 260,5 mm. Przed grzaniem lub bazowaniem z fabrycznym stołem wybierz ponownie opcję Fabryczny.",
+      "Max Speed": "Maksymalna prędkość",
+      "Experimental. Raises the XY motion limits and speeds up tool changes. Increases wear on your printer and can cause print problems such as Z skipping. Balanced is the recommended starting point, and a calibrated printer is required.": "Eksperymentalne. Podnosi limity ruchu XY i przyspiesza wymiany głowic. Zwiększa zużycie drukarki i może powodować problemy z wydrukami, takie jak gubienie kroków w osi Z. Zalecany punkt startowy to Zrównoważony, a drukarka musi być skalibrowana.",
+      "Balanced": "Zrównoważony",
+      "WARNING: EXPERIMENTAL. Raises XY velocity to 600 mm/s (stock 500), tool changes to 550 mm/s and dock grab to 30 mm/s.\nThis runs the printer past its rated limits. It increases wear on your printer and can cause print problems such as Z skipping, layer shifts, and ringing.\nOnly enable on a fully calibrated printer with tool changes already reliable at stock speeds. Set this back to Disabled if prints degrade.": "OSTRZEŻENIE: EKSPERYMENTALNE. Podnosi prędkość XY do 600 mm/s (fabrycznie 500), wymiany głowic do 550 mm/s, a chwytanie stacji do 30 mm/s.\nDrukarka pracuje powyżej swoich dopuszczalnych parametrów. Zwiększa to zużycie drukarki i może powodować problemy z wydrukami, takie jak gubienie kroków w osi Z, przesunięcia warstw i dzwonienie.\nWłączaj tylko na w pełni skalibrowanej drukarce, w której wymiany głowic działają już niezawodnie przy fabrycznych prędkościach. Jeśli jakość wydruków się pogorszy, ustaw z powrotem Wyłączone.",
+      "Aggressive": "Agresywny",
+      "WARNING: EXPERIMENTAL — highest tier. Raises XY velocity to 750 mm/s (stock 500), tool changes to 700 mm/s and dock grab to 50 mm/s.\nThis runs the printer well past its rated limits. It increases wear on your printer and can cause print problems such as Z skipping, layer shifts, and ringing.\nOnly enable on a fully calibrated printer with tool changes already reliable at stock speeds. Drop back if prints degrade.": "OSTRZEŻENIE: EKSPERYMENTALNE — najwyższy poziom. Podnosi prędkość XY do 750 mm/s (fabrycznie 500), wymiany głowic do 700 mm/s, a chwytanie stacji do 50 mm/s.\nDrukarka pracuje znacznie powyżej swoich dopuszczalnych parametrów. Zwiększa to zużycie drukarki i może powodować problemy z wydrukami, takie jak gubienie kroków w osi Z, przesunięcia warstw i dzwonienie.\nWłączaj tylko na w pełni skalibrowanej drukarce, w której wymiany głowic działają już niezawodnie przy fabrycznych prędkościach. Jeśli jakość wydruków się pogorszy, wróć do niższego poziomu.",
+      "TMC AutoTune": "TMC AutoTune",
+      "Optimizes TMC2240 driver settings for quieter operation and better performance.": "Optymalizuje ustawienia sterowników TMC2240 dla cichszej pracy i lepszej wydajności.",
+      "Enable TMC AutoTune? This optimizes TMC2240 driver settings for quieter operation and better performance. Monitor motor temperatures, print quality, and skipped steps during first use.": "Włączyć TMC AutoTune? Optymalizuje ustawienia sterowników TMC2240 dla cichszej pracy i lepszej wydajności. Podczas pierwszego użycia obserwuj temperatury silników, jakość wydruku i gubione kroki.",
+      "TMC Reduced Current": "Zmniejszony prąd TMC",
+      "Lowers X/Y motor current from 1.2A to 1.0A for quieter operation and less heat.": "Obniża prąd silników X/Y z 1,2 A do 1,0 A dla cichszej pracy i mniejszego nagrzewania.",
+      "Enable TMC Reduced Current? This lowers X/Y motor current from 1.2A to 1.0A for quieter operation and less heat. Monitor motor temperatures and print quality after enabling.": "Włączyć zmniejszony prąd TMC? Obniża prąd silników X/Y z 1,2 A do 1,0 A dla cichszej pracy i mniejszego nagrzewania. Po włączeniu obserwuj temperatury silników i jakość wydruku.",
+      "Reboot System": "Uruchom ponownie system",
+      "Reboot the printer system.": "Uruchom ponownie system drukarki.",
+      "Rebooting system...": "Ponowne uruchamianie systemu...",
+      "Firmware Upgrade": "Aktualizacja firmware",
+      "Enable or disable the paxx12 firmware upgrade feature. Requires usage of Snapmaker Cloud.": "Włącz lub wyłącz funkcję aktualizacji firmware paxx12. Wymaga korzystania z Snapmaker Cloud.",
+      "Changing the firmware upgrade channel requires a reboot. Reboot now?": "Zmiana kanału aktualizacji firmware wymaga ponownego uruchomienia. Uruchomić ponownie teraz?",
+      "Stable (recommended)": "Stabilny (zalecany)",
+      "Testing (pre-releases)": "Testowy (wersje wstępne)",
+      "Develop (bleeding edge)": "Rozwojowy (najnowsze zmiany)",
+      "Filament Feeders": "Podajniki filamentu",
+      "Selects the filament feeder setup. Feeder setups with a longer path to the toolhead, such as the BIQU PopStation mini, need a longer filament preload length than the stock 950 mm.": "Wybiera konfigurację podajników filamentu. Konfiguracje z dłuższą drogą do głowicy, takie jak BIQU PopStation mini, wymagają dłuższego wstępnego podania filamentu niż fabryczne 950 mm.",
+      "Default": "Domyślne",
+      "BIQU PopStation mini": "BIQU PopStation mini",
+      "Set filament feeders to BIQU PopStation mini? This sets the preload length to 2000 mm on both feeders. Only use this if your feeders are installed in a PopStation mini. On a stock setup, filament may be pushed hard into the toolhead.": "Ustawić podajniki filamentu na BIQU PopStation mini? Ustawia to długość wstępnego podania na 2000 mm w obu podajnikach. Używaj tego tylko wtedy, gdy podajniki są zainstalowane w PopStation mini. Przy fabrycznej konfiguracji filament może zostać mocno wciśnięty w głowicę.",
+      "RFID Reader Power (Slots 3 and 4)": "Zasilanie czytnika RFID (sloty 3 i 4)",
+      "Keep Stock unless slot 3 is not read, or shows slot 4's filament, while slot 4 holds a tagged spool; then set Reduced.": "Zostaw Fabryczne, chyba że slot 3 nie jest odczytywany albo pokazuje filament ze slotu 4, gdy w slocie 4 jest szpula z tagiem; wtedy ustaw Zmniejszone.",
+      "Reduced": "Zmniejszone",
+      "AFC Lite via Fluidd/Mainsail": "AFC Lite przez Fluidd/Mainsail",
+      "Multi-lane filament management with CHANGE_TOOL and LANE_UNLOAD macros.": "Zarządzanie filamentem w wielu liniach z makrami CHANGE_TOOL i LANE_UNLOAD.",
+      "Enable AFC Lite component? This adds support for multi-lane filament management with CHANGE_TOOL and LANE_UNLOAD macros. See documentation for details.": "Włączyć komponent AFC Lite? Dodaje obsługę zarządzania filamentem w wielu liniach z makrami CHANGE_TOOL i LANE_UNLOAD. Szczegóły w dokumentacji.",
+      "Upgrade Tailscale": "Aktualizuj Tailscale",
+      "Download and install the latest pinned Tailscale version.": "Pobierz i zainstaluj najnowszą przypiętą wersję Tailscale.",
+      "Upgrade Tailscale and restart the VPN service?": "Zaktualizować Tailscale i uruchomić ponownie usługę VPN?",
+      "Upgrading Tailscale...": "Aktualizowanie Tailscale...",
+      "Tailscale Status": "Stan Tailscale",
+      "Show current Tailscale connection status and IP address.": "Pokaż aktualny stan połączenia Tailscale i adres IP.",
+      "Checking Tailscale status...": "Sprawdzanie stanu Tailscale...",
+      "Cloud Access (Experimental)": "Dostęp przez chmurę (eksperymentalne)",
+      "Enable alternative cloud access from outside your network.": "Włącz alternatywny dostęp przez chmurę spoza Twojej sieci.",
+      "OctoEverywhere": "OctoEverywhere",
+      "Spoolman Integration": "Integracja Spoolman",
+      "Track filament usage and metadata with Spoolman spool management.": "Śledź zużycie filamentu i metadane za pomocą zarządzania szpulami Spoolman.",
+      "Enable Spoolman integration? Enter the Spoolman server URL below.\n\nSpoolman tracks filament usage and lets you manage spool metadata from your web frontend.": "Włączyć integrację Spoolman? Podaj poniżej adres URL serwera Spoolman.\n\nSpoolman śledzi zużycie filamentu i pozwala zarządzać metadanymi szpul z poziomu interfejsu WWW.",
+      "SPOOLMAN_URL": "SPOOLMAN_URL",
+      "Spoolman URL": "Adres URL Spoolman",
+      "Enabled (Force Generic Vendor)": "Włączone (wymuś producenta generycznego)",
+      "Enable Spoolman integration with Force Generic Vendor? Enter the Spoolman server URL below.\n\nNon-Snapmaker filament vendors will be exposed to the U1 as Generic while Spoolman metadata and tracking remain unchanged.": "Włączyć integrację Spoolman z wymuszeniem producenta generycznego? Podaj poniżej adres URL serwera Spoolman.\n\nProducenci filamentu inni niż Snapmaker będą widoczni dla U1 jako generyczni, a metadane i śledzenie w Spoolman pozostaną bez zmian.",
+      "Spoolman Tag Storage": "Przechowywanie tagów Spoolman",
+      "Where SpoolLink links RFID cards to spools. Switching moves every existing link to the new store.": "Gdzie SpoolLink zapisuje powiązania kart RFID ze szpulami. Przełączenie przenosi wszystkie istniejące powiązania do nowego miejsca.",
+      "Card UIDs": "UID kart",
+      "Store card links in the card_uids spool field?\n\nWorks with every Spoolman version and every SpoolLink app. Links stored as Spoolman native tags are moved into card_uids and unlinked from Spoolman's Tags. Moonraker restarts.": "Zapisywać powiązania kart w polu szpuli card_uids?\n\nDziała z każdą wersją Spoolman i każdą aplikacją SpoolLink. Powiązania zapisane jako natywne tagi Spoolman zostaną przeniesione do card_uids i odłączone od Tagów Spoolman. Moonraker uruchomi się ponownie.",
+      "Spoolman native tags (Experimental)": "Natywne tagi Spoolman (eksperymentalne)",
+      "Store card links as Spoolman native NFC/RFID tags?\n\nThis is experimental. Needs Spoolman v0.27.0 or newer. Every card_uids link is moved to a native tag and cleared from card_uids, so apps that only read card_uids stop finding those spools: check the apps table in the Spoolman docs first. Moonraker restarts.": "Zapisywać powiązania kart jako natywne tagi NFC/RFID Spoolman?\n\nFunkcja eksperymentalna. Wymaga Spoolman v0.27.0 lub nowszego. Każde powiązanie z card_uids zostaje przeniesione do natywnego tagu i usunięte z card_uids, więc aplikacje czytające tylko card_uids przestaną znajdować te szpule: najpierw sprawdź tabelę aplikacji w dokumentacji Spoolman. Moonraker uruchomi się ponownie.",
+      "Normal": "Normalnie",
+      "Bypass Thermistor": "Obejście termistora",
+      "Bypass MCU (Disconnected)": "Obejście MCU (odłączone)",
+      "Upgrade OctoEverywhere": "Aktualizuj OctoEverywhere",
+      "Download and install the latest pinned OctoEverywhere version.": "Pobierz i zainstaluj najnowszą przypiętą wersję OctoEverywhere.",
+      "Upgrade OctoEverywhere and restart the cloud service?": "Zaktualizować OctoEverywhere i uruchomić ponownie usługę chmury?",
+      "Upgrading OctoEverywhere...": "Aktualizowanie OctoEverywhere...",
+      "PandaBreath / DragonBreath Chamber Heater": "Grzałka komory PandaBreath / DragonBreath",
+      "BIQU Panda Breath chamber heater and air filter integration, or DragonBreath open firmware on the same board.": "Integracja grzałki komory i filtra powietrza BIQU Panda Breath albo otwartego firmware DragonBreath na tej samej płytce.",
+      "Upgrade HelixScreen": "Aktualizuj HelixScreen",
+      "Download and install the latest pinned HelixScreen version.": "Pobierz i zainstaluj najnowszą przypiętą wersję HelixScreen.",
+      "Upgrade HelixScreen? The printer reboots afterwards to run the new version.": "Zaktualizować HelixScreen? Po tym drukarka uruchomi się ponownie z nową wersją.",
+      "Upgrading HelixScreen...": "Aktualizowanie HelixScreen...",
+      "Panda Breath": "Panda Breath",
+      "WARNING: Panda Breath significantly raises sustained enclosure temperatures, accelerating wear on electronics, motors, and other components beyond their rated conditions. Any damage attributable to elevated thermal stress is unlikely to be covered under warranty. Additional motherboard cooling is required before use — see the documentation for details.\n\nBefore enabling Panda Breath auto mode, complete all of the following steps:\n\n1. Install additional active cooling on the motherboard (see documentation).\n2. Ensure the Panda Breath device is running firmware v1.0.3.\n3. Configure a static DHCP lease for this printer on your router — the printer IP is embedded into the Panda Breath device and must not change after a reboot.\n4. Configure a static DHCP lease for the Panda Breath device on your router — Klipper will connect to it by IP address on every print.\n5. Power-cycle the Panda Breath device and wait at least 5 seconds before proceeding.\n6. Enter the Panda Breath IP address in the field below.\n\nAuto mode heats the chamber with Klipper first, then hands off hold and cool-down behaviour to Panda native auto mode.\n\n(If you have flashed your Panda Breath with DragonBreath open firmware instead, use the DragonBreath option below.)\n": "OSTRZEŻENIE: Panda Breath znacznie podnosi stałą temperaturę wewnątrz obudowy, przyspieszając zużycie elektroniki, silników i innych elementów ponad ich dopuszczalne warunki. Szkody spowodowane podwyższonym obciążeniem termicznym raczej nie będą objęte gwarancją. Przed użyciem wymagane jest dodatkowe chłodzenie płyty głównej — szczegóły w dokumentacji.\n\nPrzed włączeniem trybu automatycznego Panda Breath wykonaj wszystkie poniższe kroki:\n\n1. Zainstaluj dodatkowe aktywne chłodzenie płyty głównej (zobacz dokumentację).\n2. Upewnij się, że urządzenie Panda Breath ma firmware v1.0.3.\n3. Skonfiguruj w routerze statyczną dzierżawę DHCP dla tej drukarki — adres IP drukarki jest zapisany w urządzeniu Panda Breath i nie może zmienić się po restarcie.\n4. Skonfiguruj w routerze statyczną dzierżawę DHCP dla urządzenia Panda Breath — Klipper łączy się z nim po adresie IP przy każdym wydruku.\n5. Odłącz zasilanie urządzenia Panda Breath, włącz je ponownie i odczekaj co najmniej 5 sekund, zanim przejdziesz dalej.\n6. Wpisz adres IP urządzenia Panda Breath w polu poniżej.\n\nTryb automatyczny najpierw nagrzewa komorę przez Klippera, a następnie przekazuje utrzymywanie temperatury i chłodzenie natywnemu trybowi automatycznemu Panda.\n\n(Jeśli w Twoim Panda Breath jest wgrany otwarty firmware DragonBreath, użyj poniższej opcji DragonBreath.)\n",
+      "ACKNOWLEDGED": "POTWIERDZONO",
+      "Type \"I UNDERSTAND\" to confirm you have read the documentation and accept the warranty and longevity risks": "Wpisz „I UNDERSTAND”, aby potwierdzić, że przeczytałeś dokumentację i akceptujesz ryzyko dotyczące gwarancji i trwałości",
+      "I UNDERSTAND": "ROZUMIEM",
+      "PANDA_BREATH_IP": "PANDA_BREATH_IP",
+      "Panda Breath IP Address": "Adres IP Panda Breath",
+      "Panda Breath (Manual mode)": "Panda Breath (tryb ręczny)",
+      "WARNING: Panda Breath significantly raises sustained enclosure temperatures, accelerating wear on electronics, motors, and other components beyond their rated conditions. Any damage attributable to elevated thermal stress is unlikely to be covered under warranty. Additional motherboard cooling is required before use — see the documentation for details.\n\nBefore enabling Panda Breath manual mode, complete all of the following steps:\n\n1. Install additional active cooling on the motherboard (see documentation).\n2. Ensure the Panda Breath device is running firmware v1.0.3.\n3. Configure a static DHCP lease for this printer on your router — the printer IP is embedded into the Panda Breath device and must not change after a reboot.\n4. Configure a static DHCP lease for the Panda Breath device on your router — Klipper will connect to it by IP address on every print.\n5. Power-cycle the Panda Breath device and wait at least 5 seconds before proceeding.\n6. Enter the Panda Breath IP address in the field below.\n\nManual mode is a legacy fallback that may be less safe if the device or network connectivity is lost during a print.\n": "OSTRZEŻENIE: Panda Breath znacznie podnosi stałą temperaturę wewnątrz obudowy, przyspieszając zużycie elektroniki, silników i innych elementów ponad ich dopuszczalne warunki. Szkody spowodowane podwyższonym obciążeniem termicznym raczej nie będą objęte gwarancją. Przed użyciem wymagane jest dodatkowe chłodzenie płyty głównej — szczegóły w dokumentacji.\n\nPrzed włączeniem trybu ręcznego Panda Breath wykonaj wszystkie poniższe kroki:\n\n1. Zainstaluj dodatkowe aktywne chłodzenie płyty głównej (zobacz dokumentację).\n2. Upewnij się, że urządzenie Panda Breath ma firmware v1.0.3.\n3. Skonfiguruj w routerze statyczną dzierżawę DHCP dla tej drukarki — adres IP drukarki jest zapisany w urządzeniu Panda Breath i nie może zmienić się po restarcie.\n4. Skonfiguruj w routerze statyczną dzierżawę DHCP dla urządzenia Panda Breath — Klipper łączy się z nim po adresie IP przy każdym wydruku.\n5. Odłącz zasilanie urządzenia Panda Breath, włącz je ponownie i odczekaj co najmniej 5 sekund, zanim przejdziesz dalej.\n6. Wpisz adres IP urządzenia Panda Breath w polu poniżej.\n\nTryb ręczny to starsze rozwiązanie zapasowe, które może być mniej bezpieczne, jeśli podczas wydruku zniknie urządzenie lub połączenie sieciowe.\n",
+      "Touchscreen GUI (Experimental)": "Interfejs ekranu dotykowego (eksperymentalne)",
+      "Select the interface shown on the printer's built-in touchscreen.": "Wybierz interfejs wyświetlany na wbudowanym ekranie dotykowym drukarki.",
+      "Switch back to the stock Snapmaker touchscreen UI?\n\nThe downloaded HelixScreen files are removed, so switching back to HelixScreen later downloads them again.\n\nThe printer reboots to apply the change.": "Wrócić do fabrycznego interfejsu ekranu dotykowego Snapmaker?\n\nPobrane pliki HelixScreen zostaną usunięte, więc ponowne przełączenie na HelixScreen pobierze je jeszcze raz.\n\nDrukarka uruchomi się ponownie, aby zastosować zmianę.",
+      "HelixScreen": "HelixScreen",
+      "Replace the stock Snapmaker touchscreen UI with HelixScreen?\n\nHelixScreen is a third-party Klipper touchscreen interface and is downloaded on demand (~46 MB). It manages WiFi itself, but reads and writes the same saved-network file as the stock UI, so an already-configured network carries over automatically.\n\nThe printer reboots to apply the change.": "Zastąpić fabryczny interfejs ekranu dotykowego Snapmaker przez HelixScreen?\n\nHelixScreen to zewnętrzny interfejs dotykowy Klippera, pobierany na żądanie (~46 MB). Sam zarządza Wi-Fi, ale odczytuje i zapisuje ten sam plik zapisanych sieci co fabryczny interfejs, więc już skonfigurowana sieć zostanie przejęta automatycznie.\n\nDrukarka uruchomi się ponownie, aby zastosować zmianę.",
+      "Touchscreen Language": "Język ekranu dotykowego",
+      "Shows the selected language on the stock touchscreen UI in place of English. Select English on the touchscreen to see it; the other stock languages are unchanged.": "Pokazuje wybrany język na fabrycznym ekranie dotykowym zamiast angielskiego. Wybierz na ekranie dotykowym English, aby go zobaczyć; pozostałe fabryczne języki pozostają bez zmian.",
+      "Show English on the touchscreen again?\n\nThe touchscreen UI restarts to apply the change.": "Pokazać znów angielski na ekranie dotykowym?\n\nInterfejs ekranu dotykowego uruchomi się ponownie, aby zastosować zmianę.",
+      "Italiano (it-IT)": "Italiano (it-IT)",
+      "Show Italiano on the touchscreen?\n\nSelect English on the touchscreen to see it. Only the stock Snapmaker UI is translated, not HelixScreen.\n\nThe touchscreen UI restarts to apply the change.": "Pokazać Italiano na ekranie dotykowym?\n\nWybierz na ekranie English, aby je zobaczyć. Tłumaczony jest tylko fabryczny interfejs Snapmaker, nie HelixScreen.\n\nInterfejs ekranu dotykowego uruchomi się ponownie, aby zastosować zmianę.",
+      "Polski (pl-PL)": "Polski (pl-PL)",
+      "Show Polski on the touchscreen?\n\nSelect English on the touchscreen to see it. Only the stock Snapmaker UI is translated, not HelixScreen.\n\nThe touchscreen UI restarts to apply the change.": "Pokazać Polski na ekranie dotykowym?\n\nWybierz na ekranie English, aby go zobaczyć. Tłumaczony jest tylko fabryczny interfejs Snapmaker, nie HelixScreen.\n\nInterfejs ekranu dotykowego uruchomi się ponownie, aby zastosować zmianę.",
+      "Português (pt-PT)": "Português (pt-PT)",
+      "Show Português on the touchscreen?\n\nSelect English on the touchscreen to see it. Only the stock Snapmaker UI is translated, not HelixScreen.\n\nThe touchscreen UI restarts to apply the change.": "Pokazać Português na ekranie dotykowym?\n\nWybierz na ekranie English, aby go zobaczyć. Tłumaczony jest tylko fabryczny interfejs Snapmaker, nie HelixScreen.\n\nInterfejs ekranu dotykowego uruchomi się ponownie, aby zastosować zmianę.",
+      "DragonBreath (Recommended)": "DragonBreath (zalecane)",
+      "WARNING: A chamber heater raises sustained enclosure temperatures, accelerating wear on electronics and motors beyond their rated conditions — likely NOT warranty-covered. Additional motherboard cooling is required (see docs).\n\nDragonBreath is community open firmware for a MAINS-POWERED heater, flashed onto the same Panda Breath board. NO WARRANTY — a fault could cause overheating, fire, or damage. Use at your own risk; never run it unattended.\n\nBefore enabling:\n1. Add active cooling to the motherboard (see docs).\n2. Flash DragonBreath firmware onto the Panda Breath board and provision its Wi-Fi (see https://github.com/plastikman/DragonBreath).\n3. Give the DragonBreath device a static DHCP lease — Klipper connects by IP.\n4. Enter its IP below.\n\n(If your Panda Breath is still running stock firmware, use the Panda Auto option above instead.)\n\nAdvanced: to use a device control token (NVS ctl_token), add a \"token:\" line to the DragonBreath config after enabling (see docs).\n": "OSTRZEŻENIE: Grzałka komory podnosi stałą temperaturę wewnątrz obudowy, przyspieszając zużycie elektroniki i silników ponad ich dopuszczalne warunki — prawdopodobnie NIE jest objęta gwarancją. Wymagane jest dodatkowe chłodzenie płyty głównej (zobacz dokumentację).\n\nDragonBreath to otwarty firmware społeczności dla grzałki ZASILANEJ Z SIECI, wgrywany na tę samą płytkę Panda Breath. BEZ GWARANCJI — awaria może spowodować przegrzanie, pożar lub uszkodzenia. Używasz na własne ryzyko; nigdy nie uruchamiaj bez nadzoru.\n\nPrzed włączeniem:\n1. Dodaj aktywne chłodzenie płyty głównej (zobacz dokumentację).\n2. Wgraj firmware DragonBreath na płytkę Panda Breath i skonfiguruj jego Wi-Fi (zobacz https://github.com/plastikman/DragonBreath).\n3. Nadaj urządzeniu DragonBreath statyczną dzierżawę DHCP — Klipper łączy się po adresie IP.\n4. Wpisz jego adres IP poniżej.\n\n(Jeśli Twój Panda Breath nadal ma fabryczny firmware, użyj powyższej opcji Panda Auto.)\n\nZaawansowane: aby użyć tokenu sterowania urządzeniem (NVS ctl_token), po włączeniu dodaj wiersz „token:” w konfiguracji DragonBreath (zobacz dokumentację).\n",
+      "Type \"I UNDERSTAND\" to confirm you have read the documentation and accept the warranty, safety, and longevity risks": "Wpisz „I UNDERSTAND”, aby potwierdzić, że przeczytałeś dokumentację i akceptujesz ryzyko dotyczące gwarancji, bezpieczeństwa i trwałości",
+      "DRAGONBREATH_IP": "DRAGONBREATH_IP",
+      "DragonBreath Device IP Address": "Adres IP urządzenia DragonBreath",
+      "Migrate to DragonBreath": "Przejdź na DragonBreath",
+      "A Panda Breath chamber heater is configured. Optionally convert it to DragonBreath open firmware over Wi-Fi (no USB).": "Skonfigurowano grzałkę komory Panda Breath. Opcjonalnie możesz zamienić ją na otwarty firmware DragonBreath przez Wi-Fi (bez USB).",
+      "MIGRATE YOUR CHAMBER HEATER TO DRAGONBREATH (over Wi-Fi — no USB)\n\nThis is entirely optional — Panda Breath keeps working as-is if you skip it. If you'd rather switch to DragonBreath open firmware on the same board, this flashes it over your local network — no USB cable, and neither the printer nor the Panda needs an internet connection.\n\nWhat happens when you Confirm:\n1. The bundled DragonBreath firmware is flashed to your Panda Breath over Wi-Fi. Your stock firmware is kept in the device's backup slot, so it can always revert to stock.\n2. The device rejoins your Wi-Fi and Moonraker automatically (saved settings carry over — no re-provisioning).\n3. Your Klipper config is switched to DragonBreath and Klipper restarts.\n\nWARNING: A chamber heater raises sustained enclosure temperatures, accelerating wear on electronics and motors beyond their rated conditions — likely NOT warranty-covered. DragonBreath is community open firmware for a MAINS-POWERED heater with NO WARRANTY; never run it unattended. Additional motherboard cooling is required (see docs).\n\nConfirm to migrate now. Cancel to keep using Panda Breath (you can migrate later, or flash DragonBreath yourself and use the DragonBreath option in the chamber heater setting).\n": "PRZENIEŚ GRZAŁKĘ KOMORY NA DRAGONBREATH (przez Wi-Fi — bez USB)\n\nTo całkowicie opcjonalne — Panda Breath nadal działa tak jak dotąd, jeśli to pominiesz. Jeśli wolisz przejść na otwarty firmware DragonBreath na tej samej płytce, jest on wgrywany przez Twoją sieć lokalną — bez kabla USB, a ani drukarka, ani Panda nie potrzebują dostępu do internetu.\n\nCo się stanie po potwierdzeniu:\n1. Dołączony firmware DragonBreath zostanie wgrany do Twojego Panda Breath przez Wi-Fi. Fabryczny firmware pozostaje w zapasowym slocie urządzenia, więc zawsze można wrócić do fabrycznego.\n2. Urządzenie ponownie dołączy do Twojego Wi-Fi i Moonrakera automatycznie (zapisane ustawienia zostają — bez ponownej konfiguracji).\n3. Konfiguracja Klippera zostanie przełączona na DragonBreath, a Klipper uruchomi się ponownie.\n\nOSTRZEŻENIE: Grzałka komory podnosi stałą temperaturę wewnątrz obudowy, przyspieszając zużycie elektroniki i silników ponad ich dopuszczalne warunki — prawdopodobnie NIE jest objęta gwarancją. DragonBreath to otwarty firmware społeczności dla grzałki ZASILANEJ Z SIECI, BEZ GWARANCJI; nigdy nie uruchamiaj bez nadzoru. Wymagane jest dodatkowe chłodzenie płyty głównej (zobacz dokumentację).\n\nPotwierdź, aby przenieść teraz. Anuluj, aby dalej używać Panda Breath (możesz przejść później albo samodzielnie wgrać DragonBreath i użyć opcji DragonBreath w ustawieniu grzałki komory).\n",
+      "Migrating your Panda Breath to DragonBreath (do not power off the printer or the Panda)...": "Przenoszenie Panda Breath na DragonBreath (nie wyłączaj zasilania drukarki ani Pandy)...",
+      "Retry Spoolman Tag Migration": "Ponów migrację tagów Spoolman",
+      "Move card links still left in the other store into the selected Spoolman Tag Storage, after fixing what the last switch reported.": "Przenieś powiązania kart pozostałe w drugim magazynie do wybranego magazynu tagów Spoolman, po naprawieniu tego, co zgłosiło ostatnie przełączenie.",
+      "Move every card link left in the other store into the selected Spoolman Tag Storage? Moonraker restarts.": "Przenieść wszystkie powiązania kart pozostałe w drugim magazynie do wybranego magazynu tagów Spoolman? Moonraker uruchomi się ponownie.",
+      "Migrating Spoolman tag links...": "Migracja powiązań tagów Spoolman...",
+      "Firmware Upgrade (URL)": "Aktualizacja firmware (URL)",
+      "Firmware Upgrade (Upload)": "Aktualizacja firmware (wgranie pliku)",
+      "Klipper Metrics Exporter": "Eksporter metryk Klippera",
+      "Export Klipper metrics for scraping by Prometheus.": "Eksportuj metryki Klippera do pobierania przez Prometheus.",
+      "Push Notifications": "Powiadomienia push",
+      "Refresh": "Odśwież",
+      "Quick Actions": "Szybkie akcje",
+      "Quick Links": "Szybkie linki",
+      "Settings": "Ustawienia",
+      "Actions": "Akcje",
+      "Download & Upgrade": "Pobierz i zaktualizuj",
+      "Upload & Upgrade": "Wgraj i zaktualizuj",
+      "Enter firmware URL": "Wpisz adres URL firmware",
+      "Click to select or drag & drop file": "Kliknij, aby wybrać plik, albo przeciągnij go tutaj",
+      "OR": "LUB",
+      "Cancel": "Anuluj",
+      "Confirm": "Potwierdź",
+      "Close": "Zamknij",
+      "Download File": "Pobierz plik",
+      "View docs": "Zobacz dokumentację",
+      "View documentation": "Zobacz dokumentację",
+      "Refresh to reload": "Odśwież, aby załadować ponownie",
+      "Advanced Mode": "Tryb zaawansowany",
+      "Service unavailable": "Usługa niedostępna",
+      "Processing...": "Przetwarzanie...",
+      "Uploading...": "Wysyłanie...",
+      "Upgrading...": "Aktualizowanie...",
+      "Applying changes...": "Stosowanie zmian...",
+      "Executing...": "Wykonywanie...",
+      "Updating Setting": "Zmiana ustawienia",
+      "Completed": "Zakończono",
+      "Completed successfully": "Zakończono pomyślnie",
+      "Failed": "Niepowodzenie",
+      "Upgrade": "Aktualizacja",
+      "Upgrade failed": "Aktualizacja nie powiodła się",
+      "Upload failed": "Wysyłanie nie powiodło się",
+      "Invalid format": "Nieprawidłowy format",
+      "Confirm Upgrade": "Potwierdź aktualizację",
+      "Confirm Download & Upgrade": "Potwierdź pobranie i aktualizację",
+      "Downloading and upgrading...": "Pobieranie i aktualizowanie...",
+      "Installing firmware...": "Instalowanie firmware...",
+      "Success - System will reboot": "Sukces — system uruchomi się ponownie",
+      "Authentication required": "Wymagane uwierzytelnienie",
+      "N/A": "brak danych",
+      "Loading...": "Ładowanie...",
+      "Error:": "Błąd:",
+      "ERROR:": "BŁĄD:",
+      "SUCCESS:": "SUKCES:",
+      "↻ Refresh": "↻ Odśwież",
+      "Base:": "Baza:",
+      "Version:": "Wersja:",
+      "Profile:": "Profil:",
+      "Active Firmware:": "Aktywne oprogramowanie:",
+      "Device Name:": "Nazwa urządzenia:",
+      "IP:": "IP:",
+      "MAC:": "MAC:",
+      "Service unavailable. Ensure": "Usługa niedostępna. Upewnij się, że włączony jest",
+      "is enabled, then restart the printer.": ", a następnie uruchom drukarkę ponownie.",
+      "Service unavailable.": "Usługa niedostępna.",
+      "Authentication required. Please": "Wymagane uwierzytelnianie. Najpierw",
+      "log in to Fluidd": "zaloguj się do Fluidd",
+      "first, then return to this page.": ", a potem wróć na tę stronę.",
+      "Hidden options are visible.": "Ukryte opcje są widoczne.",
+      "Update {0}": "Zmień: {0}",
+      "Change {0} to \"{1}\"?": "Zmienić {0} na „{1}”?",
+      "⚠️ Warning: Changing settings will restart services and may interrupt printing.": "⚠️ Uwaga: zmiana ustawień zrestartuje usługi i może przerwać drukowanie.",
+      "Are you sure you want to run \"{0}\"?": "Na pewno uruchomić „{0}”?",
+      "Error: {0}": "Błąd: {0}",
+      "ERROR: {0}": "BŁĄD: {0}",
+      "Service unavailable (HTTP {0})": "Usługa niedostępna (HTTP {0})",
+      "HTTP {0}: {1}": "HTTP {0}: {1}",
+      "Download failed: {0}": "Pobieranie nie powiodło się: {0}",
+      "Show {0} on the touchscreen?": "Pokazać {0} na ekranie dotykowym?",
+      "Show English on the touchscreen again?": "Pokazać ponownie English na ekranie dotykowym?",
+      "Select English on the touchscreen to see it. Only the stock Snapmaker UI is translated, not HelixScreen.": "Wybierz English na ekranie dotykowym, aby to zobaczyć. Tłumaczony jest tylko fabryczny interfejs Snapmaker, nie HelixScreen.",
+      "The touchscreen UI restarts to apply the change.": "Interfejs ekranu dotykowego zrestartuje się, aby zastosować zmianę.",
+      "=== Updating {0} ===": "=== Zmiana: {0} ===",
+      "Setting: {0}": "Ustawienie: {0}",
+      "Time: {0}": "Czas: {0}",
+      "SUCCESS: Setting updated successfully": "SUKCES: ustawienie zaktualizowane",
+      "SUCCESS: Completed successfully": "SUKCES: zakończono pomyślnie",
+      "SUCCESS: Completed successfully.": "SUKCES: zakończono pomyślnie.",
+      "SUCCESS: Completed successfully (exit code: 0)": "SUKCES: zakończono pomyślnie (kod wyjścia: 0)",
+      "ERROR: Command completed with exit code {0}": "BŁĄD: polecenie zakończyło się kodem {0}",
+      "ERROR: Failed with exit code {0}": "BŁĄD: niepowodzenie, kod wyjścia {0}",
+      ">> {0} selected. Restarting the touchscreen UI...": ">> Wybrano {0}. Restartuję interfejs ekranu dotykowego..."
+     },
+     "it-IT": {
+      "_name": "Italiano",
+      "Run": "Esegui",
+      "Toolhead 1": "Testina 1",
+      "Temporary thermistor, heating, and MCU bypass for Toolhead 1.": "Bypass temporaneo di termistore, riscaldamento e MCU per la testina 1.",
+      "Toolhead 2": "Testina 2",
+      "Temporary thermistor, heating, and MCU bypass for Toolhead 2.": "Bypass temporaneo di termistore, riscaldamento e MCU per la testina 2.",
+      "Toolhead 3": "Testina 3",
+      "Temporary thermistor, heating, and MCU bypass for Toolhead 3.": "Bypass temporaneo di termistore, riscaldamento e MCU per la testina 3.",
+      "Toolhead 4": "Testina 4",
+      "Temporary thermistor, heating, and MCU bypass for Toolhead 4.": "Bypass temporaneo di termistore, riscaldamento e MCU per la testina 4.",
+      "Apply the faulty toolhead bypass to Toolhead 1? This disables normal temperature fault handling for Toolhead 1 so the printer can keep using the other toolheads. Do not heat or print with the faulty toolhead while this bypass is enabled.": "Applicare il bypass della testina difettosa alla testina 1? Disattiva la normale gestione degli errori di temperatura della testina 1, così la stampante può continuare a usare le altre testine. Non riscaldare né stampare con la testina difettosa mentre questo bypass è attivo.",
+      "Apply the MCU bypass to Toolhead 1? Use this only if Toolhead 1's board is dead or its cable is disconnected. This makes Toolhead 1's stepper and heater fully inert - it cannot move, extrude, or heat at all - but lets the printer boot and keep using the other toolheads.": "Applicare il bypass MCU alla testina 1? Usalo solo se la scheda della testina 1 è guasta o il suo cavo è scollegato. Rende lo stepper e il riscaldatore della testina 1 completamente inerti (non può muoversi, estrudere né riscaldare), ma permette alla stampante di avviarsi e di usare le altre testine.",
+      "Apply the faulty toolhead bypass to Toolhead 2? This disables normal temperature fault handling for Toolhead 2 so the printer can keep using the other toolheads. Do not heat or print with the faulty toolhead while this bypass is enabled.": "Applicare il bypass della testina difettosa alla testina 2? Disattiva la normale gestione degli errori di temperatura della testina 2, così la stampante può continuare a usare le altre testine. Non riscaldare né stampare con la testina difettosa mentre questo bypass è attivo.",
+      "Apply the MCU bypass to Toolhead 2? Use this only if Toolhead 2's board is dead or its cable is disconnected. This makes Toolhead 2's stepper and heater fully inert - it cannot move, extrude, or heat at all - but lets the printer boot and keep using the other toolheads.": "Applicare il bypass MCU alla testina 2? Usalo solo se la scheda della testina 2 è guasta o il suo cavo è scollegato. Rende lo stepper e il riscaldatore della testina 2 completamente inerti (non può muoversi, estrudere né riscaldare), ma permette alla stampante di avviarsi e di usare le altre testine.",
+      "Apply the faulty toolhead bypass to Toolhead 3? This disables normal temperature fault handling for Toolhead 3 so the printer can keep using the other toolheads. Do not heat or print with the faulty toolhead while this bypass is enabled.": "Applicare il bypass della testina difettosa alla testina 3? Disattiva la normale gestione degli errori di temperatura della testina 3, così la stampante può continuare a usare le altre testine. Non riscaldare né stampare con la testina difettosa mentre questo bypass è attivo.",
+      "Apply the MCU bypass to Toolhead 3? Use this only if Toolhead 3's board is dead or its cable is disconnected. This makes Toolhead 3's stepper and heater fully inert - it cannot move, extrude, or heat at all - but lets the printer boot and keep using the other toolheads.": "Applicare il bypass MCU alla testina 3? Usalo solo se la scheda della testina 3 è guasta o il suo cavo è scollegato. Rende lo stepper e il riscaldatore della testina 3 completamente inerti (non può muoversi, estrudere né riscaldare), ma permette alla stampante di avviarsi e di usare le altre testine.",
+      "Apply the faulty toolhead bypass to Toolhead 4? This disables normal temperature fault handling for Toolhead 4 so the printer can keep using the other toolheads. Do not heat or print with the faulty toolhead while this bypass is enabled.": "Applicare il bypass della testina difettosa alla testina 4? Disattiva la normale gestione degli errori di temperatura della testina 4, così la stampante può continuare a usare le altre testine. Non riscaldare né stampare con la testina difettosa mentre questo bypass è attivo.",
+      "Apply the MCU bypass to Toolhead 4? Use this only if Toolhead 4's board is dead or its cable is disconnected. This makes Toolhead 4's stepper and heater fully inert - it cannot move, extrude, or heat at all - but lets the printer boot and keep using the other toolheads.": "Applicare il bypass MCU alla testina 4? Usalo solo se la scheda della testina 4 è guasta o il suo cavo è scollegato. Rende lo stepper e il riscaldatore della testina 4 completamente inerti (non può muoversi, estrudere né riscaldare), ma permette alla stampante di avviarsi e di usare le altre testine.",
+      "System Information": "Informazioni di sistema",
+      "Base": "Base",
+      "Version": "Versione",
+      "Profile": "Profilo",
+      "Active Firmware": "Firmware attivo",
+      "Device Name": "Nome dispositivo",
+      "WLAN Network": "Rete WLAN",
+      "SSID": "SSID",
+      "BSSID": "BSSID",
+      "Signal": "Segnale",
+      "MAC": "MAC",
+      "Ethernet Network": "Rete Ethernet",
+      "eMMC & Performance": "eMMC e prestazioni",
+      "Uptime": "Tempo di attività",
+      "Load Avg": "Carico medio",
+      "CPU Freq": "Frequenza CPU",
+      "CPU Temp": "Temperatura CPU",
+      "eMMC Pre-EOL": "eMMC Pre-EOL",
+      "eMMC Life Time": "Durata eMMC",
+      "Web": "Web",
+      "Camera": "Fotocamera",
+      "Remote Access": "Accesso remoto",
+      "Snapmaker Components": "Componenti Snapmaker",
+      "Integrations": "Integrazioni",
+      "Print Preferences": "Preferenze di stampa",
+      "Tweaks": "Regolazioni",
+      "Troubleshooting": "Risoluzione dei problemi",
+      "Monitoring & Debugging": "Monitoraggio e debug",
+      "Upgrades": "Aggiornamenti",
+      "Recovery": "Ripristino",
+      "Services": "Servizi",
+      "System": "Sistema",
+      "Filament Manager": "Gestione filamento",
+      "Web Interface": "Interfaccia web",
+      "Frontend": "Frontend",
+      "Choose between Fluidd and Mainsail as the web interface.": "Scegli tra Fluidd e Mainsail come interfaccia web.",
+      "Mainsail": "Mainsail",
+      "Fluidd": "Fluidd",
+      "Firmware Config": "Configurazione firmware",
+      "Enable or disable this web configuration interface.": "Abilita o disabilita questa interfaccia di configurazione web.",
+      "Enabled": "Abilitato",
+      "Disabled": "Disabilitato",
+      "Disabling will remove access to this page. Re-enabling requires editing extended2.cfg manually.": "La disabilitazione rimuoverà l'accesso a questa pagina. Per riabilitarla bisogna modificare manualmente extended2.cfg.",
+      "Remote Screen": "Schermo remoto",
+      "Stream the printer touchscreen to the browser.": "Trasmette il touchscreen della stampante nel browser.",
+      "Filament Detection": "Rilevamento filamento",
+      "Set how filament is detected.": "Imposta come viene rilevato il filamento.",
+      "External": "Esterno",
+      "Snapmaker": "Snapmaker",
+      "SSH Access": "Accesso SSH",
+      "Enable remote shell access to the printer over SSH.": "Abilita l'accesso remoto alla shell della stampante tramite SSH.",
+      "Internal Camera": "Fotocamera interna",
+      "USB Camera": "Fotocamera USB",
+      "Select the driver for the built-in MIPI camera.": "Seleziona il driver della fotocamera MIPI integrata.",
+      "Paxx12": "Paxx12",
+      "Internal Camera Resolution": "Risoluzione della fotocamera interna",
+      "Resolution and framerate for the built-in MIPI camera. Resolution is always 1080p; only framerate can be lowered.": "Risoluzione e frame rate della fotocamera MIPI integrata. La risoluzione è sempre 1080p; si può ridurre solo il frame rate.",
+      "1920x1080 @ 30fps": "1920x1080 @ 30 fps",
+      "1920x1080 @ 25fps": "1920x1080 @ 25 fps",
+      "1920x1080 @ 15fps": "1920x1080 @ 15 fps",
+      "1920x1080 @ 5fps": "1920x1080 @ 5 fps",
+      "Enable streaming from an attached USB camera.": "Abilita lo streaming da una fotocamera USB collegata.",
+      "USB Camera Resolution": "Risoluzione della fotocamera USB",
+      "Resolution and framerate for the USB camera stream. Only supported by the paxx12 USB camera driver.": "Risoluzione e frame rate dello streaming della fotocamera USB. Supportato solo dal driver USB paxx12.",
+      "1280x720 @ 30fps": "1280x720 @ 30 fps",
+      "1280x720 @ 25fps": "1280x720 @ 25 fps",
+      "1280x720 @ 5fps": "1280x720 @ 5 fps",
+      "640x360 @ 30fps": "640x360 @ 30 fps",
+      "640x360 @ 25fps": "640x360 @ 25 fps",
+      "640x360 @ 5fps": "640x360 @ 5 fps",
+      "RTSP Stream (paxx12 only)": "Stream RTSP (solo paxx12)",
+      "Enable RTSP stream output for the internal camera (paxx12 driver only).": "Abilita l'uscita dello stream RTSP per la fotocamera interna (solo driver paxx12).",
+      "OpenRFID": "OpenRFID",
+      "Please read the relevant documentation for this feature. Bambu Lab and Creality spools are not enabled by default.": "Leggi la documentazione di questa funzione. Le bobine Bambu Lab e Creality non sono abilitate per impostazione predefinita.",
+      "OpenRFID (force generic vendor)": "OpenRFID (forza produttore generico)",
+      "Web Authentication (Experimental)": "Autenticazione web (sperimentale)",
+      "Password-protect access to Fluidd and Firmware Config via Moonraker authentication.": "Proteggi con password l'accesso a Fluidd e alla configurazione firmware tramite l'autenticazione di Moonraker.",
+      "Enable authentication? A new admin user with random password will be created. You will need to log in to access Fluidd and Firmware Config. Note: This is experimental and only works with Fluidd. Mainsail does not support this feature.": "Abilitare l'autenticazione? Verrà creato un nuovo utente admin con una password casuale. Dovrai accedere per usare Fluidd e la configurazione firmware. Nota: è sperimentale e funziona solo con Fluidd. Mainsail non supporta questa funzione.",
+      "Disable authentication? Anyone on your network will be able to access the printer.": "Disabilitare l'autenticazione? Chiunque nella tua rete potrà accedere alla stampante.",
+      "Tailscale Network": "Rete Tailscale",
+      "Status": "Stato",
+      "IP Address": "Indirizzo IP",
+      "Hostname": "Nome host",
+      "VPN Provider (Experimental)": "Provider VPN (sperimentale)",
+      "Connect the printer to a VPN for secure remote access from anywhere.": "Collega la stampante a una VPN per un accesso remoto sicuro da qualsiasi luogo.",
+      "None": "Nessuno",
+      "Tailscale": "Tailscale",
+      "Check for Firmware Upgrade": "Controlla aggiornamento firmware",
+      "Check the configured channel for an available firmware upgrade and show its release notes.": "Controlla il canale configurato per un aggiornamento firmware disponibile e mostra le note di rilascio.",
+      "Checking for firmware upgrades...": "Controllo degli aggiornamenti firmware...",
+      "Install Firmware Upgrade": "Installa aggiornamento firmware",
+      "Download the checked firmware upgrade, verify its checksum, and install it.": "Scarica l'aggiornamento firmware controllato, verifica la checksum e lo installa.",
+      "Download and install the firmware upgrade now? The printer will reboot when finished.": "Scaricare e installare ora l'aggiornamento firmware? La stampante si riavvierà al termine.",
+      "Installing firmware upgrade...": "Installazione dell'aggiornamento firmware...",
+      "Show MCUs Version": "Mostra versione MCU",
+      "Display firmware version of all connected MCUs.": "Mostra la versione del firmware di tutte le MCU collegate.",
+      "System status:": "Stato del sistema:",
+      "Collect System Logs": "Raccogli i log di sistema",
+      "Bundle and download a system log archive for troubleshooting.": "Crea e scarica un archivio dei log di sistema per la risoluzione dei problemi.",
+      "Collecting system logs might take a few minutes. These logs contain sensitive information like the serial number and Wi-Fi SSID, and should not be shared publicly. Continue?": "La raccolta dei log di sistema può richiedere alcuni minuti. Questi log contengono informazioni sensibili come il numero di serie e l'SSID Wi-Fi e non vanno condivisi pubblicamente. Continuare?",
+      "Collecting system logs...": "Raccolta dei log di sistema...",
+      "Reset Extended to Defaults": "Ripristina Extended ai valori predefiniti",
+      "Clear all extended settings and reboot to a clean state.": "Cancella tutte le impostazioni extended e riavvia in uno stato pulito.",
+      "Reset all extended settings to defaults and reboot?": "Ripristinare tutte le impostazioni extended ai valori predefiniti e riavviare?",
+      "Resetting extended to defaults...": "Ripristino di extended ai valori predefiniti...",
+      "Reset Extended to Backup Firmware": "Ripristina Extended al firmware di backup",
+      "Clear all extended settings, switch to the backup firmware slot, and reboot.": "Cancella tutte le impostazioni extended, passa allo slot del firmware di backup e riavvia.",
+      "Reset all extended settings to defaults, switch to backup firmware and reboot?": "Ripristinare tutte le impostazioni extended ai valori predefiniti, passare al firmware di backup e riavviare?",
+      "Resetting to backup firmware...": "Ripristino al firmware di backup...",
+      "Switch to Backup Firmware": "Passa al firmware di backup",
+      "Boot from the backup firmware slot on next reboot.": "Al prossimo riavvio avvia dallo slot del firmware di backup.",
+      "Switch to backup firmware and reboot?": "Passare al firmware di backup e riavviare?",
+      "Switching to backup firmware...": "Passaggio al firmware di backup...",
+      "Restart Klipper": "Riavvia Klipper",
+      "Restart the Klipper firmware service.": "Riavvia il servizio firmware Klipper.",
+      "Restarting Klipper...": "Riavvio di Klipper...",
+      "Restart Moonraker": "Riavvia Moonraker",
+      "Restart the Moonraker API server.": "Riavvia il server API Moonraker.",
+      "Restarting Moonraker...": "Riavvio di Moonraker...",
+      "Force Bed Mesh Calibration": "Forza la calibrazione del piano",
+      "Forces bed mesh calibration before each print.": "Forza la calibrazione del piano di stampa prima di ogni stampa.",
+      "Force Full Mesh": "Forza mesh completa",
+      "Force full bed mesh calibration before every print?": "Forzare la calibrazione completa del piano prima di ogni stampa?",
+      "Force Adaptive Mesh": "Forza mesh adattiva",
+      "Force adaptive bed mesh calibration before every print? Falls back to full mesh when exclude_object is not active. Make sure to enable 'Exclude Object' in your slicer so Klipper receives object boundary data — without it, adaptive mesh always falls back to a full mesh.": "Forzare la calibrazione adattiva del piano prima di ogni stampa? Se exclude_object non è attivo, torna alla mesh completa. Abilita \"Exclude Object\" nello slicer, così Klipper riceve i dati dei contorni degli oggetti: senza di essi la mesh adattiva torna sempre a una mesh completa.",
+      "Object Processing for Adaptive Mesh": "Elaborazione oggetti per mesh adattiva",
+      "Enables Moonraker object processing for adaptive mesh. Prefer enabling exclude object in your slicer instead.": "Abilita l'elaborazione degli oggetti di Moonraker per la mesh adattiva. Meglio abilitare exclude object nello slicer.",
+      "Enable Moonraker object processing? Note: Enabling 'Exclude Object' in your slicer settings is preferred over this option. This can cause long processing times for large gcode files (> 100MB), delays when uploading files, and extended time stuck at 100% in Snapmaker Orca. Only enable if your slicer doesn't support exclude object.": "Abilitare l'elaborazione degli oggetti di Moonraker? Nota: abilitare \"Exclude Object\" nelle impostazioni dello slicer è preferibile a questa opzione. Può causare lunghi tempi di elaborazione per file gcode grandi (> 100 MB), ritardi nel caricamento dei file e lunghe attese al 100% in Snapmaker Orca. Abilitala solo se il tuo slicer non supporta exclude object.",
+      "Force Timelapse": "Forza timelapse",
+      "Forces timelapse regardless if configured in the Snapmaker app. Your slicer must call TIMELAPSE_START, TIMELAPSE_TAKE_FRAME, and TIMELAPSE_STOP.": "Forza il timelapse indipendentemente dalla configurazione nell'app Snapmaker. Lo slicer deve chiamare TIMELAPSE_START, TIMELAPSE_TAKE_FRAME e TIMELAPSE_STOP.",
+      "Allow TIMELAPSE_START to bypass the Snapmaker timelapse preference? Your slicer must call TIMELAPSE_START, TIMELAPSE_TAKE_FRAME, and TIMELAPSE_STOP.": "Permettere a TIMELAPSE_START di ignorare la preferenza timelapse di Snapmaker? Lo slicer deve chiamare TIMELAPSE_START, TIMELAPSE_TAKE_FRAME e TIMELAPSE_STOP.",
+      "Heated Bed Type": "Tipo di piano riscaldato",
+      "Select the installed heated bed.": "Seleziona il piano riscaldato installato.",
+      "Stock": "Originale",
+      "Select this option only if the stock heated bed is installed. It restores the stock bed heater and Z-axis settings.": "Seleziona questa opzione solo se è installato il piano riscaldato originale. Ripristina le impostazioni originali del riscaldatore del piano e dell'asse Z.",
+      "R3men Graphite Bed": "Piano in grafite R3men",
+      "Select this option only if the R3men graphite heated bed is installed. It changes bed heater and Z-axis settings. Set the printable height in the slicer to 260.5 mm. Select Stock again before heating or homing with the stock bed.": "Seleziona questa opzione solo se è installato il piano riscaldato in grafite R3men. Modifica le impostazioni del riscaldatore del piano e dell'asse Z. Imposta l'altezza stampabile nello slicer a 260,5 mm. Seleziona di nuovo Originale prima di riscaldare o fare l'homing con il piano originale.",
+      "Max Speed": "Velocità massima",
+      "Experimental. Raises the XY motion limits and speeds up tool changes. Increases wear on your printer and can cause print problems such as Z skipping. Balanced is the recommended starting point, and a calibrated printer is required.": "Sperimentale. Aumenta i limiti di movimento XY e velocizza i cambi testina. Aumenta l'usura della stampante e può causare problemi di stampa come salti sull'asse Z. Bilanciato è il punto di partenza consigliato ed è necessaria una stampante calibrata.",
+      "Balanced": "Bilanciato",
+      "WARNING: EXPERIMENTAL. Raises XY velocity to 600 mm/s (stock 500), tool changes to 550 mm/s and dock grab to 30 mm/s.\nThis runs the printer past its rated limits. It increases wear on your printer and can cause print problems such as Z skipping, layer shifts, and ringing.\nOnly enable on a fully calibrated printer with tool changes already reliable at stock speeds. Set this back to Disabled if prints degrade.": "ATTENZIONE: SPERIMENTALE. Porta la velocità XY a 600 mm/s (originale 500), i cambi testina a 550 mm/s e la presa dal dock a 30 mm/s.\nFa funzionare la stampante oltre i suoi limiti nominali. Aumenta l'usura e può causare problemi di stampa come salti sull'asse Z, spostamenti di strato e ringing.\nAbilitalo solo su una stampante completamente calibrata, con cambi testina già affidabili alle velocità originali. Riportalo su Disabilitato se le stampe peggiorano.",
+      "Aggressive": "Aggressivo",
+      "WARNING: EXPERIMENTAL — highest tier. Raises XY velocity to 750 mm/s (stock 500), tool changes to 700 mm/s and dock grab to 50 mm/s.\nThis runs the printer well past its rated limits. It increases wear on your printer and can cause print problems such as Z skipping, layer shifts, and ringing.\nOnly enable on a fully calibrated printer with tool changes already reliable at stock speeds. Drop back if prints degrade.": "ATTENZIONE: SPERIMENTALE, livello massimo. Porta la velocità XY a 750 mm/s (originale 500), i cambi testina a 700 mm/s e la presa dal dock a 50 mm/s.\nFa funzionare la stampante ben oltre i suoi limiti nominali. Aumenta l'usura e può causare problemi di stampa come salti sull'asse Z, spostamenti di strato e ringing.\nAbilitalo solo su una stampante completamente calibrata, con cambi testina già affidabili alle velocità originali. Scendi di livello se le stampe peggiorano.",
+      "TMC AutoTune": "TMC AutoTune",
+      "Optimizes TMC2240 driver settings for quieter operation and better performance.": "Ottimizza le impostazioni dei driver TMC2240 per un funzionamento più silenzioso e prestazioni migliori.",
+      "Enable TMC AutoTune? This optimizes TMC2240 driver settings for quieter operation and better performance. Monitor motor temperatures, print quality, and skipped steps during first use.": "Abilitare TMC AutoTune? Ottimizza le impostazioni dei driver TMC2240 per un funzionamento più silenzioso e prestazioni migliori. Controlla le temperature dei motori, la qualità di stampa e i passi saltati durante il primo utilizzo.",
+      "TMC Reduced Current": "TMC a corrente ridotta",
+      "Lowers X/Y motor current from 1.2A to 1.0A for quieter operation and less heat.": "Abbassa la corrente dei motori X/Y da 1,2 A a 1,0 A per un funzionamento più silenzioso e meno calore.",
+      "Enable TMC Reduced Current? This lowers X/Y motor current from 1.2A to 1.0A for quieter operation and less heat. Monitor motor temperatures and print quality after enabling.": "Abilitare TMC a corrente ridotta? Abbassa la corrente dei motori X/Y da 1,2 A a 1,0 A per un funzionamento più silenzioso e meno calore. Dopo l'abilitazione controlla le temperature dei motori e la qualità di stampa.",
+      "Reboot System": "Riavvia il sistema",
+      "Reboot the printer system.": "Riavvia il sistema della stampante.",
+      "Rebooting system...": "Riavvio del sistema...",
+      "Firmware Upgrade": "Aggiornamento firmware",
+      "Enable or disable the paxx12 firmware upgrade feature. Requires usage of Snapmaker Cloud.": "Abilita o disabilita la funzione di aggiornamento firmware paxx12. Richiede l'uso di Snapmaker Cloud.",
+      "Changing the firmware upgrade channel requires a reboot. Reboot now?": "Il cambio del canale degli aggiornamenti firmware richiede un riavvio. Riavviare ora?",
+      "Stable (recommended)": "Stabile (consigliato)",
+      "Testing (pre-releases)": "Testing (pre-release)",
+      "Develop (bleeding edge)": "Develop (ultime novità, instabile)",
+      "Filament Feeders": "Alimentatori di filamento",
+      "Selects the filament feeder setup. Feeder setups with a longer path to the toolhead, such as the BIQU PopStation mini, need a longer filament preload length than the stock 950 mm.": "Seleziona la configurazione degli alimentatori di filamento. Le configurazioni con un percorso più lungo verso la testina, come BIQU PopStation mini, richiedono una lunghezza di precarica del filamento maggiore dei 950 mm originali.",
+      "Default": "Predefinito",
+      "BIQU PopStation mini": "BIQU PopStation mini",
+      "Set filament feeders to BIQU PopStation mini? This sets the preload length to 2000 mm on both feeders. Only use this if your feeders are installed in a PopStation mini. On a stock setup, filament may be pushed hard into the toolhead.": "Impostare gli alimentatori di filamento su BIQU PopStation mini? Imposta la lunghezza di precarica a 2000 mm su entrambi gli alimentatori. Usalo solo se gli alimentatori sono installati in una PopStation mini. In una configurazione originale il filamento potrebbe essere spinto con forza nella testina.",
+      "RFID Reader Power (Slots 3 and 4)": "Alimentazione del lettore RFID (slot 3 e 4)",
+      "Keep Stock unless slot 3 is not read, or shows slot 4's filament, while slot 4 holds a tagged spool; then set Reduced.": "Lascia Originale, a meno che lo slot 3 non venga letto o mostri il filamento dello slot 4 mentre lo slot 4 contiene una bobina con tag; in tal caso imposta Ridotta.",
+      "Reduced": "Ridotta",
+      "AFC Lite via Fluidd/Mainsail": "AFC Lite tramite Fluidd/Mainsail",
+      "Multi-lane filament management with CHANGE_TOOL and LANE_UNLOAD macros.": "Gestione del filamento multicanale con le macro CHANGE_TOOL e LANE_UNLOAD.",
+      "Enable AFC Lite component? This adds support for multi-lane filament management with CHANGE_TOOL and LANE_UNLOAD macros. See documentation for details.": "Abilitare il componente AFC Lite? Aggiunge il supporto alla gestione del filamento multicanale con le macro CHANGE_TOOL e LANE_UNLOAD. Consulta la documentazione per i dettagli.",
+      "Upgrade Tailscale": "Aggiorna Tailscale",
+      "Download and install the latest pinned Tailscale version.": "Scarica e installa l'ultima versione di Tailscale fissata.",
+      "Upgrade Tailscale and restart the VPN service?": "Aggiornare Tailscale e riavviare il servizio VPN?",
+      "Upgrading Tailscale...": "Aggiornamento di Tailscale...",
+      "Tailscale Status": "Stato di Tailscale",
+      "Show current Tailscale connection status and IP address.": "Mostra lo stato della connessione Tailscale e l'indirizzo IP.",
+      "Checking Tailscale status...": "Controllo dello stato di Tailscale...",
+      "Cloud Access (Experimental)": "Accesso cloud (sperimentale)",
+      "Enable alternative cloud access from outside your network.": "Abilita un accesso cloud alternativo dall'esterno della tua rete.",
+      "OctoEverywhere": "OctoEverywhere",
+      "Spoolman Integration": "Integrazione Spoolman",
+      "Track filament usage and metadata with Spoolman spool management.": "Traccia il consumo e i metadati del filamento con la gestione bobine di Spoolman.",
+      "Enable Spoolman integration? Enter the Spoolman server URL below.\n\nSpoolman tracks filament usage and lets you manage spool metadata from your web frontend.": "Abilitare l'integrazione Spoolman? Inserisci qui sotto l'URL del server Spoolman.\n\nSpoolman traccia il consumo di filamento e ti permette di gestire i metadati delle bobine dal frontend web.",
+      "SPOOLMAN_URL": "SPOOLMAN_URL",
+      "Spoolman URL": "URL di Spoolman",
+      "Enabled (Force Generic Vendor)": "Abilitato (forza produttore generico)",
+      "Enable Spoolman integration with Force Generic Vendor? Enter the Spoolman server URL below.\n\nNon-Snapmaker filament vendors will be exposed to the U1 as Generic while Spoolman metadata and tracking remain unchanged.": "Abilitare l'integrazione Spoolman con produttore generico forzato? Inserisci qui sotto l'URL del server Spoolman.\n\nI produttori di filamento non Snapmaker saranno mostrati alla U1 come Generic, mentre i metadati e il tracciamento di Spoolman restano invariati.",
+      "Spoolman Tag Storage": "Archiviazione tag Spoolman",
+      "Where SpoolLink links RFID cards to spools. Switching moves every existing link to the new store.": "Dove SpoolLink collega le schede RFID alle bobine. Il cambio sposta tutti i collegamenti esistenti nel nuovo archivio.",
+      "Card UIDs": "UID delle schede",
+      "Store card links in the card_uids spool field?\n\nWorks with every Spoolman version and every SpoolLink app. Links stored as Spoolman native tags are moved into card_uids and unlinked from Spoolman's Tags. Moonraker restarts.": "Archiviare i collegamenti delle schede nel campo card_uids della bobina?\n\nFunziona con ogni versione di Spoolman e con ogni app SpoolLink. I collegamenti salvati come tag nativi di Spoolman vengono spostati in card_uids e scollegati dai Tag di Spoolman. Moonraker si riavvia.",
+      "Spoolman native tags (Experimental)": "Tag nativi Spoolman (sperimentale)",
+      "Store card links as Spoolman native NFC/RFID tags?\n\nThis is experimental. Needs Spoolman v0.27.0 or newer. Every card_uids link is moved to a native tag and cleared from card_uids, so apps that only read card_uids stop finding those spools: check the apps table in the Spoolman docs first. Moonraker restarts.": "Archiviare i collegamenti delle schede come tag NFC/RFID nativi di Spoolman?\n\nÈ sperimentale. Richiede Spoolman v0.27.0 o successivo. Ogni collegamento card_uids viene spostato in un tag nativo e rimosso da card_uids, quindi le app che leggono solo card_uids non troveranno più quelle bobine: controlla prima la tabella delle app nella documentazione di Spoolman. Moonraker si riavvia.",
+      "Normal": "Normale",
+      "Bypass Thermistor": "Bypass termistore",
+      "Bypass MCU (Disconnected)": "Bypass MCU (scollegata)",
+      "Upgrade OctoEverywhere": "Aggiorna OctoEverywhere",
+      "Download and install the latest pinned OctoEverywhere version.": "Scarica e installa l'ultima versione di OctoEverywhere fissata.",
+      "Upgrade OctoEverywhere and restart the cloud service?": "Aggiornare OctoEverywhere e riavviare il servizio cloud?",
+      "Upgrading OctoEverywhere...": "Aggiornamento di OctoEverywhere...",
+      "PandaBreath / DragonBreath Chamber Heater": "Riscaldatore camera PandaBreath / DragonBreath",
+      "BIQU Panda Breath chamber heater and air filter integration, or DragonBreath open firmware on the same board.": "Integrazione del riscaldatore camera e filtro aria BIQU Panda Breath, oppure firmware aperto DragonBreath sulla stessa scheda.",
+      "Upgrade HelixScreen": "Aggiorna HelixScreen",
+      "Download and install the latest pinned HelixScreen version.": "Scarica e installa l'ultima versione di HelixScreen fissata.",
+      "Upgrade HelixScreen? The printer reboots afterwards to run the new version.": "Aggiornare HelixScreen? La stampante si riavvia poi per eseguire la nuova versione.",
+      "Upgrading HelixScreen...": "Aggiornamento di HelixScreen...",
+      "Panda Breath": "Panda Breath",
+      "WARNING: Panda Breath significantly raises sustained enclosure temperatures, accelerating wear on electronics, motors, and other components beyond their rated conditions. Any damage attributable to elevated thermal stress is unlikely to be covered under warranty. Additional motherboard cooling is required before use — see the documentation for details.\n\nBefore enabling Panda Breath auto mode, complete all of the following steps:\n\n1. Install additional active cooling on the motherboard (see documentation).\n2. Ensure the Panda Breath device is running firmware v1.0.3.\n3. Configure a static DHCP lease for this printer on your router — the printer IP is embedded into the Panda Breath device and must not change after a reboot.\n4. Configure a static DHCP lease for the Panda Breath device on your router — Klipper will connect to it by IP address on every print.\n5. Power-cycle the Panda Breath device and wait at least 5 seconds before proceeding.\n6. Enter the Panda Breath IP address in the field below.\n\nAuto mode heats the chamber with Klipper first, then hands off hold and cool-down behaviour to Panda native auto mode.\n\n(If you have flashed your Panda Breath with DragonBreath open firmware instead, use the DragonBreath option below.)\n": "ATTENZIONE: Panda Breath aumenta in modo significativo e prolungato la temperatura dell'involucro, accelerando l'usura di elettronica, motori e altri componenti oltre le condizioni nominali. Eventuali danni attribuibili allo stress termico elevato difficilmente saranno coperti dalla garanzia. Prima dell'uso è necessario un raffreddamento aggiuntivo della scheda madre: consulta la documentazione per i dettagli.\n\nPrima di abilitare la modalità automatica di Panda Breath, completa tutti i passaggi seguenti:\n\n1. Installa un raffreddamento attivo aggiuntivo sulla scheda madre (vedi documentazione).\n2. Assicurati che il dispositivo Panda Breath esegua il firmware v1.0.3.\n3. Configura sul router un lease DHCP statico per questa stampante: l'IP della stampante è incorporato nel dispositivo Panda Breath e non deve cambiare dopo un riavvio.\n4. Configura sul router un lease DHCP statico per il dispositivo Panda Breath: Klipper si collegherà ad esso tramite IP a ogni stampa.\n5. Spegni e riaccendi il dispositivo Panda Breath e attendi almeno 5 secondi prima di procedere.\n6. Inserisci l'indirizzo IP di Panda Breath nel campo qui sotto.\n\nLa modalità automatica riscalda la camera prima con Klipper, poi passa il mantenimento e il raffreddamento alla modalità automatica nativa di Panda.\n\n(Se hai installato su Panda Breath il firmware aperto DragonBreath, usa invece l'opzione DragonBreath qui sotto.)\n",
+      "ACKNOWLEDGED": "CONFERMATO",
+      "Type \"I UNDERSTAND\" to confirm you have read the documentation and accept the warranty and longevity risks": "Digita \"I UNDERSTAND\" per confermare di aver letto la documentazione e di accettare i rischi per garanzia e durata",
+      "I UNDERSTAND": "HO CAPITO",
+      "PANDA_BREATH_IP": "PANDA_BREATH_IP",
+      "Panda Breath IP Address": "Indirizzo IP di Panda Breath",
+      "Panda Breath (Manual mode)": "Panda Breath (modalità manuale)",
+      "WARNING: Panda Breath significantly raises sustained enclosure temperatures, accelerating wear on electronics, motors, and other components beyond their rated conditions. Any damage attributable to elevated thermal stress is unlikely to be covered under warranty. Additional motherboard cooling is required before use — see the documentation for details.\n\nBefore enabling Panda Breath manual mode, complete all of the following steps:\n\n1. Install additional active cooling on the motherboard (see documentation).\n2. Ensure the Panda Breath device is running firmware v1.0.3.\n3. Configure a static DHCP lease for this printer on your router — the printer IP is embedded into the Panda Breath device and must not change after a reboot.\n4. Configure a static DHCP lease for the Panda Breath device on your router — Klipper will connect to it by IP address on every print.\n5. Power-cycle the Panda Breath device and wait at least 5 seconds before proceeding.\n6. Enter the Panda Breath IP address in the field below.\n\nManual mode is a legacy fallback that may be less safe if the device or network connectivity is lost during a print.\n": "ATTENZIONE: Panda Breath aumenta in modo significativo e prolungato la temperatura dell'involucro, accelerando l'usura di elettronica, motori e altri componenti oltre le condizioni nominali. Eventuali danni attribuibili allo stress termico elevato difficilmente saranno coperti dalla garanzia. Prima dell'uso è necessario un raffreddamento aggiuntivo della scheda madre: consulta la documentazione per i dettagli.\n\nPrima di abilitare la modalità manuale di Panda Breath, completa tutti i passaggi seguenti:\n\n1. Installa un raffreddamento attivo aggiuntivo sulla scheda madre (vedi documentazione).\n2. Assicurati che il dispositivo Panda Breath esegua il firmware v1.0.3.\n3. Configura sul router un lease DHCP statico per questa stampante: l'IP della stampante è incorporato nel dispositivo Panda Breath e non deve cambiare dopo un riavvio.\n4. Configura sul router un lease DHCP statico per il dispositivo Panda Breath: Klipper si collegherà ad esso tramite IP a ogni stampa.\n5. Spegni e riaccendi il dispositivo Panda Breath e attendi almeno 5 secondi prima di procedere.\n6. Inserisci l'indirizzo IP di Panda Breath nel campo qui sotto.\n\nLa modalità manuale è un ripiego obsoleto che può essere meno sicuro se durante una stampa si perde il dispositivo o la connessione di rete.\n",
+      "Touchscreen GUI (Experimental)": "Interfaccia touchscreen (sperimentale)",
+      "Select the interface shown on the printer's built-in touchscreen.": "Seleziona l'interfaccia mostrata sul touchscreen integrato della stampante.",
+      "Switch back to the stock Snapmaker touchscreen UI?\n\nThe downloaded HelixScreen files are removed, so switching back to HelixScreen later downloads them again.\n\nThe printer reboots to apply the change.": "Tornare all'interfaccia touchscreen Snapmaker originale?\n\nI file HelixScreen scaricati vengono rimossi, quindi tornare a HelixScreen in seguito li scarica di nuovo.\n\nLa stampante si riavvia per applicare la modifica.",
+      "HelixScreen": "HelixScreen",
+      "Replace the stock Snapmaker touchscreen UI with HelixScreen?\n\nHelixScreen is a third-party Klipper touchscreen interface and is downloaded on demand (~46 MB). It manages WiFi itself, but reads and writes the same saved-network file as the stock UI, so an already-configured network carries over automatically.\n\nThe printer reboots to apply the change.": "Sostituire l'interfaccia touchscreen Snapmaker originale con HelixScreen?\n\nHelixScreen è un'interfaccia touchscreen Klipper di terze parti e viene scaricata su richiesta (~46 MB). Gestisce il WiFi da sola, ma legge e scrive lo stesso file delle reti salvate dell'interfaccia originale, quindi una rete già configurata viene mantenuta automaticamente.\n\nLa stampante si riavvia per applicare la modifica.",
+      "Touchscreen Language": "Lingua del touchscreen",
+      "Shows the selected language on the stock touchscreen UI in place of English. Select English on the touchscreen to see it; the other stock languages are unchanged.": "Mostra la lingua selezionata nell'interfaccia touchscreen originale al posto dell'inglese. Seleziona English sul touchscreen per vederla; le altre lingue originali restano invariate.",
+      "Show English on the touchscreen again?\n\nThe touchscreen UI restarts to apply the change.": "Mostrare di nuovo English sul touchscreen?\n\nL'interfaccia del touchscreen si riavvia per applicare la modifica.",
+      "Italiano (it-IT)": "Italiano (it-IT)",
+      "Show Italiano on the touchscreen?\n\nSelect English on the touchscreen to see it. Only the stock Snapmaker UI is translated, not HelixScreen.\n\nThe touchscreen UI restarts to apply the change.": "Mostrare Italiano sul touchscreen?\n\nSeleziona English sul touchscreen per vederlo. Viene tradotta solo l'interfaccia Snapmaker originale, non HelixScreen.\n\nL'interfaccia del touchscreen si riavvia per applicare la modifica.",
+      "Polski (pl-PL)": "Polski (pl-PL)",
+      "Show Polski on the touchscreen?\n\nSelect English on the touchscreen to see it. Only the stock Snapmaker UI is translated, not HelixScreen.\n\nThe touchscreen UI restarts to apply the change.": "Mostrare Polski sul touchscreen?\n\nSeleziona English sul touchscreen per vederlo. Viene tradotta solo l'interfaccia Snapmaker originale, non HelixScreen.\n\nL'interfaccia del touchscreen si riavvia per applicare la modifica.",
+      "Português (pt-PT)": "Português (pt-PT)",
+      "Show Português on the touchscreen?\n\nSelect English on the touchscreen to see it. Only the stock Snapmaker UI is translated, not HelixScreen.\n\nThe touchscreen UI restarts to apply the change.": "Mostrare Português sul touchscreen?\n\nSeleziona English sul touchscreen per vederlo. Viene tradotta solo l'interfaccia Snapmaker originale, non HelixScreen.\n\nL'interfaccia del touchscreen si riavvia per applicare la modifica.",
+      "DragonBreath (Recommended)": "DragonBreath (consigliato)",
+      "WARNING: A chamber heater raises sustained enclosure temperatures, accelerating wear on electronics and motors beyond their rated conditions — likely NOT warranty-covered. Additional motherboard cooling is required (see docs).\n\nDragonBreath is community open firmware for a MAINS-POWERED heater, flashed onto the same Panda Breath board. NO WARRANTY — a fault could cause overheating, fire, or damage. Use at your own risk; never run it unattended.\n\nBefore enabling:\n1. Add active cooling to the motherboard (see docs).\n2. Flash DragonBreath firmware onto the Panda Breath board and provision its Wi-Fi (see https://github.com/plastikman/DragonBreath).\n3. Give the DragonBreath device a static DHCP lease — Klipper connects by IP.\n4. Enter its IP below.\n\n(If your Panda Breath is still running stock firmware, use the Panda Auto option above instead.)\n\nAdvanced: to use a device control token (NVS ctl_token), add a \"token:\" line to the DragonBreath config after enabling (see docs).\n": "ATTENZIONE: un riscaldatore camera aumenta in modo prolungato la temperatura dell'involucro, accelerando l'usura di elettronica e motori oltre le condizioni nominali: probabilmente NON coperto dalla garanzia. È necessario un raffreddamento aggiuntivo della scheda madre (vedi documentazione).\n\nDragonBreath è un firmware aperto della comunità per un riscaldatore ALIMENTATO DALLA RETE ELETTRICA, installato sulla stessa scheda Panda Breath. NESSUNA GARANZIA: un guasto potrebbe causare surriscaldamento, incendio o danni. Usalo a tuo rischio; non lasciarlo mai incustodito.\n\nPrima di abilitare:\n1. Aggiungi un raffreddamento attivo alla scheda madre (vedi documentazione).\n2. Installa il firmware DragonBreath sulla scheda Panda Breath e configura il suo Wi-Fi (vedi https://github.com/plastikman/DragonBreath).\n3. Assegna al dispositivo DragonBreath un lease DHCP statico: Klipper si collega tramite IP.\n4. Inserisci qui sotto il suo IP.\n\n(Se il tuo Panda Breath esegue ancora il firmware originale, usa invece l'opzione Panda Auto qui sopra.)\n\nAvanzato: per usare un token di controllo del dispositivo (NVS ctl_token), aggiungi una riga \"token:\" alla configurazione di DragonBreath dopo l'abilitazione (vedi documentazione).\n",
+      "Type \"I UNDERSTAND\" to confirm you have read the documentation and accept the warranty, safety, and longevity risks": "Digita \"I UNDERSTAND\" per confermare di aver letto la documentazione e di accettare i rischi per garanzia, sicurezza e durata",
+      "DRAGONBREATH_IP": "DRAGONBREATH_IP",
+      "DragonBreath Device IP Address": "Indirizzo IP del dispositivo DragonBreath",
+      "Migrate to DragonBreath": "Passa a DragonBreath",
+      "A Panda Breath chamber heater is configured. Optionally convert it to DragonBreath open firmware over Wi-Fi (no USB).": "È configurato un riscaldatore camera Panda Breath. Se vuoi, puoi convertirlo al firmware aperto DragonBreath tramite Wi-Fi (senza USB).",
+      "MIGRATE YOUR CHAMBER HEATER TO DRAGONBREATH (over Wi-Fi — no USB)\n\nThis is entirely optional — Panda Breath keeps working as-is if you skip it. If you'd rather switch to DragonBreath open firmware on the same board, this flashes it over your local network — no USB cable, and neither the printer nor the Panda needs an internet connection.\n\nWhat happens when you Confirm:\n1. The bundled DragonBreath firmware is flashed to your Panda Breath over Wi-Fi. Your stock firmware is kept in the device's backup slot, so it can always revert to stock.\n2. The device rejoins your Wi-Fi and Moonraker automatically (saved settings carry over — no re-provisioning).\n3. Your Klipper config is switched to DragonBreath and Klipper restarts.\n\nWARNING: A chamber heater raises sustained enclosure temperatures, accelerating wear on electronics and motors beyond their rated conditions — likely NOT warranty-covered. DragonBreath is community open firmware for a MAINS-POWERED heater with NO WARRANTY; never run it unattended. Additional motherboard cooling is required (see docs).\n\nConfirm to migrate now. Cancel to keep using Panda Breath (you can migrate later, or flash DragonBreath yourself and use the DragonBreath option in the chamber heater setting).\n": "MIGRA IL TUO RISCALDATORE CAMERA A DRAGONBREATH (tramite Wi-Fi, senza USB)\n\nÈ del tutto facoltativo: Panda Breath continua a funzionare così com'è se lo salti. Se preferisci passare al firmware aperto DragonBreath sulla stessa scheda, viene installato tramite la tua rete locale: nessun cavo USB e né la stampante né il Panda hanno bisogno di una connessione a Internet.\n\nCosa succede quando confermi:\n1. Il firmware DragonBreath incluso viene installato sul tuo Panda Breath tramite Wi-Fi. Il firmware originale resta nello slot di backup del dispositivo, così si può sempre tornare all'originale.\n2. Il dispositivo si ricollega automaticamente al tuo Wi-Fi e a Moonraker (le impostazioni salvate vengono mantenute: nessuna nuova configurazione).\n3. La configurazione di Klipper passa a DragonBreath e Klipper si riavvia.\n\nATTENZIONE: un riscaldatore camera aumenta in modo prolungato la temperatura dell'involucro, accelerando l'usura di elettronica e motori oltre le condizioni nominali: probabilmente NON coperto dalla garanzia. DragonBreath è un firmware aperto della comunità per un riscaldatore ALIMENTATO DALLA RETE ELETTRICA, SENZA GARANZIA; non lasciarlo mai incustodito. È necessario un raffreddamento aggiuntivo della scheda madre (vedi documentazione).\n\nConferma per migrare ora. Annulla per continuare a usare Panda Breath (puoi migrare più tardi, oppure installare DragonBreath da solo e usare l'opzione DragonBreath nell'impostazione del riscaldatore camera).\n",
+      "Migrating your Panda Breath to DragonBreath (do not power off the printer or the Panda)...": "Migrazione del tuo Panda Breath a DragonBreath (non spegnere la stampante né il Panda)...",
+      "Retry Spoolman Tag Migration": "Riprova la migrazione dei tag Spoolman",
+      "Move card links still left in the other store into the selected Spoolman Tag Storage, after fixing what the last switch reported.": "Sposta i collegamenti delle schede rimasti nell'altro archivio nell'archivio tag Spoolman selezionato, dopo aver risolto quanto segnalato dall'ultimo cambio.",
+      "Move every card link left in the other store into the selected Spoolman Tag Storage? Moonraker restarts.": "Spostare ogni collegamento di scheda rimasto nell'altro archivio nell'archivio tag Spoolman selezionato? Moonraker si riavvia.",
+      "Migrating Spoolman tag links...": "Migrazione dei collegamenti dei tag Spoolman...",
+      "Firmware Upgrade (URL)": "Aggiornamento firmware (URL)",
+      "Firmware Upgrade (Upload)": "Aggiornamento firmware (caricamento)",
+      "Klipper Metrics Exporter": "Esportatore metriche Klipper",
+      "Export Klipper metrics for scraping by Prometheus.": "Esporta le metriche di Klipper per la raccolta da parte di Prometheus.",
+      "Push Notifications": "Notifiche push",
+      "Refresh": "Aggiorna",
+      "Quick Actions": "Azioni rapide",
+      "Quick Links": "Collegamenti rapidi",
+      "Settings": "Impostazioni",
+      "Actions": "Azioni",
+      "Download & Upgrade": "Scarica e aggiorna",
+      "Upload & Upgrade": "Carica e aggiorna",
+      "Enter firmware URL": "Inserisci l'URL del firmware",
+      "Click to select or drag & drop file": "Fai clic per selezionare o trascina un file",
+      "OR": "OPPURE",
+      "Cancel": "Annulla",
+      "Confirm": "Conferma",
+      "Close": "Chiudi",
+      "Download File": "Scarica il file",
+      "View docs": "Vedi documentazione",
+      "View documentation": "Vedi documentazione",
+      "Refresh to reload": "Aggiorna per ricaricare",
+      "Advanced Mode": "Modalità avanzata",
+      "Service unavailable": "Servizio non disponibile",
+      "Processing...": "Elaborazione...",
+      "Uploading...": "Caricamento...",
+      "Upgrading...": "Aggiornamento...",
+      "Applying changes...": "Applicazione delle modifiche...",
+      "Executing...": "Esecuzione...",
+      "Updating Setting": "Aggiornamento impostazione",
+      "Completed": "Completato",
+      "Completed successfully": "Completato con successo",
+      "Failed": "Non riuscito",
+      "Upgrade": "Aggiorna",
+      "Upgrade failed": "Aggiornamento non riuscito",
+      "Upload failed": "Caricamento non riuscito",
+      "Invalid format": "Formato non valido",
+      "Confirm Upgrade": "Conferma l'aggiornamento",
+      "Confirm Download & Upgrade": "Conferma download e aggiornamento",
+      "Downloading and upgrading...": "Download e aggiornamento in corso...",
+      "Installing firmware...": "Installazione del firmware...",
+      "Success - System will reboot": "Operazione riuscita: il sistema si riavvierà",
+      "Authentication required": "Autenticazione richiesta",
+      "N/A": "N/D",
+      "Loading...": "Caricamento...",
+      "Error:": "Errore:",
+      "ERROR:": "ERRORE:",
+      "SUCCESS:": "RIUSCITO:",
+      "↻ Refresh": "↻ Aggiorna",
+      "Base:": "Base:",
+      "Version:": "Versione:",
+      "Profile:": "Profilo:",
+      "Active Firmware:": "Firmware attivo:",
+      "Device Name:": "Nome dispositivo:",
+      "IP:": "IP:",
+      "MAC:": "MAC:",
+      "Service unavailable. Ensure": "Servizio non disponibile. Assicurati che sia abilitata la",
+      "is enabled, then restart the printer.": ", poi riavvia la stampante.",
+      "Service unavailable.": "Servizio non disponibile.",
+      "Authentication required. Please": "Autenticazione richiesta. Prima",
+      "log in to Fluidd": "accedi a Fluidd",
+      "first, then return to this page.": ", poi torna a questa pagina.",
+      "Hidden options are visible.": "Le opzioni nascoste sono visibili.",
+      "Update {0}": "Aggiorna {0}",
+      "Change {0} to \"{1}\"?": "Cambiare {0} in \"{1}\"?",
+      "⚠️ Warning: Changing settings will restart services and may interrupt printing.": "⚠️ Attenzione: la modifica delle impostazioni riavvierà i servizi e potrebbe interrompere la stampa.",
+      "Are you sure you want to run \"{0}\"?": "Vuoi davvero eseguire \"{0}\"?",
+      "Error: {0}": "Errore: {0}",
+      "ERROR: {0}": "ERRORE: {0}",
+      "Service unavailable (HTTP {0})": "Servizio non disponibile (HTTP {0})",
+      "HTTP {0}: {1}": "HTTP {0}: {1}",
+      "Download failed: {0}": "Download non riuscito: {0}",
+      "Show {0} on the touchscreen?": "Mostrare {0} sul touchscreen?",
+      "Show English on the touchscreen again?": "Mostrare di nuovo English sul touchscreen?",
+      "Select English on the touchscreen to see it. Only the stock Snapmaker UI is translated, not HelixScreen.": "Seleziona English sul touchscreen per vederla. Viene tradotta solo l'interfaccia originale Snapmaker, non HelixScreen.",
+      "The touchscreen UI restarts to apply the change.": "L'interfaccia del touchscreen si riavvia per applicare la modifica.",
+      "=== Updating {0} ===": "=== Aggiornamento: {0} ===",
+      "Setting: {0}": "Impostazione: {0}",
+      "Time: {0}": "Ora: {0}",
+      "SUCCESS: Setting updated successfully": "SUCCESSO: impostazione aggiornata",
+      "SUCCESS: Completed successfully": "SUCCESSO: completato",
+      "SUCCESS: Completed successfully.": "SUCCESSO: completato.",
+      "SUCCESS: Completed successfully (exit code: 0)": "SUCCESSO: completato (codice di uscita: 0)",
+      "ERROR: Command completed with exit code {0}": "ERRORE: il comando è terminato con codice {0}",
+      "ERROR: Failed with exit code {0}": "ERRORE: non riuscito, codice di uscita {0}",
+      ">> {0} selected. Restarting the touchscreen UI...": ">> {0} selezionata. Riavvio dell'interfaccia del touchscreen..."
+     },
+     "pt-PT": {
+      "_name": "Português",
+      "Run": "Executar",
+      "Toolhead 1": "Cabeça de impressão 1",
+      "Temporary thermistor, heating, and MCU bypass for Toolhead 1.": "Desvio temporário do termístor, do aquecimento e da MCU da cabeça de impressão 1.",
+      "Toolhead 2": "Cabeça de impressão 2",
+      "Temporary thermistor, heating, and MCU bypass for Toolhead 2.": "Desvio temporário do termístor, do aquecimento e da MCU da cabeça de impressão 2.",
+      "Toolhead 3": "Cabeça de impressão 3",
+      "Temporary thermistor, heating, and MCU bypass for Toolhead 3.": "Desvio temporário do termístor, do aquecimento e da MCU da cabeça de impressão 3.",
+      "Toolhead 4": "Cabeça de impressão 4",
+      "Temporary thermistor, heating, and MCU bypass for Toolhead 4.": "Desvio temporário do termístor, do aquecimento e da MCU da cabeça de impressão 4.",
+      "Apply the faulty toolhead bypass to Toolhead 1? This disables normal temperature fault handling for Toolhead 1 so the printer can keep using the other toolheads. Do not heat or print with the faulty toolhead while this bypass is enabled.": "Aplicar o desvio de cabeça avariada à cabeça de impressão 1? Isto desativa o tratamento normal de falhas de temperatura da cabeça 1, para que a impressora possa continuar a usar as outras cabeças. Não aqueça nem imprima com a cabeça avariada enquanto este desvio estiver ativo.",
+      "Apply the MCU bypass to Toolhead 1? Use this only if Toolhead 1's board is dead or its cable is disconnected. This makes Toolhead 1's stepper and heater fully inert - it cannot move, extrude, or heat at all - but lets the printer boot and keep using the other toolheads.": "Aplicar o desvio da MCU à cabeça de impressão 1? Use apenas se a placa da cabeça 1 estiver avariada ou o respetivo cabo estiver desligado. Isto torna o motor de passo e o aquecedor da cabeça 1 totalmente inertes (não pode mover-se, extrudir nem aquecer), mas permite que a impressora arranque e continue a usar as outras cabeças.",
+      "Apply the faulty toolhead bypass to Toolhead 2? This disables normal temperature fault handling for Toolhead 2 so the printer can keep using the other toolheads. Do not heat or print with the faulty toolhead while this bypass is enabled.": "Aplicar o desvio de cabeça avariada à cabeça de impressão 2? Isto desativa o tratamento normal de falhas de temperatura da cabeça 2, para que a impressora possa continuar a usar as outras cabeças. Não aqueça nem imprima com a cabeça avariada enquanto este desvio estiver ativo.",
+      "Apply the MCU bypass to Toolhead 2? Use this only if Toolhead 2's board is dead or its cable is disconnected. This makes Toolhead 2's stepper and heater fully inert - it cannot move, extrude, or heat at all - but lets the printer boot and keep using the other toolheads.": "Aplicar o desvio da MCU à cabeça de impressão 2? Use apenas se a placa da cabeça 2 estiver avariada ou o respetivo cabo estiver desligado. Isto torna o motor de passo e o aquecedor da cabeça 2 totalmente inertes (não pode mover-se, extrudir nem aquecer), mas permite que a impressora arranque e continue a usar as outras cabeças.",
+      "Apply the faulty toolhead bypass to Toolhead 3? This disables normal temperature fault handling for Toolhead 3 so the printer can keep using the other toolheads. Do not heat or print with the faulty toolhead while this bypass is enabled.": "Aplicar o desvio de cabeça avariada à cabeça de impressão 3? Isto desativa o tratamento normal de falhas de temperatura da cabeça 3, para que a impressora possa continuar a usar as outras cabeças. Não aqueça nem imprima com a cabeça avariada enquanto este desvio estiver ativo.",
+      "Apply the MCU bypass to Toolhead 3? Use this only if Toolhead 3's board is dead or its cable is disconnected. This makes Toolhead 3's stepper and heater fully inert - it cannot move, extrude, or heat at all - but lets the printer boot and keep using the other toolheads.": "Aplicar o desvio da MCU à cabeça de impressão 3? Use apenas se a placa da cabeça 3 estiver avariada ou o respetivo cabo estiver desligado. Isto torna o motor de passo e o aquecedor da cabeça 3 totalmente inertes (não pode mover-se, extrudir nem aquecer), mas permite que a impressora arranque e continue a usar as outras cabeças.",
+      "Apply the faulty toolhead bypass to Toolhead 4? This disables normal temperature fault handling for Toolhead 4 so the printer can keep using the other toolheads. Do not heat or print with the faulty toolhead while this bypass is enabled.": "Aplicar o desvio de cabeça avariada à cabeça de impressão 4? Isto desativa o tratamento normal de falhas de temperatura da cabeça 4, para que a impressora possa continuar a usar as outras cabeças. Não aqueça nem imprima com a cabeça avariada enquanto este desvio estiver ativo.",
+      "Apply the MCU bypass to Toolhead 4? Use this only if Toolhead 4's board is dead or its cable is disconnected. This makes Toolhead 4's stepper and heater fully inert - it cannot move, extrude, or heat at all - but lets the printer boot and keep using the other toolheads.": "Aplicar o desvio da MCU à cabeça de impressão 4? Use apenas se a placa da cabeça 4 estiver avariada ou o respetivo cabo estiver desligado. Isto torna o motor de passo e o aquecedor da cabeça 4 totalmente inertes (não pode mover-se, extrudir nem aquecer), mas permite que a impressora arranque e continue a usar as outras cabeças.",
+      "System Information": "Informação do sistema",
+      "Base": "Base",
+      "Version": "Versão",
+      "Profile": "Perfil",
+      "Active Firmware": "Firmware ativo",
+      "Device Name": "Nome do dispositivo",
+      "WLAN Network": "Rede WLAN",
+      "SSID": "SSID",
+      "BSSID": "BSSID",
+      "Signal": "Sinal",
+      "MAC": "MAC",
+      "Ethernet Network": "Rede Ethernet",
+      "eMMC & Performance": "eMMC e desempenho",
+      "Uptime": "Tempo de atividade",
+      "Load Avg": "Carga média",
+      "CPU Freq": "Frequência do CPU",
+      "CPU Temp": "Temperatura do CPU",
+      "eMMC Pre-EOL": "eMMC Pre-EOL",
+      "eMMC Life Time": "Vida útil da eMMC",
+      "Web": "Web",
+      "Camera": "Câmara",
+      "Remote Access": "Acesso remoto",
+      "Snapmaker Components": "Componentes Snapmaker",
+      "Integrations": "Integrações",
+      "Print Preferences": "Preferências de impressão",
+      "Tweaks": "Ajustes",
+      "Troubleshooting": "Resolução de problemas",
+      "Monitoring & Debugging": "Monitorização e depuração",
+      "Upgrades": "Atualizações",
+      "Recovery": "Recuperação",
+      "Services": "Serviços",
+      "System": "Sistema",
+      "Filament Manager": "Gestor de filamento",
+      "Web Interface": "Interface web",
+      "Frontend": "Frontend",
+      "Choose between Fluidd and Mainsail as the web interface.": "Escolha entre Fluidd e Mainsail como interface web.",
+      "Mainsail": "Mainsail",
+      "Fluidd": "Fluidd",
+      "Firmware Config": "Configuração do firmware",
+      "Enable or disable this web configuration interface.": "Ative ou desative esta interface de configuração web.",
+      "Enabled": "Ativado",
+      "Disabled": "Desativado",
+      "Disabling will remove access to this page. Re-enabling requires editing extended2.cfg manually.": "Ao desativar, perderá o acesso a esta página. Para voltar a ativar é preciso editar manualmente o extended2.cfg.",
+      "Remote Screen": "Ecrã remoto",
+      "Stream the printer touchscreen to the browser.": "Transmite o ecrã tátil da impressora para o navegador.",
+      "Filament Detection": "Deteção de filamento",
+      "Set how filament is detected.": "Defina como o filamento é detetado.",
+      "External": "Externa",
+      "Snapmaker": "Snapmaker",
+      "SSH Access": "Acesso SSH",
+      "Enable remote shell access to the printer over SSH.": "Ative o acesso remoto à shell da impressora através de SSH.",
+      "Internal Camera": "Câmara interna",
+      "USB Camera": "Câmara USB",
+      "Select the driver for the built-in MIPI camera.": "Selecione o controlador da câmara MIPI integrada.",
+      "Paxx12": "Paxx12",
+      "Internal Camera Resolution": "Resolução da câmara interna",
+      "Resolution and framerate for the built-in MIPI camera. Resolution is always 1080p; only framerate can be lowered.": "Resolução e taxa de fotogramas da câmara MIPI integrada. A resolução é sempre 1080p; só a taxa de fotogramas pode ser reduzida.",
+      "1920x1080 @ 30fps": "1920x1080 @ 30 fps",
+      "1920x1080 @ 25fps": "1920x1080 @ 25 fps",
+      "1920x1080 @ 15fps": "1920x1080 @ 15 fps",
+      "1920x1080 @ 5fps": "1920x1080 @ 5 fps",
+      "Enable streaming from an attached USB camera.": "Ative a transmissão de uma câmara USB ligada.",
+      "USB Camera Resolution": "Resolução da câmara USB",
+      "Resolution and framerate for the USB camera stream. Only supported by the paxx12 USB camera driver.": "Resolução e taxa de fotogramas da transmissão da câmara USB. Só é suportado pelo controlador USB paxx12.",
+      "1280x720 @ 30fps": "1280x720 @ 30 fps",
+      "1280x720 @ 25fps": "1280x720 @ 25 fps",
+      "1280x720 @ 5fps": "1280x720 @ 5 fps",
+      "640x360 @ 30fps": "640x360 @ 30 fps",
+      "640x360 @ 25fps": "640x360 @ 25 fps",
+      "640x360 @ 5fps": "640x360 @ 5 fps",
+      "RTSP Stream (paxx12 only)": "Transmissão RTSP (apenas paxx12)",
+      "Enable RTSP stream output for the internal camera (paxx12 driver only).": "Ative a saída de transmissão RTSP da câmara interna (apenas controlador paxx12).",
+      "OpenRFID": "OpenRFID",
+      "Please read the relevant documentation for this feature. Bambu Lab and Creality spools are not enabled by default.": "Leia a documentação desta funcionalidade. As bobines Bambu Lab e Creality não estão ativadas por predefinição.",
+      "OpenRFID (force generic vendor)": "OpenRFID (forçar fabricante genérico)",
+      "Web Authentication (Experimental)": "Autenticação web (experimental)",
+      "Password-protect access to Fluidd and Firmware Config via Moonraker authentication.": "Proteja com palavra-passe o acesso ao Fluidd e à configuração do firmware através da autenticação do Moonraker.",
+      "Enable authentication? A new admin user with random password will be created. You will need to log in to access Fluidd and Firmware Config. Note: This is experimental and only works with Fluidd. Mainsail does not support this feature.": "Ativar a autenticação? Será criado um novo utilizador admin com uma palavra-passe aleatória. Terá de iniciar sessão para aceder ao Fluidd e à configuração do firmware. Nota: é experimental e só funciona com o Fluidd. O Mainsail não suporta esta funcionalidade.",
+      "Disable authentication? Anyone on your network will be able to access the printer.": "Desativar a autenticação? Qualquer pessoa na sua rede poderá aceder à impressora.",
+      "Tailscale Network": "Rede Tailscale",
+      "Status": "Estado",
+      "IP Address": "Endereço IP",
+      "Hostname": "Nome do anfitrião",
+      "VPN Provider (Experimental)": "Fornecedor de VPN (experimental)",
+      "Connect the printer to a VPN for secure remote access from anywhere.": "Ligue a impressora a uma VPN para acesso remoto seguro a partir de qualquer lugar.",
+      "None": "Nenhum",
+      "Tailscale": "Tailscale",
+      "Check for Firmware Upgrade": "Verificar atualização do firmware",
+      "Check the configured channel for an available firmware upgrade and show its release notes.": "Verifica no canal configurado se há uma atualização do firmware disponível e mostra as notas de versão.",
+      "Checking for firmware upgrades...": "A verificar atualizações do firmware...",
+      "Install Firmware Upgrade": "Instalar atualização do firmware",
+      "Download the checked firmware upgrade, verify its checksum, and install it.": "Transfere a atualização do firmware verificada, confirma a soma de verificação e instala-a.",
+      "Download and install the firmware upgrade now? The printer will reboot when finished.": "Transferir e instalar agora a atualização do firmware? A impressora reinicia no final.",
+      "Installing firmware upgrade...": "A instalar a atualização do firmware...",
+      "Show MCUs Version": "Mostrar versão das MCU",
+      "Display firmware version of all connected MCUs.": "Mostra a versão do firmware de todas as MCU ligadas.",
+      "System status:": "Estado do sistema:",
+      "Collect System Logs": "Recolher registos do sistema",
+      "Bundle and download a system log archive for troubleshooting.": "Cria e transfere um arquivo de registos do sistema para resolução de problemas.",
+      "Collecting system logs might take a few minutes. These logs contain sensitive information like the serial number and Wi-Fi SSID, and should not be shared publicly. Continue?": "A recolha dos registos do sistema pode demorar alguns minutos. Estes registos contêm informação sensível, como o número de série e o SSID do Wi-Fi, e não devem ser partilhados publicamente. Continuar?",
+      "Collecting system logs...": "A recolher registos do sistema...",
+      "Reset Extended to Defaults": "Repor o Extended para os valores de origem",
+      "Clear all extended settings and reboot to a clean state.": "Apaga todas as definições extended e reinicia num estado limpo.",
+      "Reset all extended settings to defaults and reboot?": "Repor todas as definições extended para os valores de origem e reiniciar?",
+      "Resetting extended to defaults...": "A repor o extended para os valores de origem...",
+      "Reset Extended to Backup Firmware": "Repor o Extended para o firmware de cópia de segurança",
+      "Clear all extended settings, switch to the backup firmware slot, and reboot.": "Apaga todas as definições extended, muda para a ranhura do firmware de cópia de segurança e reinicia.",
+      "Reset all extended settings to defaults, switch to backup firmware and reboot?": "Repor todas as definições extended para os valores de origem, mudar para o firmware de cópia de segurança e reiniciar?",
+      "Resetting to backup firmware...": "A repor o firmware de cópia de segurança...",
+      "Switch to Backup Firmware": "Mudar para o firmware de cópia de segurança",
+      "Boot from the backup firmware slot on next reboot.": "No próximo arranque, inicia a partir da ranhura do firmware de cópia de segurança.",
+      "Switch to backup firmware and reboot?": "Mudar para o firmware de cópia de segurança e reiniciar?",
+      "Switching to backup firmware...": "A mudar para o firmware de cópia de segurança...",
+      "Restart Klipper": "Reiniciar o Klipper",
+      "Restart the Klipper firmware service.": "Reinicia o serviço de firmware Klipper.",
+      "Restarting Klipper...": "A reiniciar o Klipper...",
+      "Restart Moonraker": "Reiniciar o Moonraker",
+      "Restart the Moonraker API server.": "Reinicia o servidor API Moonraker.",
+      "Restarting Moonraker...": "A reiniciar o Moonraker...",
+      "Force Bed Mesh Calibration": "Forçar calibração da mesa",
+      "Forces bed mesh calibration before each print.": "Força a calibração da mesa antes de cada impressão.",
+      "Force Full Mesh": "Forçar malha completa",
+      "Force full bed mesh calibration before every print?": "Forçar a calibração completa da mesa antes de cada impressão?",
+      "Force Adaptive Mesh": "Forçar malha adaptativa",
+      "Force adaptive bed mesh calibration before every print? Falls back to full mesh when exclude_object is not active. Make sure to enable 'Exclude Object' in your slicer so Klipper receives object boundary data — without it, adaptive mesh always falls back to a full mesh.": "Forçar a calibração adaptativa da mesa antes de cada impressão? Volta à malha completa quando o exclude_object não está ativo. Ative \"Exclude Object\" no slicer para que o Klipper receba os dados dos limites dos objetos: sem eles, a malha adaptativa volta sempre a uma malha completa.",
+      "Object Processing for Adaptive Mesh": "Processamento de objetos para malha adaptativa",
+      "Enables Moonraker object processing for adaptive mesh. Prefer enabling exclude object in your slicer instead.": "Ativa o processamento de objetos do Moonraker para a malha adaptativa. É preferível ativar o exclude object no slicer.",
+      "Enable Moonraker object processing? Note: Enabling 'Exclude Object' in your slicer settings is preferred over this option. This can cause long processing times for large gcode files (> 100MB), delays when uploading files, and extended time stuck at 100% in Snapmaker Orca. Only enable if your slicer doesn't support exclude object.": "Ativar o processamento de objetos do Moonraker? Nota: ativar \"Exclude Object\" nas definições do slicer é preferível a esta opção. Pode causar tempos de processamento longos em ficheiros gcode grandes (> 100 MB), atrasos no envio de ficheiros e longas esperas nos 100% no Snapmaker Orca. Ative apenas se o seu slicer não suportar exclude object.",
+      "Force Timelapse": "Forçar timelapse",
+      "Forces timelapse regardless if configured in the Snapmaker app. Your slicer must call TIMELAPSE_START, TIMELAPSE_TAKE_FRAME, and TIMELAPSE_STOP.": "Força o timelapse independentemente da configuração na aplicação Snapmaker. O slicer tem de chamar TIMELAPSE_START, TIMELAPSE_TAKE_FRAME e TIMELAPSE_STOP.",
+      "Allow TIMELAPSE_START to bypass the Snapmaker timelapse preference? Your slicer must call TIMELAPSE_START, TIMELAPSE_TAKE_FRAME, and TIMELAPSE_STOP.": "Permitir que o TIMELAPSE_START ignore a preferência de timelapse da Snapmaker? O slicer tem de chamar TIMELAPSE_START, TIMELAPSE_TAKE_FRAME e TIMELAPSE_STOP.",
+      "Heated Bed Type": "Tipo de mesa aquecida",
+      "Select the installed heated bed.": "Selecione a mesa aquecida instalada.",
+      "Stock": "Original",
+      "Select this option only if the stock heated bed is installed. It restores the stock bed heater and Z-axis settings.": "Selecione esta opção apenas se a mesa aquecida original estiver instalada. Repõe as definições originais do aquecedor da mesa e do eixo Z.",
+      "R3men Graphite Bed": "Mesa de grafite R3men",
+      "Select this option only if the R3men graphite heated bed is installed. It changes bed heater and Z-axis settings. Set the printable height in the slicer to 260.5 mm. Select Stock again before heating or homing with the stock bed.": "Selecione esta opção apenas se a mesa aquecida de grafite R3men estiver instalada. Altera as definições do aquecedor da mesa e do eixo Z. Defina a altura imprimível no slicer para 260,5 mm. Selecione de novo Original antes de aquecer ou fazer homing com a mesa original.",
+      "Max Speed": "Velocidade máxima",
+      "Experimental. Raises the XY motion limits and speeds up tool changes. Increases wear on your printer and can cause print problems such as Z skipping. Balanced is the recommended starting point, and a calibrated printer is required.": "Experimental. Aumenta os limites de movimento XY e acelera as trocas de cabeça. Aumenta o desgaste da impressora e pode causar problemas de impressão, como saltos no eixo Z. Equilibrado é o ponto de partida recomendado e é necessária uma impressora calibrada.",
+      "Balanced": "Equilibrado",
+      "WARNING: EXPERIMENTAL. Raises XY velocity to 600 mm/s (stock 500), tool changes to 550 mm/s and dock grab to 30 mm/s.\nThis runs the printer past its rated limits. It increases wear on your printer and can cause print problems such as Z skipping, layer shifts, and ringing.\nOnly enable on a fully calibrated printer with tool changes already reliable at stock speeds. Set this back to Disabled if prints degrade.": "AVISO: EXPERIMENTAL. Aumenta a velocidade XY para 600 mm/s (original 500), as trocas de cabeça para 550 mm/s e a recolha no dock para 30 mm/s.\nIsto faz a impressora funcionar acima dos seus limites nominais. Aumenta o desgaste e pode causar problemas de impressão, como saltos no eixo Z, deslocamentos de camada e ringing.\nAtive apenas numa impressora totalmente calibrada e com trocas de cabeça já fiáveis às velocidades originais. Volte a Desativado se as impressões piorarem.",
+      "Aggressive": "Agressivo",
+      "WARNING: EXPERIMENTAL — highest tier. Raises XY velocity to 750 mm/s (stock 500), tool changes to 700 mm/s and dock grab to 50 mm/s.\nThis runs the printer well past its rated limits. It increases wear on your printer and can cause print problems such as Z skipping, layer shifts, and ringing.\nOnly enable on a fully calibrated printer with tool changes already reliable at stock speeds. Drop back if prints degrade.": "AVISO: EXPERIMENTAL, nível máximo. Aumenta a velocidade XY para 750 mm/s (original 500), as trocas de cabeça para 700 mm/s e a recolha no dock para 50 mm/s.\nIsto faz a impressora funcionar bem acima dos seus limites nominais. Aumenta o desgaste e pode causar problemas de impressão, como saltos no eixo Z, deslocamentos de camada e ringing.\nAtive apenas numa impressora totalmente calibrada e com trocas de cabeça já fiáveis às velocidades originais. Desça de nível se as impressões piorarem.",
+      "TMC AutoTune": "TMC AutoTune",
+      "Optimizes TMC2240 driver settings for quieter operation and better performance.": "Otimiza as definições dos controladores TMC2240 para um funcionamento mais silencioso e melhor desempenho.",
+      "Enable TMC AutoTune? This optimizes TMC2240 driver settings for quieter operation and better performance. Monitor motor temperatures, print quality, and skipped steps during first use.": "Ativar o TMC AutoTune? Otimiza as definições dos controladores TMC2240 para um funcionamento mais silencioso e melhor desempenho. Vigie as temperaturas dos motores, a qualidade de impressão e os passos perdidos durante a primeira utilização.",
+      "TMC Reduced Current": "TMC com corrente reduzida",
+      "Lowers X/Y motor current from 1.2A to 1.0A for quieter operation and less heat.": "Reduz a corrente dos motores X/Y de 1,2 A para 1,0 A para um funcionamento mais silencioso e menos calor.",
+      "Enable TMC Reduced Current? This lowers X/Y motor current from 1.2A to 1.0A for quieter operation and less heat. Monitor motor temperatures and print quality after enabling.": "Ativar o TMC com corrente reduzida? Reduz a corrente dos motores X/Y de 1,2 A para 1,0 A para um funcionamento mais silencioso e menos calor. Depois de ativar, vigie as temperaturas dos motores e a qualidade de impressão.",
+      "Reboot System": "Reiniciar o sistema",
+      "Reboot the printer system.": "Reinicia o sistema da impressora.",
+      "Rebooting system...": "A reiniciar o sistema...",
+      "Firmware Upgrade": "Atualização do firmware",
+      "Enable or disable the paxx12 firmware upgrade feature. Requires usage of Snapmaker Cloud.": "Ative ou desative a funcionalidade de atualização do firmware paxx12. Requer a utilização da Snapmaker Cloud.",
+      "Changing the firmware upgrade channel requires a reboot. Reboot now?": "Alterar o canal de atualização do firmware requer um reinício. Reiniciar agora?",
+      "Stable (recommended)": "Estável (recomendado)",
+      "Testing (pre-releases)": "Testing (pré-lançamentos)",
+      "Develop (bleeding edge)": "Develop (últimas novidades, instável)",
+      "Filament Feeders": "Alimentadores de filamento",
+      "Selects the filament feeder setup. Feeder setups with a longer path to the toolhead, such as the BIQU PopStation mini, need a longer filament preload length than the stock 950 mm.": "Seleciona a configuração dos alimentadores de filamento. As configurações com um percurso mais longo até à cabeça, como a BIQU PopStation mini, precisam de um comprimento de pré-carga do filamento superior aos 950 mm originais.",
+      "Default": "Predefinição",
+      "BIQU PopStation mini": "BIQU PopStation mini",
+      "Set filament feeders to BIQU PopStation mini? This sets the preload length to 2000 mm on both feeders. Only use this if your feeders are installed in a PopStation mini. On a stock setup, filament may be pushed hard into the toolhead.": "Definir os alimentadores de filamento para BIQU PopStation mini? Define o comprimento de pré-carga para 2000 mm nos dois alimentadores. Use apenas se os alimentadores estiverem instalados numa PopStation mini. Numa configuração original, o filamento pode ser empurrado com força para a cabeça.",
+      "RFID Reader Power (Slots 3 and 4)": "Alimentação do leitor RFID (ranhuras 3 e 4)",
+      "Keep Stock unless slot 3 is not read, or shows slot 4's filament, while slot 4 holds a tagged spool; then set Reduced.": "Mantenha Original, a não ser que a ranhura 3 não seja lida ou mostre o filamento da ranhura 4 enquanto a ranhura 4 tem uma bobine com etiqueta; nesse caso, defina Reduzida.",
+      "Reduced": "Reduzida",
+      "AFC Lite via Fluidd/Mainsail": "AFC Lite através do Fluidd/Mainsail",
+      "Multi-lane filament management with CHANGE_TOOL and LANE_UNLOAD macros.": "Gestão de filamento multicanal com as macros CHANGE_TOOL e LANE_UNLOAD.",
+      "Enable AFC Lite component? This adds support for multi-lane filament management with CHANGE_TOOL and LANE_UNLOAD macros. See documentation for details.": "Ativar o componente AFC Lite? Adiciona suporte à gestão de filamento multicanal com as macros CHANGE_TOOL e LANE_UNLOAD. Consulte a documentação para mais detalhes.",
+      "Upgrade Tailscale": "Atualizar o Tailscale",
+      "Download and install the latest pinned Tailscale version.": "Transfere e instala a versão mais recente fixada do Tailscale.",
+      "Upgrade Tailscale and restart the VPN service?": "Atualizar o Tailscale e reiniciar o serviço VPN?",
+      "Upgrading Tailscale...": "A atualizar o Tailscale...",
+      "Tailscale Status": "Estado do Tailscale",
+      "Show current Tailscale connection status and IP address.": "Mostra o estado da ligação Tailscale e o endereço IP.",
+      "Checking Tailscale status...": "A verificar o estado do Tailscale...",
+      "Cloud Access (Experimental)": "Acesso à cloud (experimental)",
+      "Enable alternative cloud access from outside your network.": "Ative um acesso alternativo à cloud a partir de fora da sua rede.",
+      "OctoEverywhere": "OctoEverywhere",
+      "Spoolman Integration": "Integração com o Spoolman",
+      "Track filament usage and metadata with Spoolman spool management.": "Acompanhe o consumo e os metadados do filamento com a gestão de bobines do Spoolman.",
+      "Enable Spoolman integration? Enter the Spoolman server URL below.\n\nSpoolman tracks filament usage and lets you manage spool metadata from your web frontend.": "Ativar a integração com o Spoolman? Introduza abaixo o URL do servidor Spoolman.\n\nO Spoolman acompanha o consumo de filamento e permite gerir os metadados das bobines a partir da interface web.",
+      "SPOOLMAN_URL": "SPOOLMAN_URL",
+      "Spoolman URL": "URL do Spoolman",
+      "Enabled (Force Generic Vendor)": "Ativado (forçar fabricante genérico)",
+      "Enable Spoolman integration with Force Generic Vendor? Enter the Spoolman server URL below.\n\nNon-Snapmaker filament vendors will be exposed to the U1 as Generic while Spoolman metadata and tracking remain unchanged.": "Ativar a integração com o Spoolman com fabricante genérico forçado? Introduza abaixo o URL do servidor Spoolman.\n\nOs fabricantes de filamento que não sejam Snapmaker serão apresentados à U1 como Generic, enquanto os metadados e o acompanhamento do Spoolman se mantêm inalterados.",
+      "Spoolman Tag Storage": "Armazenamento de etiquetas do Spoolman",
+      "Where SpoolLink links RFID cards to spools. Switching moves every existing link to the new store.": "Onde o SpoolLink associa os cartões RFID às bobines. Ao mudar, todas as associações existentes passam para o novo armazenamento.",
+      "Card UIDs": "UID dos cartões",
+      "Store card links in the card_uids spool field?\n\nWorks with every Spoolman version and every SpoolLink app. Links stored as Spoolman native tags are moved into card_uids and unlinked from Spoolman's Tags. Moonraker restarts.": "Guardar as associações dos cartões no campo card_uids da bobine?\n\nFunciona com todas as versões do Spoolman e todas as aplicações SpoolLink. As associações guardadas como etiquetas nativas do Spoolman são movidas para card_uids e desassociadas das Etiquetas do Spoolman. O Moonraker reinicia.",
+      "Spoolman native tags (Experimental)": "Etiquetas nativas do Spoolman (experimental)",
+      "Store card links as Spoolman native NFC/RFID tags?\n\nThis is experimental. Needs Spoolman v0.27.0 or newer. Every card_uids link is moved to a native tag and cleared from card_uids, so apps that only read card_uids stop finding those spools: check the apps table in the Spoolman docs first. Moonraker restarts.": "Guardar as associações dos cartões como etiquetas NFC/RFID nativas do Spoolman?\n\nÉ experimental. Requer o Spoolman v0.27.0 ou posterior. Cada associação em card_uids é movida para uma etiqueta nativa e removida de card_uids, pelo que as aplicações que só leem card_uids deixam de encontrar essas bobines: consulte primeiro a tabela de aplicações na documentação do Spoolman. O Moonraker reinicia.",
+      "Normal": "Normal",
+      "Bypass Thermistor": "Desvio do termístor",
+      "Bypass MCU (Disconnected)": "Desvio da MCU (desligada)",
+      "Upgrade OctoEverywhere": "Atualizar o OctoEverywhere",
+      "Download and install the latest pinned OctoEverywhere version.": "Transfere e instala a versão mais recente fixada do OctoEverywhere.",
+      "Upgrade OctoEverywhere and restart the cloud service?": "Atualizar o OctoEverywhere e reiniciar o serviço cloud?",
+      "Upgrading OctoEverywhere...": "A atualizar o OctoEverywhere...",
+      "PandaBreath / DragonBreath Chamber Heater": "Aquecedor de câmara PandaBreath / DragonBreath",
+      "BIQU Panda Breath chamber heater and air filter integration, or DragonBreath open firmware on the same board.": "Integração do aquecedor de câmara e filtro de ar BIQU Panda Breath, ou firmware aberto DragonBreath na mesma placa.",
+      "Upgrade HelixScreen": "Atualizar o HelixScreen",
+      "Download and install the latest pinned HelixScreen version.": "Transfere e instala a versão mais recente fixada do HelixScreen.",
+      "Upgrade HelixScreen? The printer reboots afterwards to run the new version.": "Atualizar o HelixScreen? A impressora reinicia depois para executar a nova versão.",
+      "Upgrading HelixScreen...": "A atualizar o HelixScreen...",
+      "Panda Breath": "Panda Breath",
+      "WARNING: Panda Breath significantly raises sustained enclosure temperatures, accelerating wear on electronics, motors, and other components beyond their rated conditions. Any damage attributable to elevated thermal stress is unlikely to be covered under warranty. Additional motherboard cooling is required before use — see the documentation for details.\n\nBefore enabling Panda Breath auto mode, complete all of the following steps:\n\n1. Install additional active cooling on the motherboard (see documentation).\n2. Ensure the Panda Breath device is running firmware v1.0.3.\n3. Configure a static DHCP lease for this printer on your router — the printer IP is embedded into the Panda Breath device and must not change after a reboot.\n4. Configure a static DHCP lease for the Panda Breath device on your router — Klipper will connect to it by IP address on every print.\n5. Power-cycle the Panda Breath device and wait at least 5 seconds before proceeding.\n6. Enter the Panda Breath IP address in the field below.\n\nAuto mode heats the chamber with Klipper first, then hands off hold and cool-down behaviour to Panda native auto mode.\n\n(If you have flashed your Panda Breath with DragonBreath open firmware instead, use the DragonBreath option below.)\n": "AVISO: o Panda Breath aumenta de forma significativa e prolongada a temperatura da caixa, acelerando o desgaste da eletrónica, dos motores e de outros componentes para além das condições nominais. É pouco provável que eventuais danos atribuíveis ao stress térmico elevado sejam cobertos pela garantia. Antes de utilizar é necessário arrefecimento adicional da placa principal: consulte a documentação para mais detalhes.\n\nAntes de ativar o modo automático do Panda Breath, conclua todos os passos seguintes:\n\n1. Instale arrefecimento ativo adicional na placa principal (ver documentação).\n2. Certifique-se de que o dispositivo Panda Breath tem o firmware v1.0.3.\n3. Configure no router uma atribuição DHCP estática para esta impressora: o IP da impressora fica incorporado no dispositivo Panda Breath e não pode mudar após um reinício.\n4. Configure no router uma atribuição DHCP estática para o dispositivo Panda Breath: o Klipper liga-se a ele por IP em cada impressão.\n5. Desligue e volte a ligar o dispositivo Panda Breath e aguarde pelo menos 5 segundos antes de continuar.\n6. Introduza o endereço IP do Panda Breath no campo abaixo.\n\nO modo automático aquece a câmara primeiro com o Klipper e depois passa a manutenção e o arrefecimento para o modo automático nativo do Panda.\n\n(Se instalou no seu Panda Breath o firmware aberto DragonBreath, use antes a opção DragonBreath abaixo.)\n",
+      "ACKNOWLEDGED": "CONFIRMADO",
+      "Type \"I UNDERSTAND\" to confirm you have read the documentation and accept the warranty and longevity risks": "Escreva \"I UNDERSTAND\" para confirmar que leu a documentação e aceita os riscos para a garantia e a durabilidade",
+      "I UNDERSTAND": "COMPREENDO",
+      "PANDA_BREATH_IP": "PANDA_BREATH_IP",
+      "Panda Breath IP Address": "Endereço IP do Panda Breath",
+      "Panda Breath (Manual mode)": "Panda Breath (modo manual)",
+      "WARNING: Panda Breath significantly raises sustained enclosure temperatures, accelerating wear on electronics, motors, and other components beyond their rated conditions. Any damage attributable to elevated thermal stress is unlikely to be covered under warranty. Additional motherboard cooling is required before use — see the documentation for details.\n\nBefore enabling Panda Breath manual mode, complete all of the following steps:\n\n1. Install additional active cooling on the motherboard (see documentation).\n2. Ensure the Panda Breath device is running firmware v1.0.3.\n3. Configure a static DHCP lease for this printer on your router — the printer IP is embedded into the Panda Breath device and must not change after a reboot.\n4. Configure a static DHCP lease for the Panda Breath device on your router — Klipper will connect to it by IP address on every print.\n5. Power-cycle the Panda Breath device and wait at least 5 seconds before proceeding.\n6. Enter the Panda Breath IP address in the field below.\n\nManual mode is a legacy fallback that may be less safe if the device or network connectivity is lost during a print.\n": "AVISO: o Panda Breath aumenta de forma significativa e prolongada a temperatura da caixa, acelerando o desgaste da eletrónica, dos motores e de outros componentes para além das condições nominais. É pouco provável que eventuais danos atribuíveis ao stress térmico elevado sejam cobertos pela garantia. Antes de utilizar é necessário arrefecimento adicional da placa principal: consulte a documentação para mais detalhes.\n\nAntes de ativar o modo manual do Panda Breath, conclua todos os passos seguintes:\n\n1. Instale arrefecimento ativo adicional na placa principal (ver documentação).\n2. Certifique-se de que o dispositivo Panda Breath tem o firmware v1.0.3.\n3. Configure no router uma atribuição DHCP estática para esta impressora: o IP da impressora fica incorporado no dispositivo Panda Breath e não pode mudar após um reinício.\n4. Configure no router uma atribuição DHCP estática para o dispositivo Panda Breath: o Klipper liga-se a ele por IP em cada impressão.\n5. Desligue e volte a ligar o dispositivo Panda Breath e aguarde pelo menos 5 segundos antes de continuar.\n6. Introduza o endereço IP do Panda Breath no campo abaixo.\n\nO modo manual é uma alternativa antiga que pode ser menos segura se o dispositivo ou a ligação de rede se perderem durante uma impressão.\n",
+      "Touchscreen GUI (Experimental)": "Interface do ecrã tátil (experimental)",
+      "Select the interface shown on the printer's built-in touchscreen.": "Seleciona a interface mostrada no ecrã tátil integrado da impressora.",
+      "Switch back to the stock Snapmaker touchscreen UI?\n\nThe downloaded HelixScreen files are removed, so switching back to HelixScreen later downloads them again.\n\nThe printer reboots to apply the change.": "Voltar à interface original do ecrã tátil Snapmaker?\n\nOs ficheiros HelixScreen transferidos são removidos, pelo que voltar ao HelixScreen mais tarde os transfere de novo.\n\nA impressora reinicia para aplicar a alteração.",
+      "HelixScreen": "HelixScreen",
+      "Replace the stock Snapmaker touchscreen UI with HelixScreen?\n\nHelixScreen is a third-party Klipper touchscreen interface and is downloaded on demand (~46 MB). It manages WiFi itself, but reads and writes the same saved-network file as the stock UI, so an already-configured network carries over automatically.\n\nThe printer reboots to apply the change.": "Substituir a interface original do ecrã tátil Snapmaker pelo HelixScreen?\n\nO HelixScreen é uma interface de ecrã tátil Klipper de terceiros e é transferido a pedido (~46 MB). Gere o WiFi por si, mas lê e escreve o mesmo ficheiro de redes guardadas da interface original, por isso uma rede já configurada mantém-se automaticamente.\n\nA impressora reinicia para aplicar a alteração.",
+      "Touchscreen Language": "Idioma do ecrã tátil",
+      "Shows the selected language on the stock touchscreen UI in place of English. Select English on the touchscreen to see it; the other stock languages are unchanged.": "Mostra o idioma selecionado na interface original do ecrã tátil, no lugar do inglês. Selecione English no ecrã tátil para o ver; os outros idiomas originais mantêm-se inalterados.",
+      "Show English on the touchscreen again?\n\nThe touchscreen UI restarts to apply the change.": "Mostrar novamente English no ecrã tátil?\n\nA interface do ecrã tátil reinicia para aplicar a alteração.",
+      "Italiano (it-IT)": "Italiano (it-IT)",
+      "Show Italiano on the touchscreen?\n\nSelect English on the touchscreen to see it. Only the stock Snapmaker UI is translated, not HelixScreen.\n\nThe touchscreen UI restarts to apply the change.": "Mostrar Italiano no ecrã tátil?\n\nSelecione English no ecrã tátil para o ver. Só a interface original da Snapmaker é traduzida, não o HelixScreen.\n\nA interface do ecrã tátil reinicia para aplicar a alteração.",
+      "Polski (pl-PL)": "Polski (pl-PL)",
+      "Show Polski on the touchscreen?\n\nSelect English on the touchscreen to see it. Only the stock Snapmaker UI is translated, not HelixScreen.\n\nThe touchscreen UI restarts to apply the change.": "Mostrar Polski no ecrã tátil?\n\nSelecione English no ecrã tátil para o ver. Só a interface original da Snapmaker é traduzida, não o HelixScreen.\n\nA interface do ecrã tátil reinicia para aplicar a alteração.",
+      "Português (pt-PT)": "Português (pt-PT)",
+      "Show Português on the touchscreen?\n\nSelect English on the touchscreen to see it. Only the stock Snapmaker UI is translated, not HelixScreen.\n\nThe touchscreen UI restarts to apply the change.": "Mostrar Português no ecrã tátil?\n\nSelecione English no ecrã tátil para o ver. Só a interface original da Snapmaker é traduzida, não o HelixScreen.\n\nA interface do ecrã tátil reinicia para aplicar a alteração.",
+      "DragonBreath (Recommended)": "DragonBreath (recomendado)",
+      "WARNING: A chamber heater raises sustained enclosure temperatures, accelerating wear on electronics and motors beyond their rated conditions — likely NOT warranty-covered. Additional motherboard cooling is required (see docs).\n\nDragonBreath is community open firmware for a MAINS-POWERED heater, flashed onto the same Panda Breath board. NO WARRANTY — a fault could cause overheating, fire, or damage. Use at your own risk; never run it unattended.\n\nBefore enabling:\n1. Add active cooling to the motherboard (see docs).\n2. Flash DragonBreath firmware onto the Panda Breath board and provision its Wi-Fi (see https://github.com/plastikman/DragonBreath).\n3. Give the DragonBreath device a static DHCP lease — Klipper connects by IP.\n4. Enter its IP below.\n\n(If your Panda Breath is still running stock firmware, use the Panda Auto option above instead.)\n\nAdvanced: to use a device control token (NVS ctl_token), add a \"token:\" line to the DragonBreath config after enabling (see docs).\n": "AVISO: um aquecedor de câmara aumenta de forma prolongada a temperatura da caixa, acelerando o desgaste da eletrónica e dos motores para além das condições nominais: provavelmente NÃO coberto pela garantia. É necessário arrefecimento adicional da placa principal (ver documentação).\n\nO DragonBreath é firmware aberto da comunidade para um aquecedor ALIMENTADO PELA REDE ELÉTRICA, instalado na mesma placa Panda Breath. SEM GARANTIA: uma falha pode causar sobreaquecimento, incêndio ou danos. Use por sua conta e risco; nunca o deixe a funcionar sem vigilância.\n\nAntes de ativar:\n1. Adicione arrefecimento ativo à placa principal (ver documentação).\n2. Instale o firmware DragonBreath na placa Panda Breath e configure o respetivo Wi-Fi (ver https://github.com/plastikman/DragonBreath).\n3. Atribua ao dispositivo DragonBreath uma atribuição DHCP estática: o Klipper liga-se por IP.\n4. Introduza abaixo o respetivo IP.\n\n(Se o seu Panda Breath ainda tem o firmware original, use antes a opção Panda Auto acima.)\n\nAvançado: para usar um token de controlo do dispositivo (NVS ctl_token), adicione uma linha \"token:\" à configuração do DragonBreath depois de ativar (ver documentação).\n",
+      "Type \"I UNDERSTAND\" to confirm you have read the documentation and accept the warranty, safety, and longevity risks": "Escreva \"I UNDERSTAND\" para confirmar que leu a documentação e aceita os riscos para a garantia, a segurança e a durabilidade",
+      "DRAGONBREATH_IP": "DRAGONBREATH_IP",
+      "DragonBreath Device IP Address": "Endereço IP do dispositivo DragonBreath",
+      "Migrate to DragonBreath": "Migrar para o DragonBreath",
+      "A Panda Breath chamber heater is configured. Optionally convert it to DragonBreath open firmware over Wi-Fi (no USB).": "Está configurado um aquecedor de câmara Panda Breath. Se quiser, pode convertê-lo para o firmware aberto DragonBreath por Wi-Fi (sem USB).",
+      "MIGRATE YOUR CHAMBER HEATER TO DRAGONBREATH (over Wi-Fi — no USB)\n\nThis is entirely optional — Panda Breath keeps working as-is if you skip it. If you'd rather switch to DragonBreath open firmware on the same board, this flashes it over your local network — no USB cable, and neither the printer nor the Panda needs an internet connection.\n\nWhat happens when you Confirm:\n1. The bundled DragonBreath firmware is flashed to your Panda Breath over Wi-Fi. Your stock firmware is kept in the device's backup slot, so it can always revert to stock.\n2. The device rejoins your Wi-Fi and Moonraker automatically (saved settings carry over — no re-provisioning).\n3. Your Klipper config is switched to DragonBreath and Klipper restarts.\n\nWARNING: A chamber heater raises sustained enclosure temperatures, accelerating wear on electronics and motors beyond their rated conditions — likely NOT warranty-covered. DragonBreath is community open firmware for a MAINS-POWERED heater with NO WARRANTY; never run it unattended. Additional motherboard cooling is required (see docs).\n\nConfirm to migrate now. Cancel to keep using Panda Breath (you can migrate later, or flash DragonBreath yourself and use the DragonBreath option in the chamber heater setting).\n": "MIGRE O SEU AQUECEDOR DE CÂMARA PARA O DRAGONBREATH (por Wi-Fi, sem USB)\n\nÉ totalmente opcional: o Panda Breath continua a funcionar tal como está se ignorar isto. Se preferir passar para o firmware aberto DragonBreath na mesma placa, este é instalado através da sua rede local: sem cabo USB e sem que a impressora nem o Panda precisem de ligação à Internet.\n\nO que acontece quando confirma:\n1. O firmware DragonBreath incluído é instalado no seu Panda Breath por Wi-Fi. O firmware original fica guardado na ranhura de cópia de segurança do dispositivo, por isso é sempre possível voltar ao original.\n2. O dispositivo volta a ligar-se automaticamente ao seu Wi-Fi e ao Moonraker (as definições guardadas mantêm-se: sem nova configuração).\n3. A configuração do Klipper passa para o DragonBreath e o Klipper reinicia.\n\nAVISO: um aquecedor de câmara aumenta de forma prolongada a temperatura da caixa, acelerando o desgaste da eletrónica e dos motores para além das condições nominais: provavelmente NÃO coberto pela garantia. O DragonBreath é firmware aberto da comunidade para um aquecedor ALIMENTADO PELA REDE ELÉTRICA, SEM GARANTIA; nunca o deixe a funcionar sem vigilância. É necessário arrefecimento adicional da placa principal (ver documentação).\n\nConfirme para migrar agora. Cancele para continuar a usar o Panda Breath (pode migrar mais tarde, ou instalar o DragonBreath por si e usar a opção DragonBreath na definição do aquecedor de câmara).\n",
+      "Migrating your Panda Breath to DragonBreath (do not power off the printer or the Panda)...": "A migrar o seu Panda Breath para o DragonBreath (não desligue a impressora nem o Panda)...",
+      "Retry Spoolman Tag Migration": "Repetir a migração de etiquetas do Spoolman",
+      "Move card links still left in the other store into the selected Spoolman Tag Storage, after fixing what the last switch reported.": "Move as associações de cartões que ficaram no outro armazenamento para o armazenamento de etiquetas do Spoolman selecionado, depois de resolver o que a última mudança indicou.",
+      "Move every card link left in the other store into the selected Spoolman Tag Storage? Moonraker restarts.": "Mover todas as associações de cartões que ficaram no outro armazenamento para o armazenamento de etiquetas do Spoolman selecionado? O Moonraker reinicia.",
+      "Migrating Spoolman tag links...": "A migrar as associações de etiquetas do Spoolman...",
+      "Firmware Upgrade (URL)": "Atualização do firmware (URL)",
+      "Firmware Upgrade (Upload)": "Atualização do firmware (envio)",
+      "Klipper Metrics Exporter": "Exportador de métricas do Klipper",
+      "Export Klipper metrics for scraping by Prometheus.": "Exporta as métricas do Klipper para recolha pelo Prometheus.",
+      "Push Notifications": "Notificações push",
+      "Refresh": "Atualizar",
+      "Quick Actions": "Ações rápidas",
+      "Quick Links": "Ligações rápidas",
+      "Settings": "Definições",
+      "Actions": "Ações",
+      "Download & Upgrade": "Transferir e atualizar",
+      "Upload & Upgrade": "Enviar e atualizar",
+      "Enter firmware URL": "Introduza o URL do firmware",
+      "Click to select or drag & drop file": "Clique para selecionar ou arraste um ficheiro",
+      "OR": "OU",
+      "Cancel": "Cancelar",
+      "Confirm": "Confirmar",
+      "Close": "Fechar",
+      "Download File": "Transferir ficheiro",
+      "View docs": "Ver documentação",
+      "View documentation": "Ver documentação",
+      "Refresh to reload": "Atualize para recarregar",
+      "Advanced Mode": "Modo avançado",
+      "Service unavailable": "Serviço indisponível",
+      "Processing...": "A processar...",
+      "Uploading...": "A enviar...",
+      "Upgrading...": "A atualizar...",
+      "Applying changes...": "A aplicar as alterações...",
+      "Executing...": "A executar...",
+      "Updating Setting": "A atualizar definição",
+      "Completed": "Concluído",
+      "Completed successfully": "Concluído com sucesso",
+      "Failed": "Falhou",
+      "Upgrade": "Atualizar",
+      "Upgrade failed": "A atualização falhou",
+      "Upload failed": "O envio falhou",
+      "Invalid format": "Formato inválido",
+      "Confirm Upgrade": "Confirmar atualização",
+      "Confirm Download & Upgrade": "Confirmar transferência e atualização",
+      "Downloading and upgrading...": "A transferir e atualizar...",
+      "Installing firmware...": "A instalar o firmware...",
+      "Success - System will reboot": "Sucesso: o sistema vai reiniciar",
+      "Authentication required": "Autenticação necessária",
+      "N/A": "N/D",
+      "Loading...": "A carregar...",
+      "Error:": "Erro:",
+      "ERROR:": "ERRO:",
+      "SUCCESS:": "SUCESSO:",
+      "↻ Refresh": "↻ Atualizar",
+      "Base:": "Base:",
+      "Version:": "Versão:",
+      "Profile:": "Perfil:",
+      "Active Firmware:": "Firmware ativo:",
+      "Device Name:": "Nome do dispositivo:",
+      "IP:": "IP:",
+      "MAC:": "MAC:",
+      "Service unavailable. Ensure": "Serviço indisponível. Certifique-se de que o",
+      "is enabled, then restart the printer.": "está ativado e reinicie a impressora.",
+      "Service unavailable.": "Serviço indisponível.",
+      "Authentication required. Please": "Autenticação necessária. Primeiro",
+      "log in to Fluidd": "inicie sessão no Fluidd",
+      "first, then return to this page.": ", depois volte a esta página.",
+      "Hidden options are visible.": "As opções ocultas estão visíveis.",
+      "Update {0}": "Atualizar {0}",
+      "Change {0} to \"{1}\"?": "Alterar {0} para \"{1}\"?",
+      "⚠️ Warning: Changing settings will restart services and may interrupt printing.": "⚠️ Aviso: alterar as definições reiniciará os serviços e pode interromper a impressão.",
+      "Are you sure you want to run \"{0}\"?": "Tem a certeza de que quer executar \"{0}\"?",
+      "Error: {0}": "Erro: {0}",
+      "ERROR: {0}": "ERRO: {0}",
+      "Service unavailable (HTTP {0})": "Serviço indisponível (HTTP {0})",
+      "HTTP {0}: {1}": "HTTP {0}: {1}",
+      "Download failed: {0}": "Falha na transferência: {0}",
+      "Show {0} on the touchscreen?": "Mostrar {0} no ecrã tátil?",
+      "Show English on the touchscreen again?": "Mostrar novamente English no ecrã tátil?",
+      "Select English on the touchscreen to see it. Only the stock Snapmaker UI is translated, not HelixScreen.": "Selecione English no ecrã tátil para ver. Apenas a interface original da Snapmaker é traduzida, não o HelixScreen.",
+      "The touchscreen UI restarts to apply the change.": "A interface do ecrã tátil reinicia para aplicar a alteração.",
+      "=== Updating {0} ===": "=== A atualizar: {0} ===",
+      "Setting: {0}": "Definição: {0}",
+      "Time: {0}": "Hora: {0}",
+      "SUCCESS: Setting updated successfully": "SUCESSO: definição atualizada",
+      "SUCCESS: Completed successfully": "SUCESSO: concluído com êxito",
+      "SUCCESS: Completed successfully.": "SUCESSO: concluído com êxito.",
+      "SUCCESS: Completed successfully (exit code: 0)": "SUCESSO: concluído com êxito (código de saída: 0)",
+      "ERROR: Command completed with exit code {0}": "ERRO: o comando terminou com o código {0}",
+      "ERROR: Failed with exit code {0}": "ERRO: falhou, código de saída {0}",
+      ">> {0} selected. Restarting the touchscreen UI...": ">> {0} selecionado. A reiniciar a interface do ecrã tátil..."
+     }
+    };
+    var K_SEL = 'fc_lang';
+    function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+    function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
+    /* Auto: the first browser language we have (exact code, then the language alone); none -> English */
+    function pickAuto(codes, prefs) {
+        var low = {}; codes.forEach(function (c) { low[c.toLowerCase()] = c; });
+        for (var i = 0; i < prefs.length; i++) {
+            var p = String(prefs[i]).toLowerCase();
+            if (own(low, p)) return low[p];
+            var base = p.split('-')[0];
+            if (base === 'en') return 'en';
+            for (var c in low) if (own(low, c) && c.split('-')[0] === base) return low[c];
+        }
+        return 'en';
+    }
+    
+    var cat = null, busy = false, mo = null;
+    /* fcT(key, arg0, arg1...): translates a template with {0},{1} (for texts built in JavaScript); without a catalog it returns the English text */
+    window.fcT = function (key) {
+        var args = Array.prototype.slice.call(arguments, 1), t = (cat && own(cat, key) && key !== '_name') ? cat[key] : key;
+        return String(t).replace(/\{(\d+)\}/g, function (m, i) { return args[i] !== undefined ? args[i] : m; });
+    };
+    function tr(s) {
+        if (!cat || !s) return s;
+        if (own(cat, s) && s !== '_name') return cat[s];
+        var t = s.trim();
+        if (t && t !== s && own(cat, t) && t !== '_name') return s.replace(t, cat[t]);
+        return s;
+    }
+    var ATTR = ['placeholder', 'title', 'aria-label'];
+    function walk(n) {
+        if (n.nodeType === 3) { var v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; return; }
+        if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.tagName === 'PRE' || n.tagName === 'CODE' || n.hasAttribute('data-i18n-skip')) return;
+        for (var i = 0; i < ATTR.length; i++) { var a = n.getAttribute(ATTR[i]); if (a) { var t = tr(a); if (t !== a) n.setAttribute(ATTR[i], t); } }
+        for (var c = n.firstChild; c; c = c.nextSibling) walk(c);
+    }
+    function start() { mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true }); }
+    function initObserver() {
+        mo = new MutationObserver(function (list) {
+            if (!cat || busy) return; busy = true; mo.disconnect();
+            try { list.forEach(function (m) { if (m.type === 'characterData') walk(m.target); else m.addedNodes.forEach(walk); }); } finally { start(); busy = false; }
+        });
+    }
+    function allCodes() { return Object.keys(CATALOGS); }
+    /* Auto: the first browser language we have a catalog for (exact code, then the language alone), else English */
+    function resolve(sel) {
+        if (sel === 'en') return 'en';
+        if (sel && sel !== 'auto') return sel;
+        var prefs = navigator.languages && navigator.languages.length ? Array.prototype.slice.call(navigator.languages) : [navigator.language || 'en'];
+        return pickAuto(allCodes(), prefs);
+    }
+    function init() {
+        initObserver();
+        var sel = ls(K_SEL) || 'auto', s = document.getElementById('fc-lang');
+        if (s) {
+            s.value = sel; if (s.value !== sel) s.value = 'auto';
+            s.onchange = function () { lsSet(K_SEL, s.value); location.reload(); };
+        }
+        var code = resolve(sel);
+        cat = (code !== 'en' && own(CATALOGS, code)) ? CATALOGS[code] : null;
+        if (cat) walk(document.documentElement);
+        start();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+    </script>
+    <script>
         // Helper function to get element by ID
         const $ = id => document.getElementById(id);
 
@@ -234,12 +1355,12 @@
                 throw new Error('Authentication required');
             } else if (resp.status === 502) {
                 showServiceNotice();
-                throw new Error('Service unavailable');
+                throw new Error(tt('Service unavailable'));
             } else if (resp.status >= 500 && resp.status < 600) {
                 showServiceError();
-                throw new Error(`Service unavailable (HTTP ${resp.status})`);
+                throw new Error(tt('Service unavailable (HTTP {0})', resp.status));
             } else if (!resp.ok) {
-                throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
+                throw new Error(tt('HTTP {0}: {1}', resp.status, resp.statusText));
             }
             return resp;
         }
@@ -265,7 +1386,7 @@
                     </div>`;
                 }).join('');
             } catch (e) {
-                container.innerHTML = `<div class="loading" style="color:var(--error)">Error: ${e.message}</div>`;
+                container.innerHTML = `<div class="loading" style="color:var(--error)">${tt('Error: {0}', tt(e.message))}</div>`;
             }
         }
 
@@ -281,7 +1402,7 @@
                     </a>`
                 ).join('');
             } catch (e) {
-                container.innerHTML = `<div class="loading" style="color:var(--error)">Error: ${e.message}</div>`;
+                container.innerHTML = `<div class="loading" style="color:var(--error)">${tt('Error: {0}', tt(e.message))}</div>`;
             }
         }
 
@@ -317,7 +1438,7 @@
                 ).join('');
             } catch (e) {
                 if (card) card.style.display = 'block';
-                container.innerHTML = `<div class="loading" style="color:var(--error)">Error: ${e.message}</div>`;
+                container.innerHTML = `<div class="loading" style="color:var(--error)">${tt('Error: {0}', tt(e.message))}</div>`;
             }
         }
 
@@ -354,7 +1475,7 @@
                     </div>`
                 ).join('');
             } catch (e) {
-                container.innerHTML = `<div class="loading" style="color:var(--error)">Error: ${e.message}</div>`;
+                container.innerHTML = `<div class="loading" style="color:var(--error)">${tt('Error: {0}', tt(e.message))}</div>`;
             }
         }
 
@@ -461,6 +1582,28 @@
             return values;
         }
 
+        /* translation of texts built in JavaScript (catalog i18n/<code>.json; without i18n.js the English text is returned) */
+        function tt(k) { var a = [].slice.call(arguments, 1); return window.fcT ? window.fcT.apply(null, arguments) : String(k).replace(/\{(\d+)\}/g, function (m, i) { return a[i] !== undefined ? a[i] : m; }); }
+        function ttMsg(m) {
+            return String(m || '').split('\n\n').map(function (par) {
+                var x = /^Show (.+) on the touchscreen\?$/.exec(par);
+                return x ? tt('Show {0} on the touchscreen?', x[1]) : tt(par);
+            }).join('\n\n');
+        }
+        /* command log from the printer: whole lines are translated (known texts and templates), the rest (command trace) stays unchanged */
+        var LOGRX = [
+            [/^=== Updating (.+) ===$/, '=== Updating {0} ==='], [/^Setting: (.+)$/, 'Setting: {0}'], [/^Time: (.+)$/, 'Time: {0}'],
+            [/^>> (.+) selected\. Restarting the touchscreen UI\.\.\.$/, '>> {0} selected. Restarting the touchscreen UI...'],
+            [/^ERROR: Command completed with exit code (\d+)$/, 'ERROR: Command completed with exit code {0}'],
+            [/^ERROR: Failed with exit code:? ?(\d+)$/, 'ERROR: Failed with exit code {0}']
+        ];
+        function ttLogLine(l) {
+            if (!l) return l;
+            var ex = tt(l); if (ex !== l) return ex;
+            for (var i = 0; i < LOGRX.length; i++) { var m = LOGRX[i][0].exec(l); if (m) return tt.apply(null, [LOGRX[i][1]].concat(m.slice(1).map(function (a) { return tt(a); }))); }
+            return tt(l);
+        }
+        function ttLog(t) { return String(t).split('\n').map(ttLogLine).join('\n'); }
         function showConfirmModal(title, message, onConfirm, onCancel, inputs, helpUrl) {
             $('confirm-title').textContent = title;
             $('confirm-message').textContent = message;
@@ -557,7 +1700,7 @@
                 });
                 await streamResponse(resp);
             } catch (e) {
-                appendLog(`\nERROR: ${e.message}`);
+                appendLog(`\n${tt('ERROR: {0}', tt(e.message))}`);
                 setMessage('Failed', 'var(--error)');
             } finally {
                 enableCloseButton();
@@ -672,8 +1815,8 @@
 
             if (actionConfig?.confirm) {
                 const message = typeof actionConfig.confirm === 'string'
-                    ? actionConfig.confirm
-                    : `Are you sure you want to run "${title}"?`;
+                    ? ttMsg(actionConfig.confirm)
+                    : tt('Are you sure you want to run "{0}"?', title);
                 showConfirmModal(title, message, () => doRunAction(id, title));
             } else {
                 doRunAction(id, title);
@@ -692,7 +1835,7 @@
                 await streamResponse(resp, id);
                 refreshAll();
             } catch (e) {
-                appendLog(`\nERROR: ${e.message}`);
+                appendLog(`\n${tt('ERROR: {0}', tt(e.message))}`);
                 setMessage('Failed', 'var(--error)');
                 enableCloseButton();
             }
@@ -701,16 +1844,19 @@
         async function streamResponse(resp, actionId = null) {
             const reader = resp.body.getReader();
             const decoder = new TextDecoder();
-            let fullLog = '';
+            let fullLog = '', pend = '';
 
             while (true) {
                 const { done, value } = await reader.read();
                 if (done) break;
 
                 const text = decoder.decode(value, { stream: true });
-                fullLog += text;
-                appendLog(text);
+                fullLog += text; pend += text;
+                const nl = pend.lastIndexOf('\n');
+                if (nl >= 0) { appendLog(ttLog(pend.slice(0, nl + 1))); pend = pend.slice(nl + 1); }
             }
+
+            if (pend) appendLog(ttLog(pend));
 
             // Parse last line for SUCCESS/ERROR status
             const lastLine = fullLog.trim().split('\n').pop() || '';
@@ -751,11 +1897,11 @@
             const label = Array.from(labelEl.childNodes).filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join('').trim();
             const helpUrl = selectEl.dataset.helpUrl || '';
 
-            const message = confirmMsg || `Change ${label} to "${optLabel}"?`;
-            const warning = '⚠️ Warning: Changing settings will restart services and may interrupt printing.';
+            const message = confirmMsg ? ttMsg(confirmMsg) : tt('Change {0} to "{1}"?', label, optLabel);
+            const warning = tt('⚠️ Warning: Changing settings will restart services and may interrupt printing.');
 
             showConfirmModal(
-                `Update ${label}`,
+                tt('Update {0}', label),
                 `${message}\n\n${warning}`,
                 (inputValues) => { selectEl.dataset.prevValue = value; doUpdateSetting(key, value, inputValues); },
                 () => { selectEl.value = prevValue; },
@@ -778,7 +1924,7 @@
                 await streamResponse(resp);
                 refreshAll();
             } catch (e) {
-                appendLog(`\nERROR: ${e.message}`);
+                appendLog(`\n${tt('ERROR: {0}', tt(e.message))}`);
                 setMessage('Failed', 'var(--error)');
             }
         }
@@ -809,7 +1955,7 @@
                 a.click();
                 URL.revokeObjectURL(a.href);
             } catch (e) {
-                alert('Download failed: ' + e.message);
+                alert(tt('Download failed: {0}', e.message));
             }
         }
 
