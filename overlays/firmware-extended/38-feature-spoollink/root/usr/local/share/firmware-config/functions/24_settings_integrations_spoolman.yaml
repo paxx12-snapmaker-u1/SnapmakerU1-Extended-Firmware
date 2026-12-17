@@ -97,11 +97,14 @@ settings:
         label: Spoolman Tag Storage
         description: Where SpoolLink links RFID cards to spools. Switching moves every existing link to the new store.
         help_url: http://snapmakeru1-extended-firmware.pages.dev/spoolman#card-uid-storage
-        if_cmd: test -n "$(/usr/local/bin/extended-config.py get /oem/printer_data/config/extended/extended2.cfg spoolman host '' 2>/dev/null)"
+        if_config: {file: /oem/printer_data/config/extended/extended2.cfg, section: spoolman, key: host, default: '', not: ''}
         get_cmd:
-          - bash
-          - -c
-          - /usr/local/bin/extended-config.py get /oem/printer_data/config/extended/extended2.cfg spoolman tag_store card_uids 2>/dev/null
+          - /usr/local/bin/extended-config.py
+          - get
+          - /oem/printer_data/config/extended/extended2.cfg
+          - spoolman
+          - tag_store
+          - card_uids
         options:
           card_uids:
             label: Card UIDs
