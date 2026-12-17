@@ -29,6 +29,22 @@ Patch set in `overlays/firmware-extended/13-rfid-support/patches`:
   - Adds `CARD_EVENT_TIME` (`self.reactor.monotonic()`, `float`) to `FILAMENT_INFO_STRUCT`,
     stamped in `_filament_info_update` and directly in `_handle_filament_detect_set` on every
     write to a channel's record.
+- `10-add-ntag-raw-tag-access.patch`
+  - Adds a raw tag job slot to `fm175xx_reader.py`. `raw_job_submit(channel, func)` queues
+    one job; the background thread runs it between scans and never calls the card info
+    callback. Inside a job, `raw_activate`, `raw_get_version`, `raw_read_pages` and
+    `raw_write_page` reach the tag on the job channel or the other channel of the same chip.
+    `raw_write_page` refuses every page outside 4..127. The carrier is switched off when the
+    job ends.
+  - Loads `filament_tag_writer` (in `root/`), which adds `FILAMENT_TAG_PEEK`,
+    `FILAMENT_TAG_WRITE` and `FILAMENT_TAG_CANCEL`. See
+    [Writing tags](../../../docs/design/rfid.md#writing-tags).
+
+## Tests
+
+`test/tag_writer_test.py` runs `filament_tag_writer.py` against an NTAG memory model. With
+`--reader <patched fm175xx_reader.py>` it also runs through the patched reader and its
+background thread, with the model answering the reader's frames.
 
 ## API Contract
 

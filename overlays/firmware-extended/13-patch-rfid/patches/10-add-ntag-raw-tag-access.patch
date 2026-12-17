@@ -1,0 +1,170 @@
+--- rootfs.original/home/lava/klipper/klippy/extras/fm175xx_reader.py
++++ rootfs/home/lava/klipper/klippy/extras/fm175xx_reader.py
+@@ -131,6 +131,15 @@
+ FM175XX_NTAG215_BYTES_PER_PAGE          = 4
+ FM175XX_NTAG215_TOTAL_SIZE              = 540
+ 
++# NTAG raw access for filament_tag_writer
++FM175XX_NTAG_CMD_GET_VERSION            = 0x60
++FM175XX_NTAG_CMD_READ                   = 0x30
++FM175XX_NTAG_CMD_WRITE                  = 0xA2
++FM175XX_NTAG_ACK                        = 0x0A
++FM175XX_NTAG_READ_LAST_PAGE             = 0xE6  # last page of NTAG216
++FM175XX_NTAG_WRITE_FIRST_PAGE           = 4     # first user page
++FM175XX_NTAG_WRITE_LAST_PAGE            = 127   # user page on both NTAG215 and NTAG216
++
+ # About M1 Card
+ # EEPROM
+ FM175XX_M1_CARD_EEPROM_SIZE             = 1024
+@@ -297,6 +306,10 @@
+         self.__rf_2_pin.request(consumer='rf_2_pin', type=gpiod.LINE_REQ_DIR_OUT, default_val=0)
+ 
+         self.__rst_pin = None
++        self.__raw_job = None
++        self.__raw_job_active = False
++        self.__raw_job_channel = None
++        self.__printer.load_object(config, 'filament_tag_writer')
+ 
+         self.__card_info_read_flag = 0
+         self.__card_info_clear_flag = 0
+@@ -1036,6 +1049,8 @@
+             if self.__stop_event.is_set():
+                 break
+ 
++            self._raw_job_poll()
++
+             retry_times_1 = 6
+             retry_times_2 = 8
+             retry_times_3 = 6
+@@ -1234,6 +1249,131 @@
+         except Exception as e:
+             logging.error("Param[cb] is not a callable function")
+ 
++    # Raw NTAG access, used by filament_tag_writer. One job at a time runs on
++    # the background thread between scans. It gets this reader and its channel,
++    # may use only the raw_* methods below, and never calls the card info
++    # callback. The carrier is switched off when the job ends.
++    def raw_job_submit(self, channel, func):
++        if channel < 0 or channel >= FM175XX_CHANNEL_NUMS:
++            raise ValueError("invalid channel %d" % channel)
++        if self.__raw_job is not None:
++            raise RuntimeError("RFID reader is busy with another tag job")
++        job = {'channel': channel, 'func': func, 'result': None,
++               'error': None, 'done': threading.Event()}
++        self.__raw_job = job
++        return job
++
++    def _raw_job_poll(self):
++        job = self.__raw_job
++        if job is None:
++            return
++        self.__raw_job_active = True
++        self.__raw_job_channel = job['channel']
++        try:
++            job['result'] = job['func'](self, job['channel'])
++        except Exception as e:
++            logging.exception("channel[%d]: raw tag job failed", job['channel'])
++            job['error'] = e
++        finally:
++            try:
++                self.raw_release()
++            except Exception:
++                logging.exception("channel[%d]: raw tag job cleanup failed", job['channel'])
++            self.__raw_job_active = False
++            self.__raw_job_channel = None
++            self.__raw_job = None
++            job['done'].set()
++
++    def __raw_check(self, channel=None):
++        if not self.__raw_job_active:
++            raise RuntimeError("raw tag access outside a raw job")
++        # the job channel, or the other channel on the same reader chip
++        if channel is not None and channel not in (self.__raw_job_channel,
++                                                   self.__raw_job_channel ^ 1):
++            raise ValueError("raw tag access to channel %d refused" % channel)
++
++    def __raw_transceive(self, send, bytes_to_recv, recv_crc_en):
++        cmd = Fm175xxCmdMetaData()
++        cmd.send_crc_en = FM175XX_SET
++        cmd.recv_crc_en = recv_crc_en
++        cmd.send_buff = list(send)
++        cmd.recv_buff = [0] * max(bytes_to_recv, 1)
++        cmd.bytes_to_send = len(send)
++        cmd.bits_to_send = 0
++        cmd.bits_to_recv = 0
++        cmd.bytes_to_recv = bytes_to_recv
++        cmd.timeout = 10
++        cmd.cmd = FM175XX_CMD_TRANSCEIVE
++        return self.__command_exe(cmd)
++
++    # Halt the tag and switch the carrier off
++    def raw_release(self):
++        self.__raw_check()
++        try:
++            self.__reader_a_halt()
++        finally:
++            self.__set_carrier_wave(FM175XX_CW_DISABLE)
++
++    # Power the channel's coil and select one tag.
++    # Returns (err_code, uid, sak); uid without cascade tags.
++    def raw_activate(self, channel, retry_times=3):
++        self.__raw_check(channel)
++        self.raw_release()
++        self.__select_fm175xx_obj(channel)
++        self.__select_channel(channel)
++        ret = FM175XX_ERR
++        for retry in range(retry_times):
++            self.__picc_a.reset()
++            self.__reader_a_init()
++            self.__set_carrier_wave(FM175XX_CW_ENABLE)
++            ret = self.__reader_a_activate()
++            if FM175XX_OK == ret:
++                break
++            self.__set_carrier_wave(FM175XX_CW_DISABLE)
++            time.sleep(0.05)
++        if FM175XX_OK != ret:
++            return ret, None, None
++        level = self.__picc_a.CASCADE_LEVEL
++        uid = []
++        for i in range(level + 1):
++            part = list(self.__picc_a.UID[4 * i:4 * i + 4])
++            uid += part[1:] if i < level else part
++        return FM175XX_OK, uid, self.__picc_a.SAK[level]
++
++    # NTAG GET_VERSION, 8 bytes or None
++    def raw_get_version(self):
++        self.__raw_check()
++        result = self.__raw_transceive([FM175XX_NTAG_CMD_GET_VERSION], 8, FM175XX_SET)
++        if FM175XX_OK != result.err_code or result.out_param.bytes_recved != 8:
++            return None
++        return list(result.out_param.recv_buff[0:8])
++
++    # NTAG READ, 16 bytes (4 pages from page) or None
++    def raw_read_pages(self, page):
++        self.__raw_check()
++        if not isinstance(page, int) or page < 0 or page > FM175XX_NTAG_READ_LAST_PAGE:
++            raise ValueError("NTAG read of page %r refused" % (page,))
++        result = self.__raw_transceive([FM175XX_NTAG_CMD_READ, page], 16, FM175XX_SET)
++        if FM175XX_OK != result.err_code or result.out_param.bytes_recved != 16:
++            return None
++        return list(result.out_param.recv_buff[0:16])
++
++    # NTAG WRITE of one 4-byte page. Only user pages 4..127: never the UID,
++    # lock, CC, dynamic lock, configuration or password pages.
++    def raw_write_page(self, page, data):
++        self.__raw_check()
++        if (not isinstance(page, int) or page < FM175XX_NTAG_WRITE_FIRST_PAGE
++                or page > FM175XX_NTAG_WRITE_LAST_PAGE):
++            raise ValueError("NTAG write to page %r refused" % (page,))
++        if len(data) != 4:
++            raise ValueError("NTAG page data must be 4 bytes")
++        send = [FM175XX_NTAG_CMD_WRITE, page] + [int(b) & 0xFF for b in data]
++        result = self.__raw_transceive(send, 1, FM175XX_RESET)
++        if (FM175XX_OK != result.err_code or result.out_param.bits_recved != 4
++                or (result.out_param.recv_buff[0] & 0x0F) != FM175XX_NTAG_ACK):
++            return FM175XX_CARD_WRITE_ERR
++        return FM175XX_OK
++
+     def request_read_card_info(self, channel):
+         self.__card_info_clear_flag &= ~(1 << channel) & 0xFFFFFFFF
+         self.__card_info_read_flag |= (1 << channel)

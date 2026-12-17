@@ -183,6 +183,64 @@ whose name sorts after `rfid_slot34_reduced.cfg` can override single values, e.g
 - Read tag: `FILAMENT_DT_UPDATE CHANNEL=<n>`
 - Clear tag data: `FILAMENT_DT_CLEAR CHANNEL=<n>`
 - Check current tag: `FILAMENT_DT_QUERY CHANNEL=<n>`
+- Identify or write a tag: see [Writing tags](#writing-tags)
+
+## Writing tags
+
+With Snapmaker detection, the printer writes OpenSpool tags to NTAG215 and
+NTAG216 through its own reader. It is not available with OpenRFID or External
+detection, where the Klipper reader is disabled. `CHANNEL` is `0` to `3`, the
+same channel as `FILAMENT_DT_UPDATE`.
+
+```text
+FILAMENT_TAG_PEEK CHANNEL=0
+FILAMENT_TAG_WRITE CHANNEL=0 UID=04A1B2C3D4E5F6 TYPE=PLA COLOR=FF0000 BRAND=Generic SUBTYPE=Basic MIN_TEMP=190 MAX_TEMP=220 BED_MIN_TEMP=50 BED_MAX_TEMP=60
+FILAMENT_TAG_PEEK CHANNEL=0
+FILAMENT_DT_UPDATE CHANNEL=0
+```
+
+- `FILAMENT_TAG_PEEK CHANNEL=<n>` reports the tag's `UID`, its type, its
+  content (`empty`, `OpenSpool <brand> <type> <subtype> #<colour>`, or
+  `other data`) and whether it can be written
+- `FILAMENT_TAG_WRITE CHANNEL=<n> UID=<hex> TYPE=<type> COLOR=<RRGGBB>` writes
+  one OpenSpool record. Optional: `BRAND` (default `Generic`), `SUBTYPE`,
+  `MIN_TEMP`, `MAX_TEMP`, `BED_MIN_TEMP`, `BED_MAX_TEMP`, `ALPHA` (0 to 255),
+  `WEIGHT` (g), `DIAMETER` (mm), `ADDITIONAL_COLORS` (up to 4, comma
+  separated `RRGGBB`), `OVERWRITE=1`. The command returns when the write starts;
+  the result is printed to the console when it ends
+- `FILAMENT_TAG_CANCEL` stops a running write before its next page
+
+Progress is in the `filament_tag_writer` printer object: `state` (`idle`,
+`peek`, `writing`, `done`, `failed`, `cancelled`), `channel`, `uid`,
+`progress`, `total` and `message`.
+
+The written tag is not loaded into the filament slot. Run
+`FILAMENT_DT_UPDATE CHANNEL=<n>` to read it as a normal tag.
+
+Rules:
+
+- Commands are refused unless `print_stats` reports `standby`, `complete`,
+  `cancelled` or `error`. The state is checked when the command runs, when the
+  reader starts the job, and before every page write
+- `UID` must be the one `FILAMENT_TAG_PEEK` reported. It is checked each time
+  the tag is selected. A channel where two tags answer is refused
+- Channels `0` and `1` share one reader chip, as do `2` and `3`. A tag that also
+  answers on the other channel of the pair is refused
+- Only NTAG215 and NTAG216 are written, identified by `GET_VERSION` and a
+  capability container of `E1 10 3E 00` or `E1 10 6D 00`. NTAG213, MIFARE
+  Classic, tags with lock bits set and tags with password protection below page
+  128 are refused
+- Only pages 4 to 127 are written, which limits the record to 496 bytes on both
+  types. Pages 0 to 3, the lock bytes, the configuration and the password pages
+  are never written
+- A tag that already holds data is refused without `OVERWRITE=1`
+- Page 4 is first set to an empty NDEF message, then pages 5 onwards are
+  written, then page 4. Every page is read back after it is written, and the
+  whole record is read back and parsed at the end. A write that stops before
+  the last page 4 write leaves a tag that reads as empty, or unchanged if it
+  stops on the first write
+- Tag access runs on the reader thread between normal reads. It does not
+  change the filament slot or `CARD_EVENT_TIME`
 
 ## Troubleshooting
 
