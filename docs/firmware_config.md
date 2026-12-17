@@ -14,7 +14,14 @@ The extended firmware provides two ways to configure firmware behavior:
 
 ## Firmware Config Web Interface
 
-Access the Firmware Config tool at `http://<printer-ip>/firmware-config/`
+Access the Firmware Config tool at `http://<printer-ip>/firmware-config/`, or
+with **Firmware Config** in the top bar of Fluidd and Mainsail. The button leads
+to this printer's Firmware Config, so Fluidd hides it while its printer switcher
+shows another printer.
+
+| Fluidd | Mainsail |
+| --- | --- |
+| ![Firmware Config in the Fluidd top bar](screenshots/firmware-config-topbar.png) | ![Firmware Config in the Mainsail top bar](screenshots/firmware-config-topbar-mainsail.png) |
 
 **Note:** The Firmware Config interface is only available when Advanced Mode is enabled. On the printer touchscreen, go to **Settings > Maintenance > Advanced Mode** and enable it, then restart the printer.
 
