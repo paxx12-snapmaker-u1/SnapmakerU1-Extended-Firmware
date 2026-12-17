@@ -204,7 +204,7 @@
         // Global state
         let selectedFile = null;
         let actionsData = [];
-        let settingsLoadId = 0;
+        let activeRefresh;
         let currentAction = '';
         const showHidden = new URLSearchParams(window.location.search).has('hidden') || window.location.hash.includes('hidden');
 
@@ -249,10 +249,11 @@
         // Data Loading Functions
         // ========================================
 
-        async function loadStatus() {
+        async function loadStatus(signal) {
             const container = $('status-container');
             try {
-                const status = await (await apiFetch('api/status')).json();
+                const status = await (await apiFetch('api/status', { signal })).json();
+                if (signal !== activeRefresh.signal) return;
 
                 container.innerHTML = Object.entries(status)
                     .filter(([_, section]) => !section.hidden || showHidden)
@@ -266,14 +267,16 @@
                     </div>`;
                 }).join('');
             } catch (e) {
+                if (signal !== activeRefresh.signal) return;
                 container.innerHTML = `<div class="loading" style="color:var(--error)">Error: ${e.message}</div>`;
             }
         }
 
-        async function loadLinks() {
+        async function loadLinks(signal) {
             const container = $('links-container');
             try {
-                const links = await (await apiFetch('api/links')).json();
+                const links = await (await apiFetch('api/links', { signal })).json();
+                if (signal !== activeRefresh.signal) return;
 
                 container.innerHTML = links.map(link =>
                     `<a class="link-item" href="${link.url}" target="_blank">
@@ -282,15 +285,18 @@
                     </a>`
                 ).join('');
             } catch (e) {
+                if (signal !== activeRefresh.signal) return;
                 container.innerHTML = `<div class="loading" style="color:var(--error)">Error: ${e.message}</div>`;
             }
         }
 
-        async function loadActions(containerId, apiPath, cardId) {
+        async function loadActions(signal, containerId, apiPath, cardId) {
             const container = $(containerId);
             const card = cardId ? $(cardId) : null;
+            container.innerHTML = '<div class="loading">Loading actions…</div>';
             try {
-                const grouped = await (await apiFetch(apiPath)).json();
+                const grouped = await (await apiFetch(apiPath, { signal })).json();
+                if (signal !== activeRefresh.signal) return;
 
                 if (card) {
                     if (Object.keys(grouped).length === 0) {
@@ -317,18 +323,19 @@
                     </div>`
                 ).join('');
             } catch (e) {
+                if (signal !== activeRefresh.signal) return;
                 if (card) card.style.display = 'block';
                 container.innerHTML = `<div class="loading" style="color:var(--error)">Error: ${e.message}</div>`;
             }
         }
 
         async function loadSettings() {
-            const loadId = ++settingsLoadId;
+            const { signal } = activeRefresh;
             const container = $('settings-container');
             const card = container.closest('.card');
             try {
-                const grouped = await (await apiFetch('api/settings', { cache: 'no-store' })).json();
-                if (loadId !== settingsLoadId) return false;
+                const grouped = await (await apiFetch('api/settings', { signal, cache: 'no-store' })).json();
+                if (signal !== activeRefresh.signal) return false;
                 const groups = Object.entries(grouped);
 
                 if (groups.length === 0) {
@@ -357,7 +364,7 @@
                     </div>`
                 ).join('');
             } catch (e) {
-                if (loadId === settingsLoadId) {
+                if (signal === activeRefresh.signal) {
                     card.style.display = 'block';
                     const error = document.createElement('div');
                     error.className = 'loading';
@@ -678,11 +685,12 @@
         // ========================================
 
         function runAction(id) {
-            currentAction = id;
             const actionConfig = actionsData.find(a => a.id === id);
-            const title = actionConfig?.label || id;
+            if (!actionConfig) return;
+            currentAction = id;
+            const title = actionConfig.label || id;
 
-            if (actionConfig?.confirm) {
+            if (actionConfig.confirm) {
                 const message = typeof actionConfig.confirm === 'string'
                     ? actionConfig.confirm
                     : `Are you sure you want to run "${title}"?`;
@@ -845,10 +853,12 @@
         // Refresh All
         // ========================================
 
-        let pageRefreshId = 0;
-
         function refreshAll() {
-            const refreshId = ++pageRefreshId;
+            activeRefresh?.abort();
+            const refresh = new AbortController();
+            activeRefresh = refresh;
+            const { signal } = refresh;
+            const timeout = setTimeout(() => refresh.abort(), 30000);
             const btn = document.querySelector('h1 .btn');
             btn.innerHTML = '<span class="spinner"></span> Refresh';
             btn.disabled = true;
@@ -856,12 +866,13 @@
             const settings = loadSettings();
             Promise.allSettled([
                 settings,
-                loadStatus(),
-                loadLinks(),
-                loadActions('quick-actions-container', 'api/quick-actions', 'quick-actions-card'),
-                loadActions('actions-container', 'api/actions')
+                loadStatus(signal),
+                loadLinks(signal),
+                loadActions(signal, 'quick-actions-container', 'api/quick-actions', 'quick-actions-card'),
+                loadActions(signal, 'actions-container', 'api/actions')
             ]).then(() => {
-                if (refreshId !== pageRefreshId) return;
+                clearTimeout(timeout);
+                if (refresh !== activeRefresh) return;
                 btn.innerHTML = '&#x21bb; Refresh';
                 btn.disabled = false;
             });
