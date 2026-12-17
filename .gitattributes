@@ -1,0 +1,2 @@
+# Linux builds need LF even for extensionless and sourced scripts.
+* text=auto eol=lf
