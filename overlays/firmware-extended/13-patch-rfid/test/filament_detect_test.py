@@ -6,6 +6,7 @@
 import sys
 import time
 import argparse
+import urllib.error
 
 import filament_detect as fd
 
@@ -15,6 +16,7 @@ RFID_TYPE      = "PLA"
 RFID_SUBTYPE   = "Basic"
 RFID_COLOR     = "FF0000"
 RFID_CARD_UID  = [0xA1, 0xB2, 0xC3, 0xD4]
+RFID2_CARD_UID = [0x11, 0x22, 0x33, 0x44]
 
 USER_VENDOR  = "Overture"
 USER_TYPE    = "PETG"
@@ -195,6 +197,89 @@ def main():
     rfid, ptc = get_state(host)
     expect("CARD_EVENT_TIME is still stamped on a clear (it marks detection activity, not tag content)")
     check("rfid.CARD_EVENT_TIME > 0 after clear", rfid.get("CARD_EVENT_TIME", 0) > 0, True)
+
+    section("Step 8: reject the same CARD_UID on another channel")
+    reset(host)
+    fd.cmd_clear_rfid(host, 1)
+    op(f"set-rfid channel=0 with CARD_UID={RFID_CARD_UID}")
+    fd.cmd_set_rfid(host, 0, RFID_VENDOR, RFID_TYPE, RFID_SUBTYPE, RFID_COLOR,
+                    card_uid=RFID_CARD_UID)
+    op(f"set-rfid channel=1 with the same CARD_UID={RFID_CARD_UID}")
+    try:
+        result = fd.post(host, "filament_detect/set", {
+            "channel": 1,
+            "info": {
+                "VENDOR": RFID_VENDOR,
+                "MAIN_TYPE": RFID_TYPE,
+                "SUB_TYPE": RFID_SUBTYPE,
+                "RGB_1": int(RFID_COLOR, 16),
+                "CARD_UID": RFID_CARD_UID,
+            },
+        })
+        check("duplicate CARD_UID rejected", result.get("state") == "error", True)
+    except urllib.error.HTTPError:
+        check("duplicate CARD_UID rejected", True, True)
+    section("Step 9: bare/UID-only set must not wipe an official slot (847/722)")
+    reset(host)
+    op(f"set-rfid channel=0  {RFID_VENDOR} {RFID_TYPE} {RFID_SUBTYPE}  CARD_UID={RFID_CARD_UID}")
+    fd.cmd_set_rfid(host, 0, RFID_VENDOR, RFID_TYPE, RFID_SUBTYPE, RFID_COLOR, card_uid=RFID_CARD_UID)
+    rfid, ptc = get_state(host)
+    expect("slot is official before the failed-scan posts")
+    check_rfid(rfid, RFID_VENDOR, RFID_TYPE, RFID_SUBTYPE, True, RFID_COLOR, card_uid=RFID_CARD_UID)
+    check_ptc(ptc,   RFID_VENDOR, RFID_TYPE, RFID_SUBTYPE, True, RFID_COLOR)
+    op("bare post channel=0 (models not_present_exporter after a failed re-scan)")
+    fd.cmd_bare_post(host, 0)
+    rfid, ptc = get_state(host)
+    expect("bare post is a no-op on an official slot: RFID and config unchanged")
+    check_rfid(rfid, RFID_VENDOR, RFID_TYPE, RFID_SUBTYPE, True, RFID_COLOR, card_uid=RFID_CARD_UID)
+    check_ptc(ptc,   RFID_VENDOR, RFID_TYPE, RFID_SUBTYPE, True, RFID_COLOR)
+    op(f"UID-only post channel=0, same UID (models parse_error_exporter)")
+    fd.cmd_set_uid_only(host, 0, RFID_CARD_UID)
+    rfid, ptc = get_state(host)
+    expect("UID-only post records the UID but leaves print_task_config alone")
+    check("rfid.CARD_UID", rfid.get("CARD_UID"), RFID_CARD_UID)
+    check_ptc(ptc,   RFID_VENDOR, RFID_TYPE, RFID_SUBTYPE, True, RFID_COLOR)
+    op(f"UID-only post channel=0, different UID (models a swapped-in undecodable tag)")
+    fd.cmd_set_uid_only(host, 0, RFID2_CARD_UID)
+    rfid, ptc = get_state(host)
+    expect("new UID recorded, print_task_config still holds the good spool")
+    check("rfid.CARD_UID", rfid.get("CARD_UID"), RFID2_CARD_UID)
+    check_ptc(ptc,   RFID_VENDOR, RFID_TYPE, RFID_SUBTYPE, True, RFID_COLOR)
+    op("explicit clear channel=0")
+    fd.cmd_clear_rfid(host, 0)
+    rfid, ptc = get_state(host)
+    expect("explicit clear still wipes the official slot")
+    check_rfid(rfid, "NONE", "NONE", "NONE", False)
+    check_ptc(ptc,   "NONE", "NONE", "NONE", False)
+    op(f"set-user channel=0  {USER_VENDOR} {USER_TYPE} {USER_SUBTYPE}  #{USER_COLOR}")
+    fd.cmd_set_user(host, 0, USER_VENDOR, USER_TYPE, USER_SUBTYPE, USER_COLOR)
+    op("bare post channel=0 (models a failed 'read spool tags' after a manual assignment)")
+    fd.cmd_bare_post(host, 0)
+    rfid, ptc = get_state(host)
+    expect("bare post leaves the manual assignment alone")
+    check_ptc(ptc,   USER_VENDOR, USER_TYPE, USER_SUBTYPE, False, USER_COLOR)
+    section("Step 10: derive SKU from CARD_UID when no SKU is posted")
+    reset(host)
+    op(f"set-rfid channel=0 with CARD_UID={RFID_CARD_UID}, no SKU")
+    fd.cmd_set_rfid(host, 0, RFID_VENDOR, RFID_TYPE, RFID_SUBTYPE, RFID_COLOR,
+                    card_uid=RFID_CARD_UID)
+    rfid, ptc = get_state(host)
+    expect("SKU is derived from the UID: non-zero and stable across identical sets")
+    sku_a = rfid.get("SKU")
+    check("rfid.SKU derived (non-zero)", sku_a is not None and sku_a != 0, True)
+    op(f"set-rfid channel=0 again with the same CARD_UID={RFID_CARD_UID}")
+    fd.cmd_set_rfid(host, 0, RFID_VENDOR, RFID_TYPE, RFID_SUBTYPE, RFID_COLOR,
+                    card_uid=RFID_CARD_UID)
+    rfid, ptc = get_state(host)
+    check("rfid.SKU stable for the same UID", rfid.get("SKU"), sku_a)
+    op("set-rfid channel=0 with a different CARD_UID, no SKU")
+    other_uid = [0x11, 0x22, 0x33, 0x44]
+    fd.cmd_set_rfid(host, 0, RFID_VENDOR, RFID_TYPE, RFID_SUBTYPE, RFID_COLOR,
+                    card_uid=other_uid)
+    rfid, ptc = get_state(host)
+    check("rfid.SKU differs for a different UID", rfid.get("SKU") != sku_a, True)
+    check("rfid.SKU non-zero for the other UID",
+          rfid.get("SKU") is not None and rfid.get("SKU") != 0, True)
 
     print(f"\n{'OK' if _failures == 0 else 'FAILED'}  {_passes} passed, {_failures} failed")
     sys.exit(0 if _failures == 0 else 1)
