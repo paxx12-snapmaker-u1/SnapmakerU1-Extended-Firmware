@@ -33,7 +33,7 @@
          self.enabled = config.getboolean('enabled', True)
          if not self.enabled:
              return
-@@ -319,11 +338,30 @@
+@@ -319,11 +338,33 @@
  
      def __ready(self):
          # Threading
@@ -62,10 +62,13 @@
 +            if self.__hw_released:
 +                return
 +            self.__hw_released = True
++            self.__release_pins()
++
++    def __release_pins(self):
          try:
              self.__soc_rst_pin.release()
          except Exception:
-@@ -520,12 +558,15 @@
+@@ -520,12 +561,15 @@
              # timeout
              new_time = time.time() * 1000
              if (new_time - last_time > 50 + cmd.timeout):
@@ -81,7 +84,7 @@
                  self.__register_write(FM175XX_COM_IRQ_REG, 0x01)
                  result = FM175XX_CARD_TIMER_ERR
                  break
-@@ -1036,6 +1077,8 @@
+@@ -1036,6 +1080,8 @@
              if self.__stop_event.is_set():
                  break
  
@@ -90,7 +93,7 @@
              retry_times_1 = 6
              retry_times_2 = 8
              retry_times_3 = 6
-@@ -1234,6 +1277,229 @@
+@@ -1234,6 +1280,229 @@
          except Exception as e:
              logging.error("Param[cb] is not a callable function")
  
