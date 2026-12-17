@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware */
+/* SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12 */
+
+/* The Firmware Config link in the Fluidd and Mainsail top bar (topbar.js).
+   `all: unset` drops the app's own link styles; the colour follows the bar. */
+a.fwcfg-tb,
+a.fwcfg-tb:visited {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  margin: 0 4px;
+  padding: 0 12px;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  border-radius: 18px;
+  color: inherit !important;
+  font: 600 13px/1 system-ui, sans-serif;
+  letter-spacing: 0.2px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+a.fwcfg-tb:hover {
+  background: rgba(127, 127, 127, 0.16);
+}
+
+a.fwcfg-tb:focus-visible {
+  outline: 2px solid #2b5cd6;
+  outline-offset: 1px;
+}
+
+/* Narrow windows: the icon only */
+@media (max-width: 600px) {
+  a.fwcfg-tb {
+    padding: 0 11px;
+  }
+
+  a.fwcfg-tb .t {
+    display: none;
+  }
+}

@@ -4,7 +4,7 @@ title: Firmware Upgrade Channels
 
 # Firmware Upgrade Channels
 
-Controls how the stock `unisrv` firmware-update check behaves, via the
+Controls how the stock `unisrv` firmware-update check behaves. Configure the channel via **Integrations → Firmware Upgrade** in Firmware Config, or via the
 `components.upgrade` setting in `extended/extended2.cfg`.
 
 Stock firmware periodically asks `https://id.snapmaker.com/api/device/firmware/latest`
@@ -32,6 +32,34 @@ upgrade: none   # or: stable, testing, develop
 - **develop** — same mirror, but tracks the latest build off the `develop`
   branch — whatever is queued for the next release, ahead of any tag.
 
+## Upstream builds only
+
+Upgrades are only available on release builds of
+[`paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware`](https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware).
+Each image stores one mirror endpoint in `/etc/FIRMWARE_UPGRADE_URL` and asks
+it for every channel. The release workflow that builds the image sets it from a
+repository variable:
+
+| Build | Repository variable |
+|-------|---------------------|
+| release (`pre_release.yaml`) | `FIRMWARE_UPGRADE_URL` |
+| rolling `develop` (`develop.yaml`) | `FIRMWARE_UPGRADE_DEVELOP_URL` |
+
+An image without `/etc/FIRMWARE_UPGRADE_URL` (a fork's release, a pull request build or a local
+`make build`) has no upgrades: the setting and the quick actions are hidden,
+and the update check stays blocked as if `none` were selected.
+
+To test upgrades in a local build, set `FIRMWARE_UPGRADE_URL`:
+
+```bash
+FIRMWARE_UPGRADE_URL=https://snapmakeru1-extended-firmware.pages.dev/api/device/firmware/latest \
+  ./dev.sh make build PROFILE=extended OUTPUT_FILE=firmware/U1_extended.bin
+```
+
+If the mirror is asked about a build profile it never publishes, it returns an
+error. It can be configured to answer that the printer is already up to date
+instead.
+
 ## What is being sent
 
 When `stable`, `testing`, or `develop` is selected, `unisrv`'s update-check
@@ -44,10 +72,14 @@ request is rewritten to the mirror with the following query parameters:
 | `build_version` | `/etc/BUILD_VERSION` — this project's `git describe` string | `0.9.0-paxx12-1-gabcdef0` |
 | `build_profile` | `/etc/BUILD_PROFILE` — the build profile used | `extended` |
 
-The rolling `extended-multiace` profile is only published on the `develop`
-channel. Use that channel for updates on this experimental image; stable and
-testing releases do not include a matching multiACE image. The updater keeps
-the current build profile when selecting a firmware asset.
+The updater always keeps the current build profile when selecting a firmware
+asset. If the selected channel has no image for that profile, it falls back to
+the next less-stable channel that has one, in the order `stable` → `testing` →
+`develop`. For example, the rolling `extended-multiace` and `extended-afc`
+profiles are only published on `develop`, so a printer running one of them is
+offered the `develop` build even on `stable` or `testing`. "Check for Firmware
+Upgrade" prints a note when this happens. Once a profile is published on the
+selected channel, that channel's build is offered again.
 
 The device's own `Authorization: Bearer` token is stripped before the
 request is sent, so no Snapmaker account credentials reach the mirror.

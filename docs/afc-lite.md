@@ -54,7 +54,7 @@ To provide an ability to manage U1 extruders via `Fluidd/Mainsail` interface.
 
 ## Enabling/Disabling
 
-Enable via Fluidd/Mainsail settings under **Tweaks > AFC Stub**, or manually:
+Enable via Fluidd/Mainsail settings under **Integrations > AFC Lite via Fluidd/Mainsail**, or manually:
 
 ```bash
 ln -sf /usr/local/share/firmware-config/tweaks/klipper/afc.cfg \
