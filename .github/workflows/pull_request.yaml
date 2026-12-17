@@ -28,6 +28,9 @@ jobs:
         fetch-depth: 0
         submodules: recursive
 
+    - name: Test RFID reader mapping
+      run: python3 -m unittest discover -s overlays/firmware-extended/13-patch-rfid/test -p test_rfid_reader_mapping.py -v
+
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v3
 
