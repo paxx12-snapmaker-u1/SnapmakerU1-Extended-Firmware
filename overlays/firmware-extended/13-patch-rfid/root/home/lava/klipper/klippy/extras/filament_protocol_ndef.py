@@ -121,6 +121,8 @@ def ndef_parse(data_buf):
 
                     id_len = 0
                     if il_flag:
+                        if ndef_offset >= len(ndef_data):
+                            break
                         id_len = ndef_data[ndef_offset]
                         ndef_offset += 1
 

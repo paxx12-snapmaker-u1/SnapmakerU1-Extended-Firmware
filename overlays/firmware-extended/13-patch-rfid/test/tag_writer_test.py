@@ -490,6 +490,20 @@ def test_parser_lengths():
     got = w.parse_tag_image(image[:540])
     check("NTAG216 525-byte message cut at the 540-byte scan read: first record parses",
           (got or {}).get('MAIN_TYPE'), 'PETG')
+    # Review case: the read ends inside the header of a trailing record, as
+    # 59 01 02 | (ID length cut off) after a 517-byte first record
+    json_ = w.build_openspool_payload(dict(type='PETG', color_hex='123456', brand='Big'))
+    bad = []
+    for header in (0x59, 0x49, 0x51, 0x41):  # SR or not, IL or not
+        for left in range(1, 9):  # bytes of the trailing record in the read
+            body = json_ + b' ' * (520 - left - 22 - len(json_))
+            first = [0x82, 16] + list(len(body).to_bytes(4, 'big')) + list(w.MIME_TYPE) + list(body)
+            msg = first + ([header, 0x01, 0x02, 0x00, 0x00, 0x00, 0x00, 0x01] + [0x54] * 8)[:left + 8]
+            image = head216 + [0x03, 0xFF] + list(len(msg).to_bytes(2, 'big')) + msg + [0xFE]
+            if (w.parse_tag_image(image[:540]) or {}).get('MAIN_TYPE') != 'PETG':
+                bad.append((hex(header), left))
+    check("trailing record cut after 1-8 header bytes (SR/IL mixes): first record still parses",
+          bad, [])
 
 def test_inputs():
     print("parameters")
