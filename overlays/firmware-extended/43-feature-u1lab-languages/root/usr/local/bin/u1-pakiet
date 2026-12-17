@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+# U1LAB · Snapmaker U1 screen languages from a USB stick · (c) 2026 U1LAB
+"""U1 language files: u1-pakiet rozpoznaj|instaluj <plik>, u1-pakiet lista, u1-pakiet usun <kod>.
+A language file contains data only (JSON); nothing in it is executed."""
+import hashlib, io, json, os, re, shutil, sys, tarfile, tempfile
+sys.dont_write_bytecode = True
+_tu = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [_tu, os.path.dirname(_tu)]
+
+BAZA = os.environ.get("U1_BAZA", "/userdata/u1lab/jezyki")
+MAGIC = b"U1LANG1\n"
+FABRYCZNE = {"en-GB", "zh-CN", "zh-TW", "ru-RU", "de-DE", "he-IL", "fr-FR", "tr-TR", "es-ES"}
+MAX_JEZ, MAX_PLIK, MAX_PAKIET = 2, 1 << 20, 8 << 20
+WZORZEC = os.environ.get("U1_WZORZEC", "/home/lava/resource")      # English reference and screen fonts
+
+class Zly(Exception): pass
+ZLY_PLIK = "wrong or damaged language file"
+
+def offset_danych(f):
+    """Data starts right after the upfile header; the marker must be within the first 4 KB."""
+    f.seek(0); glowa = f.read(4096); i = glowa.find(MAGIC)
+    if i < 0: raise Zly("this is not a language file")
+    return i
+
+def czytaj(sciezka):
+    with open(sciezka, "rb") as f:
+        i = offset_danych(f); f.seek(i + len(MAGIC))
+        naglowek = f.read(74)          # 8 characters of length, space, 64 characters of sha256, newline
+        m = re.fullmatch(rb"([0-9]{8}) ([0-9a-f]{64})\n", naglowek)
+        if not m or not 0 < int(m[1]) <= MAX_PAKIET: raise Zly("damaged file header")
+        dane = f.read(int(m[1]))
+    if len(dane) != int(m[1]) or hashlib.sha256(dane).hexdigest() != m[2].decode(): raise Zly("checksum mismatch, the file is damaged")
+    pliki = {}
+    try:
+        with tarfile.open(fileobj=io.BytesIO(dane), mode="r:gz") as t:
+            for c in t:
+                if not c.isfile() or c.size > MAX_PLIK or c.name in pliki or len(pliki) > 20: raise Zly("unsupported content")
+                pliki[c.name] = t.extractfile(c).read()
+        man = json.loads(pliki.pop("manifest.json"))
+        assert man["format"] == 1
+        jez = [(str(x["code"]), str(x["label"])) for x in man["languages"]]
+    except Zly: raise
+    except Exception: raise Zly("damaged content")
+    if not 1 <= len(jez) <= MAX_JEZ or len({c for c, _ in jez}) != len(jez): raise Zly(f"at most {MAX_JEZ} added languages")
+    for kod, nazwa in jez:
+        if not re.fullmatch(r"[a-z]{2}-[A-Z]{2}", kod) or kod in FABRYCZNE: raise Zly("language code not allowed")
+        if not nazwa or len(nazwa.encode()) > 30 or not nazwa.isprintable(): raise Zly("language name not allowed")
+    chciane = {n for k, _ in jez for n in (f"locales/{k}.json", f"text/exception_{k}.json")}
+    if set(pliki) != chciane: raise Zly("files are missing or unexpected")
+    for n, d in pliki.items():
+        try: assert isinstance(json.loads(d.decode("utf-8")), (dict, list))
+        except Exception: raise Zly("invalid JSON: " + n)
+    return jez, pliki
+
+def lista():
+    try:
+        with open(os.path.join(BAZA, "lista.txt"), encoding="utf-8") as f:
+            return [tuple(w.rstrip("\n").split("\t", 1)) for w in f if "\t" in w]
+    except FileNotFoundError: return []
+
+def zapisz(jez, pliki, usun=()):
+    """Builds a new directory alongside and swaps it in at once; old languages stay (except removed ones)."""
+    stare = dict(lista()); nowe = {k: v for k, v in stare.items() if k not in usun}; nowe.update(dict(jez))
+    if jez and len(nowe) > MAX_JEZ: raise Zly(f"at most {MAX_JEZ} added languages, remove one first")
+    tmp, old = BAZA + ".nowy", BAZA + ".stary"
+    shutil.rmtree(tmp, ignore_errors=True); shutil.rmtree(old, ignore_errors=True)
+    os.makedirs(tmp + "/locales"); os.makedirs(tmp + "/text")
+    for kod in nowe:
+        for n in (f"locales/{kod}.json", f"text/exception_{kod}.json"):
+            with open(os.path.join(tmp, n), "wb") as f:
+                f.write(pliki[n] if n in pliki else open(os.path.join(BAZA, n), "rb").read())
+    with open(tmp + "/lista.txt", "w", encoding="utf-8") as f:
+        f.writelines(f"{k}\t{v}\n" for k, v in nowe.items())
+    os.sync()
+    if os.path.isdir(BAZA): os.rename(BAZA, old)
+    os.rename(tmp, BAZA); shutil.rmtree(old, ignore_errors=True); os.sync()
+
+def sprawdz_tresc(jez, pliki):
+    """Compare with the printer's English reference. Without the checker or the reference nothing is installed."""
+    try: from sprawdz_jezyk import sprawdz
+    except ImportError: raise Zly("translation check is missing, nothing installed")
+    for kod, _ in jez:
+        with tempfile.TemporaryDirectory() as d:
+            for n, nazwa in ((f"locales/{kod}.json", f"{kod}.json"), (f"text/exception_{kod}.json", f"exception_{kod}.json")):
+                with open(os.path.join(d, nazwa), "wb") as f: f.write(pliki[n])
+            bledy = sprawdz(kod, d, WZORZEC)
+        if bledy: raise Zly(ZLY_PLIK)
+
+def main(a):
+    if a[:1] == ["lista"]:
+        for k, v in lista(): print(k, v)
+        return 0
+    if len(a) != 2: print(__doc__, file=sys.stderr); return 64
+    try:
+        if a[0] == "rozpoznaj":
+            with open(a[1], "rb") as f: offset_danych(f)
+        elif a[0] == "instaluj":
+            try: jez, pliki = czytaj(a[1])
+            except Zly: raise Zly(ZLY_PLIK)
+            if len(set(dict(lista())) | {k for k, _ in jez}) > MAX_JEZ: raise Zly(f"at most {MAX_JEZ} added languages, remove one first")
+            sprawdz_tresc(jez, pliki); zapisz(jez, pliki); print("installed:", ", ".join(k for k, _ in jez))
+        elif a[0] == "usun":
+            if a[1] not in dict(lista()): raise Zly("no such added language")
+            zapisz([], {}, usun={a[1]}); print("removed:", a[1])
+        else: return 64
+    except (Zly, OSError) as e:
+        print("ERROR:", e, file=sys.stderr); return 1
+    return 0
+
+sys.exit(main(sys.argv[1:]))

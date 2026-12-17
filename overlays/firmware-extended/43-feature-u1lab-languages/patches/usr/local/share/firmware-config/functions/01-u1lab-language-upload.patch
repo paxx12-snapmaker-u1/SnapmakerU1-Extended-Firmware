@@ -1,0 +1,20 @@
+--- a/30_upgrade.yaml
++++ b/30_upgrade.yaml
+@@ -52,7 +52,7 @@
+ 
+     size=$(stat -c%s /userdata/url_upgrade.bin 2>/dev/null || wc -c < /userdata/url_upgrade.bin)
+     min_size=$((50 * 1024 * 1024))
+-    if [ "$size" -lt "$min_size" ]; then
++    if [ "$size" -lt "$min_size" ] && ! /usr/local/bin/u1-pakiet rozpoznaj /userdata/url_upgrade.bin 2>/dev/null; then
+       echo "ERROR: Downloaded file is only $(($size / 1024)) KB — expected at least 50 MB for a firmware file."
+       echo "The URL may have returned an error page instead of a valid firmware file."
+       rm -f /userdata/url_upgrade.bin
+@@ -99,7 +99,7 @@
+ 
+     size=$(stat -c%s "$1" 2>/dev/null || wc -c < "$1")
+     min_size=$((50 * 1024 * 1024))
+-    if [ "$size" -lt "$min_size" ]; then
++    if [ "$size" -lt "$min_size" ] && ! /usr/local/bin/u1-pakiet rozpoznaj "$1" 2>/dev/null; then
+       echo "ERROR: Uploaded file is only $(($size / 1024)) KB — expected at least 50 MB for a firmware file."
+       rm -f "$1"
+       exit 1
