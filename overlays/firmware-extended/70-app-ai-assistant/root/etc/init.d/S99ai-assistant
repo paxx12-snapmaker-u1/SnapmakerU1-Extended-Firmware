@@ -1,0 +1,109 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
+
+# Ask AI: the ai-assistant daemon (127.0.0.1:9092, published by nginx at
+# /assistant/api/), and the nginx snippet that injects the Ask AI button into every
+# page. Both only when the assistant is enabled in extended2.cfg (`mode` other than
+# "none"). The daemon reads no file of its own: its settings are given here, from
+# extended2.cfg, on its command line.
+
+NAME="ai-assistant"
+# this firmware's part: inject.js, the documents, and the plugins of the U1 and of each feature
+SHAREDIR="/usr/local/share/printer-ai-assistant"
+PIDFILE="/var/run/$NAME.pid"
+LOGFILE="/home/lava/printer_data/logs/ai-assistant.log"
+STATE_DIR="/home/lava/printer_data/ai-assistant"
+# The user's own files, editable in Fluidd's config editor
+USER_DIR="/home/lava/printer_data/config/ai-assistant"
+INJECT_CONF="/etc/nginx/fluidd.d/ai-assistant-inject.conf"
+
+EXTENDED_CFG="/home/lava/printer_data/config/extended/extended2.cfg"
+get() { /usr/local/bin/extended-config.py get "$EXTENDED_CFG" ai_assistant "$1" "$2"; }
+MODE=$(get mode none)
+# PROVISIONAL cgroup cap, not measured on a U1. `memory_limit` in extended2.cfg overrides it.
+MEMORY_LIMIT=$(get memory_limit "300M")
+
+start_daemon() {
+    set -- --listen 127.0.0.1:9092 \
+        --moonraker http://127.0.0.1:7125 \
+        --moonraker-socket /home/lava/printer_data/comms/moonraker.sock \
+        --moonraker-db /home/lava/printer_data/database/moonraker-sql.db \
+        --web http://127.0.0.1 \
+        --camera internal=http://127.0.0.1/webcam/snapshot.jpg \
+        --camera usb=http://127.0.0.1/webcam2/snapshot.jpg \
+        --state-dir "$STATE_DIR" --user-dir "$USER_DIR" --logs-dir /home/lava/printer_data/logs \
+        --docs "$SHAREDIR/llms" --docs-d "$SHAREDIR/llms.d" --prompt "$SHAREDIR/llms/prompt.md" \
+        --plugins-d "$SHAREDIR/plugins.d" --printer-name "Snapmaker U1" \
+        --settings-url "/firmware-config/#setting-ai_assistant" --settings-label "Firmware Config"
+    if [ "$MODE" = "api" ]; then
+        KEY=$(get llm_key "")
+        [ "$KEY" = "-" ] && KEY=""  # firmware-config needs a value: "-" is no key
+        set -- "$@" --llm-url "$(get llm_url "")" --llm-key "$KEY" --llm-model "$(get llm_model "")"
+    fi
+    # sh -c: $0 is the log file, "$@" the arguments, each word as it is (a key may
+    # contain anything); exec keeps the PID that start-stop-daemon records.
+    start-stop-daemon -S -b -m -p "$PIDFILE" -c lava --startas /bin/sh -- -c \
+        'exec nice -n 15 /usr/local/bin/ai-assistant "$@" >>"$0" 2>&1' "$LOGFILE" "$@"
+}
+
+nginx_inject() {
+    if [ "$1" = "on" ]; then
+        [ -L "$INJECT_CONF" ] && return 0
+        ln -sf "$SHAREDIR/nginx-inject.conf" "$INJECT_CONF"
+    else
+        [ -e "$INJECT_CONF" ] || [ -L "$INJECT_CONF" ] || return 0
+        rm -f "$INJECT_CONF"
+    fi
+    nginx -t -q 2>/dev/null && nginx -s reload 2>/dev/null
+    return 0
+}
+
+start() {
+    if [ "$MODE" = "none" ]; then
+        echo "AI assistant is disabled in extended2.cfg, not starting."
+        nginx_inject off
+        return 0
+    fi
+    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+        echo "$NAME already running"
+        return 0
+    fi
+
+    mkdir -p "$STATE_DIR"
+    chown -R lava:lava "$STATE_DIR"
+    chmod 700 "$STATE_DIR"
+    mkdir -p "$USER_DIR"
+    chown lava:lava "$USER_DIR"
+
+    # The daemon runs in its own cgroup: it hits its own memory limit, not
+    # Klipper's.
+    . /usr/local/sbin/limits-helper.sh
+    limits_enter ai-assistant "$MEMORY_LIMIT"
+
+    printf "Starting $NAME ($MODE): "
+    [ -f "$LOGFILE" ] && mv "$LOGFILE" "$LOGFILE.old"
+    start_daemon
+    nginx_inject on
+    echo "OK"
+}
+
+stop() {
+    printf "Stopping $NAME: "
+    nginx_inject off
+    if [ -f "$PIDFILE" ]; then
+        start-stop-daemon -K -p "$PIDFILE" -s TERM
+        rm -f "$PIDFILE"
+        echo "OK"
+    else
+        echo "not running"
+    fi
+}
+
+case "$1" in
+    start) start ;;
+    stop) stop ;;
+    restart|reload) stop; sleep 1; start ;;
+    *) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+esac

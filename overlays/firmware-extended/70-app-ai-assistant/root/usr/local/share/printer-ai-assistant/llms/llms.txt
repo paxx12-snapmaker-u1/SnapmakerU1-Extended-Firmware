@@ -1,0 +1,24 @@
+# Printer AI Assistant
+
+> Knowledge for the assistant built into this Klipper printer's web interface.
+> Read the documents that match the question with read_doc(path); do not guess
+> G-code, API paths or settings. printer.md and print.md are generated live.
+> search_docs(keywords) finds the right document; the Features section lists
+> what is installed on this printer (llms.d/).
+
+## Printer
+- [Printer profile](api/doc/printer.md): tools, heater limits, loaded Klipper features and macros (live)
+- [Current print](api/doc/print.md): the same data as get_printer_status (live)
+
+## How to
+- [Tuning during a print](llms/howto/tuning.md): speed, flow, pressure advance, z-offset, fan, nozzle and bed temperature, heat, cool
+- [Diagnosing print defects](llms/howto/defects.md): symptom -> likely cause -> what to change now and next time
+- [Filament and toolheads](llms/howto/filament.md): load and unload filament per tool T0-T3, change filament, the four toolheads, filament data, RFID, Spoolman
+
+## Reference
+- [Tools](llms/reference/tools.md): the tools, their tiers and their limits
+- [HTTP API](llms/reference/http-api.md): Moonraker, firmware-config, Spoolman and camera URLs for api_request
+- [G-code](llms/reference/gcode.md): run_gcode, any G-code or macro with confirmation, risky commands
+
+## Optional
+- [Firmware documentation](llms/firmware/): this firmware's user guides (index.md, firmware_config.md, spoolman.md, ...)
