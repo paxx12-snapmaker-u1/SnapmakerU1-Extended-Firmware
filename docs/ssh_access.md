@@ -26,6 +26,16 @@ ssh root@<printer-ip>
 
 Replace `<printer-ip>` with your printer's IP address.
 
+## Host key persistence
+
+The SSH host key is stored in the persistent extended config
+directory (`/home/lava/printer_data/config/extended/`, also reachable
+as `/oem/printer_data/config/extended/`), so its fingerprint stays
+the same across reboots and firmware updates. It is generated once on
+the first boot after updating to a firmware version that includes
+this; SSH clients will see exactly one more host-key change at that
+update, then the fingerprint stays stable.
+
 ## Changing Passwords
 
 To persist password changes across reboots, enable data persistence. See [Data Persistence](data_persistence.md).
