@@ -17,10 +17,18 @@
 
   // Moonraker URL of the printer Fluidd shows: its store, else the active entry of
   // its "appInstances" list. With neither, Fluidd uses this host. The link leads to
-  // this host's Firmware Config, so it is hidden while another printer is selected.
-  function hostOf(url) {
-    var m = /^(?:[a-z][a-z0-9+.-]*:\/\/)?([^/?#]+)/i.exec(String(url || '').trim());
-    return m ? m[1].toLowerCase().replace(/:(80|443)$/, '') : '';
+  // this host's Firmware Config, so compare hostnames and ignore the port.
+  function hostOf(address) {
+    address = String(address || '').trim();
+    if (!address || (address.charAt(0) === '/' && address.slice(0, 2) !== '//')) return '';
+    try {
+      var url = address.slice(0, 2) === '//'
+        ? new URL(location.protocol + address)
+        : new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(address) ? address : 'http://' + address);
+      return url.hostname.toLowerCase();
+    } catch (e) {
+      return '';
+    }
   }
 
   function thisPrinter() {
@@ -35,7 +43,7 @@
         api = (list.find(function (i) { return i && i.active; }) || {}).apiUrl;
       } catch (e) { api = null; }
     }
-    return !hostOf(api) || hostOf(api) === hostOf(location.host);
+    return !hostOf(api) || hostOf(api) === location.hostname.toLowerCase();
   }
 
   function style() {
@@ -56,9 +64,11 @@
       link = document.createElement('a');
       link.className = 'fwcfg-tb';
       link.href = '/firmware-config/';
-      link.title = 'Firmware Config: this firmware\'s settings';
-      link.setAttribute('aria-label', 'Firmware Config');
-      link.innerHTML = '<span aria-hidden="true">⚙</span><span class="t">Firmware Config</span>';
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.title = 'Firmware Config: this firmware\'s settings (opens in a new tab)';
+      link.setAttribute('aria-label', 'Firmware Config (opens in a new tab)');
+      link.innerHTML = '<span aria-hidden="true">⚙</span><span class="t">Firmware Config <span aria-hidden="true">↗</span></span>';
     }
     var before = s.querySelector(':scope > .ask-ai-tb') || s.lastElementChild;
     if (link.parentNode === s && link.nextElementSibling === before) return;
