@@ -17,6 +17,9 @@ own.
 firmware, but nothing is sent until you set it up: open **Push
 Notifications** from the Links list at the top of
 [Firmware Config](firmware_config.md) (`http://<printer>/notifications/`).
+With [Ask AI](ai_assistant.md) on, you can also ask it to set them up and send
+a test notification. It asks for the service's details and you confirm each
+change. It never sees stored tokens again.
 
 <img src="screenshots/pushraker-editor.png" alt="The editor for Print started: title, contents, the values they can use, the image, and a preview">
 
