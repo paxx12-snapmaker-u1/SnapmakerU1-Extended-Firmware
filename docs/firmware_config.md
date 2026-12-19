@@ -324,6 +324,21 @@ If you forget your Moonraker admin password when Require Login/Password (Fluidd 
 
 **Important:** The `extended-recover.txt` method resets ALL extended configuration, not just authentication. Your other settings (camera, VPN, etc.) will also be reset to defaults.
 
+### Enable SSH
+
+If the printer can't finish onboarding and Firmware Config can't be reached, SSH can be enabled from a USB drive:
+
+1. Create an empty file named `enable-ssh.txt` on a USB drive
+2. Insert the USB drive into the printer
+3. Restart the printer
+4. SSH will be enabled, and the result is logged to the USB drive
+5. Wait 2 minutes, then remove the USB drive
+
+If the printer is not connected to Wi-Fi, connect it with an Ethernet cable.
+
+On Windows with "Hide extensions for known file types" enabled, the file may be
+saved as `enable-ssh.txt.txt`. Both names are recognised.
+
 ### Recovery from Configuration Issues
 
 If an invalid configuration breaks Moonraker (printer won't connect to WiFi):
@@ -356,24 +371,6 @@ and `/oem/.debug`, then reboots so the overlay (`S01aoverlayfs`) and printer dat
 **Important:** Full recovery resets ALL extended configuration and clears
 persisted changes and printer data. Use it only when a normal
 `extended-recover.txt` reset does not resolve the issue.
-
-### Enable SSH from USB
-
-If the printer can't reach Firmware Config or Advanced Mode, for example because
-it is stuck in onboarding, turn SSH on from a USB drive. This resets nothing.
-
-1. Create an empty file named `enable-ssh.txt` on a USB drive
-   (`enable-ssh.txt.txt` is also recognised)
-2. Insert the USB drive into the printer
-3. Turn the printer off and on again
-4. The printer sets `ssh: true` in `extended2.cfg`, removes the file, checks that
-   SSH answers, writes `enable-ssh-log.txt` to the USB drive and unmounts it
-5. Wait 2 minutes after turning the printer on, then remove the USB drive
-
-If the printer has no Wi-Fi set up, connect it with an Ethernet cable. To run full
-recovery and keep SSH on afterwards, put both `full-recover.txt` and
-`enable-ssh.txt` on the drive. See [SSH Access](ssh_access.md#enable-ssh-from-a-usb-drive)
-for what the log contains.
 
 ### Custom Extensions Installed via SSH
 
