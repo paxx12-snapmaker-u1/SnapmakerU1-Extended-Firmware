@@ -11,7 +11,7 @@ UDISK=/mnt/udisk
 CFG=/home/lava/printer_data/config/extended/extended2.cfg
 USB_LOG="$UDISK/enable-ssh-log.txt"
 PRINTER_LOG=/home/lava/printer_data/logs/enable-ssh.log
-TIMEOUT=60   # seconds to wait for SSH
+TIMEOUT=90   # seconds to wait for SSH and an IP address
 
 log() {
     line="$(date -u '+%Y-%m-%d %H:%M:%S UTC') $*"
@@ -32,9 +32,15 @@ except Exception as e:
 '
 }
 
+# The printer's IPv4 addresses, except loopback
+ips() {
+    ip -4 -o addr show 2>/dev/null | awk '$2 != "lo" {split($4, a, "/"); printf "%s ", a[1]}'
+}
+
 check() {
     end=$(( $(cut -d. -f1 /proc/uptime) + TIMEOUT ))
-    until banner 2>/dev/null | grep -q '^SSH-' || [ "$(cut -d. -f1 /proc/uptime)" -ge "$end" ]; do
+    # Wait until SSH answers and the printer has an IP address, or until the timeout
+    until { banner 2>/dev/null | grep -q '^SSH-' && [ -n "$(ips)" ]; } || [ "$(cut -d. -f1 /proc/uptime)" -ge "$end" ]; do
         sleep 2
     done
     log "Time since boot: $(cut -d' ' -f1 /proc/uptime) s"
@@ -47,7 +53,8 @@ check() {
 
     answer=$(banner 2>&1)
     log "SSH answered: $answer"
-    log "Printer IP addresses: $(ip -4 -o addr show 2>/dev/null | awk '$2 != "lo" {split($4, a, "/"); printf "%s ", a[1]}')"
+    addrs=$(ips)
+    log "Printer IP addresses: ${addrs:-none}"
 
     case "$answer" in
         SSH-*) log "RESULT: SSH is on" ;;

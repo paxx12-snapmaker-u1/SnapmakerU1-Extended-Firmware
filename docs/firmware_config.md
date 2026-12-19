@@ -332,7 +332,7 @@ If the printer can't finish onboarding and Firmware Config can't be reached, SSH
 2. Insert the USB drive into the printer
 3. Restart the printer
 4. SSH will be enabled, and the result is logged to the USB drive
-5. Wait 2 minutes, then remove the USB drive
+5. Wait 2 full minutes, then remove the USB drive
 
 If the printer is not connected to Wi-Fi, connect it with an Ethernet cable.
 
