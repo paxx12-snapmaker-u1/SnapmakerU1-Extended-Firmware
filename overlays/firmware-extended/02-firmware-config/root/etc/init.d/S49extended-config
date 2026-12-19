@@ -65,6 +65,16 @@ start() {
         | xargs -I{} cp -v {} "$EXTENDED_DIR/{}.default"
     popd > /dev/null
 
+    # Turns SSH on without the touchscreen or Firmware Config, for printers stuck in
+    # onboarding after a recovery file reset `ssh` to false. Runs after the defaults
+    # are copied so `extended2.cfg` exists, and before `S50dropbear` reads it.
+    if [ -f /mnt/udisk/enable-ssh.txt ] || [ -f /mnt/udisk/enable-ssh.txt.txt ]; then
+        echo "Enabling SSH in extended2.cfg..."
+        /usr/local/bin/extended-config.py add "$EXTENDED_DIR/extended2.cfg" remote_access ssh true
+        rm -f /mnt/udisk/enable-ssh.txt /mnt/udisk/enable-ssh.txt.txt
+        sync
+    fi
+
     echo "Setting ownership to lava user..."
     chown -R lava:lava "$EXTENDED_DIR"
 }

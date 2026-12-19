@@ -357,6 +357,12 @@ and `/oem/.debug`, then reboots so the overlay (`S01aoverlayfs`) and printer dat
 persisted changes and printer data. Use it only when a normal
 `extended-recover.txt` reset does not resolve the issue.
 
+### Enable SSH from USB
+
+If the printer can't reach Firmware Config or Advanced Mode, for example because
+it is stuck in onboarding, an `enable-ssh.txt` file on a USB drive turns SSH on
+without resetting anything. See [SSH Access](ssh_access.md#enable-ssh-from-a-usb-drive).
+
 ### Custom Extensions Installed via SSH
 
 The recovery methods above only reset changes made through the supported extended
