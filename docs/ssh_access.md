@@ -26,10 +26,11 @@ example when the printer is stuck in onboarding after `extended-recover.txt` or
 4. The printer sets `ssh: true` in `extended2.cfg`, deletes the file and starts SSH
    on the same boot
 5. The printer checks that SSH answers, writes `enable-ssh-log.txt` to the drive
-   and unmounts the drive. This takes up to 90 seconds after the screen comes up
-6. Remove the USB drive and read `enable-ssh-log.txt` on a computer
+   and unmounts the drive
+6. Wait 2 minutes after turning the printer on, then remove the USB drive and read
+   `enable-ssh-log.txt` on a computer
 
-The log has a timestamp on every line and starts with the time since boot. It
+The log has a UTC timestamp on every line and starts with the time since boot. It
 records:
 
 - whether `ssh: true` was saved, read back from `extended2.cfg`

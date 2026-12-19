@@ -17,7 +17,7 @@ TIMEOUT=90   # seconds to wait for SSH before reporting a failure
 INTERVAL=2
 
 log() {
-    echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"
+    echo "$(date -u '+%Y-%m-%d %H:%M:%S UTC') $*" >> "$LOG"
 }
 
 uptime_s() {
@@ -42,14 +42,15 @@ port_listening() {
 }
 
 # Connects to $1:$SSH_PORT and prints the server's identification line, such as
-# `SSH-2.0-dropbear`. Exits non-zero with the error on failure.
+# `SSH-2.0-dropbear`. The server sends binary key exchange data right after that
+# line, so only the first line is kept. Exits non-zero with the error on failure.
 banner() {
     python3 - "$1" "$SSH_PORT" <<'EOF'
 import socket, sys
 try:
     s = socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=5)
     s.settimeout(5)
-    line = s.recv(255).decode(errors="replace").strip()
+    line = s.recv(255).split(b"\n", 1)[0].decode(errors="replace").strip()
     s.close()
 except Exception as e:
     print(e)
@@ -120,7 +121,6 @@ verify() {
 
     if [ "$lan_ok" = 1 ]; then
         log "RESULT: SSH is running and accepts connections on the printer's own network address."
-        log "Connect with: ssh root@<address above>"
         log "If that still fails from your computer, the problem is between the computer and the printer, for example a different network, VLAN, guest Wi-Fi or a firewall."
     else
         log "RESULT: SSH could not be confirmed. See the FAIL lines above."
