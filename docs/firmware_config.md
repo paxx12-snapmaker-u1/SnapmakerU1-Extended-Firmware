@@ -360,8 +360,20 @@ persisted changes and printer data. Use it only when a normal
 ### Enable SSH from USB
 
 If the printer can't reach Firmware Config or Advanced Mode, for example because
-it is stuck in onboarding, an `enable-ssh.txt` file on a USB drive turns SSH on
-without resetting anything. See [SSH Access](ssh_access.md#enable-ssh-from-a-usb-drive).
+it is stuck in onboarding, turn SSH on from a USB drive. This resets nothing.
+
+1. Create an empty file named `enable-ssh.txt` on a USB drive
+   (`enable-ssh.txt.txt` is also recognised)
+2. Insert the USB drive into the printer
+3. Restart the printer
+4. The printer removes the file, sets `ssh: true` in `extended2.cfg`, checks that
+   SSH answers, writes `enable-ssh-log.txt` to the USB drive and unmounts it
+5. Wait 2 minutes after turning the printer on, then remove the USB drive
+
+`enable-ssh-log.txt` records each check and a `RESULT` line. To run full recovery
+and keep SSH on afterwards, put both `full-recover.txt` and `enable-ssh.txt` on the
+drive. See [SSH Access](ssh_access.md#enable-ssh-from-a-usb-drive) for what the log
+contains.
 
 ### Custom Extensions Installed via SSH
 
