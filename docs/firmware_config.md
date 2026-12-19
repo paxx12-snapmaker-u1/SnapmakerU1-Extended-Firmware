@@ -365,15 +365,15 @@ it is stuck in onboarding, turn SSH on from a USB drive. This resets nothing.
 1. Create an empty file named `enable-ssh.txt` on a USB drive
    (`enable-ssh.txt.txt` is also recognised)
 2. Insert the USB drive into the printer
-3. Restart the printer
-4. The printer removes the file, sets `ssh: true` in `extended2.cfg`, checks that
+3. Turn the printer off and on again
+4. The printer sets `ssh: true` in `extended2.cfg`, removes the file, checks that
    SSH answers, writes `enable-ssh-log.txt` to the USB drive and unmounts it
 5. Wait 2 minutes after turning the printer on, then remove the USB drive
 
-`enable-ssh-log.txt` records each check and a `RESULT` line. To run full recovery
-and keep SSH on afterwards, put both `full-recover.txt` and `enable-ssh.txt` on the
-drive. See [SSH Access](ssh_access.md#enable-ssh-from-a-usb-drive) for what the log
-contains.
+If the printer has no Wi-Fi set up, connect it with an Ethernet cable. To run full
+recovery and keep SSH on afterwards, put both `full-recover.txt` and
+`enable-ssh.txt` on the drive. See [SSH Access](ssh_access.md#enable-ssh-from-a-usb-drive)
+for what the log contains.
 
 ### Custom Extensions Installed via SSH
 

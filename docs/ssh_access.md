@@ -22,28 +22,28 @@ example when the printer is stuck in onboarding after `extended-recover.txt` or
 1. Create an empty file named `enable-ssh.txt` on a FAT32 USB drive
    (`enable-ssh.txt.txt` is also recognised)
 2. Insert the USB drive into the printer
-3. Restart the printer
-4. The printer sets `ssh: true` in `extended2.cfg`, deletes the file and starts SSH
-   on the same boot
-5. The printer checks that SSH answers, writes `enable-ssh-log.txt` to the drive
-   and unmounts the drive
-6. Wait 2 minutes after turning the printer on, then remove the USB drive and read
+3. Turn the printer off and on again
+4. The printer sets `ssh: true` in `extended2.cfg`, deletes the file, starts SSH,
+   checks that it answers, writes `enable-ssh-log.txt` to the drive and unmounts
+   the drive
+5. Wait 2 minutes after turning the printer on, then remove the USB drive and read
    `enable-ssh-log.txt` on a computer
 
-The log has a UTC timestamp on every line and starts with the time since boot. It
-records:
+The same log is kept on the printer in `printer_data/logs/enable-ssh.log`. Every
+line has a UTC timestamp, and the log starts with the time since boot. It records:
 
-- whether `ssh: true` was saved, read back from `extended2.cfg`
+- whether `ssh: true` was saved
 - whether a `dropbear` process is running and port 22 is listening
-- the reply to a connection to port 22 on `127.0.0.1` and on each network
-  address of the printer. A working server answers with a line that starts with
-  `SSH-`
-- the printer's hostname, network addresses and default route
+- the reply to a connection to port 22 on `127.0.0.1`. A working server answers
+  with a line that starts with `SSH-`
+- the printer's IP addresses
 - a `RESULT` line, and a `FAIL` line for each check that failed
 
-If the log says SSH accepts connections on the printer's address but your
-computer can't connect, the problem is between the two, for example a different
-network, VLAN, guest Wi-Fi or a firewall.
+If Wi-Fi was never set up on the printer, or was reset, the printer has no IP
+address and can't be reached over SSH. Connect it with an Ethernet cable.
+
+If the log says SSH is on but your computer can't connect, the problem is between
+the two, for example a different network, VLAN, guest Wi-Fi or a firewall.
 
 To run full recovery and keep SSH on afterwards, put both `full-recover.txt` and
 `enable-ssh.txt` on the drive. Full recovery runs and reboots first, then SSH is
