@@ -1,0 +1,29 @@
+# Upload of a touchscreen language prepared by `gui-language.js` (two files merged into one bundle in the browser).
+uploads:
+  gui-language:
+    title: Touchscreen Language (Upload)
+    upload_path: /tmp/gui-language-upload.json
+    max_bytes: 3000000
+    shell: |
+      f="$1"
+      out=$(/usr/local/bin/gui-i18n-import.py --bundle "$f"); rc=$?
+      echo "$out"
+      code=$(echo "$out" | sed -n 's/^IMPORTED \([a-z][a-z]-[A-Z][A-Z]\)$/\1/p')
+      if [ -n "$code" ]; then
+        /usr/local/bin/extended-config.py add /oem/printer_data/config/extended/extended2.cfg components gui_language "$code"
+        echo ">> $code selected. Restarting the touchscreen UI..."
+        /usr/local/bin/gui-restart.sh
+        rc=$?
+      fi
+      exit $rc
+
+actions:
+  touchscreen:
+    items:
+      gui-language-status:
+        label: Show Touchscreen Language Status
+        description: Shows the selected touchscreen language, where it comes from, whether the language files and fonts are mounted, and the installed languages.
+        cmd:
+          - /usr/local/bin/gui-i18n-status.sh
+        background: false
+        message: "Touchscreen language status:"

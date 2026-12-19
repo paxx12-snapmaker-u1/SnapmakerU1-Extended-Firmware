@@ -57,3 +57,24 @@ characters only.
 
 For a new stock firmware, translate the keys that the build reports as missing
 and update those whose English text changed.
+
+## Uploading a language from the web page
+
+`root/usr/local/share/firmware-config/html/gui-language.js` adds the
+**Touchscreen Language Files** card to the firmware-config page. The browser
+checks the file names, joins the two files into one bundle and posts it to
+`api/upload/gui-language`. `firmware-config.py` handles `/api/upload/<name>` for
+every entry under `uploads:` in the functions YAML
+(`functions/28_uploads_gui_language.yaml`), and refuses a body larger than
+`max_bytes`.
+
+`gui-i18n-import.py --bundle` validates the files with the same rules as
+`compare_keys.py`, against the stock files on the printer, and writes them to
+`/oem/printer_data/gui-i18n/{locales,text}`. The hook `35-gui-i18n.sh` looks
+there when the selected language is not one of the built-in ones, and only uses
+it when both files are valid JSON. `gui-restart.sh` stops `lmd`, waits until it
+is gone and starts it again.
+
+`36-gui-fonts.sh` bind-mounts `Roboto-Medium.ttf` and `Roboto-Bold.ttf` from
+`/usr/local/share/gui-i18n/fonts/<code>/` over the stock fonts when that
+directory exists for the selected language.

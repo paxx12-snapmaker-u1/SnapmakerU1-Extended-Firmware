@@ -41,7 +41,7 @@ option() {
                 /usr/local/bin/extended-config.py add /oem/printer_data/config/extended/extended2.cfg components gui_language $1
                 echo ""
                 echo ">> $2 ($1) selected. Restarting the touchscreen UI..."
-                /etc/init.d/S90lmd restart
+                /usr/local/bin/gui-restart.sh
 YAML
 }
 

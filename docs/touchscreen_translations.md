@@ -39,8 +39,38 @@ gui_language: pl-PL
 - [Push notifications](notifications.md) take error messages from the same
   English file, so they are sent in the selected language as well.
 - The GUI draws English with the Roboto font, which has Latin and Cyrillic
-  characters. Languages that need other fonts, such as Arabic, Greek or Thai,
-  are not possible this way.
+  characters. A language that needs other glyphs needs its own font files, see
+  [Uploading your own language](#uploading-your-own-language). Only Arabic and
+  Romanian ship with them.
+
+## Uploading your own language
+
+You can add a language without rebuilding the firmware.
+
+1. Prepare two files with the same language code: `<code>.json` for the UI and
+   `exception_<code>.json` for the error messages, for example `cs-CZ.json` and
+   `exception_cs-CZ.json`. Take the stock `en-GB` files as the template.
+2. Open the [firmware-config](firmware_config.md) web interface. At the bottom,
+   **Touchscreen Language Files** takes both files from your computer. Press
+   **Upload language**.
+3. The printer checks both files against the stock files. A file with a missing
+   key, a wrong type or a different number of `#` or `%` characters is refused
+   and nothing is saved. A good file is stored, the language is selected and the
+   touchscreen UI restarts.
+4. On the touchscreen, select English. It now shows the uploaded language.
+
+An uploaded language stays on the printer in `/oem/printer_data/gui-i18n` and
+survives a firmware update. Uploading a language does not remove the earlier
+ones. **Show Touchscreen Language Status** lists the built-in and uploaded
+languages, what is mounted and which fonts are in use.
+
+Roboto has no Arabic glyphs and lacks some Romanian ones (`Ț`, `ț`). For `ar-SA`
+and `ro-RO` the firmware ships Roboto files that have them. Any other language
+that needs its own glyphs needs fonts added the same way, in
+`/usr/local/share/gui-i18n/fonts/<code>/`.
+
+Arabic is drawn right to left. The screen layout is not mirrored, so buttons
+stay where they are.
 
 ## Adding a language
 

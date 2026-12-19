@@ -16,6 +16,7 @@
 # the selected GUI. This file is sourced by `S90lmd`, so it must never `exit`.
 if [ "$1" = start ]; then
 	GUII18N_DIR=/usr/local/share/gui-i18n
+	GUII18N_USER=/oem/printer_data/gui-i18n   # languages added by the user (uploaded from the firmware-config page)
 	GUII18N_CFG=/oem/printer_data/config/extended/extended2.cfg
 	GUII18N_UI=/home/lava/resource/locales/en-GB.json
 	GUII18N_ERR=/home/lava/resource/text/exception_en-GB.json
@@ -32,6 +33,14 @@ if [ "$1" = start ]; then
 
 	GUII18N_SRC=$GUII18N_DIR/locales/$GUII18N_LANG.json
 
+	# not a built-in language -> look in the user directory; the file must be valid JSON
+	if [ ! -f "$GUII18N_SRC" ] && [ -f "$GUII18N_USER/locales/$GUII18N_LANG.json" ] &&
+		python3 -c 'import json,sys; [json.load(open(f,encoding="utf-8")) for f in sys.argv[1:]]' \
+			"$GUII18N_USER/locales/$GUII18N_LANG.json" "$GUII18N_USER/text/exception_$GUII18N_LANG.json" 2>/dev/null; then
+		GUII18N_DIR=$GUII18N_USER
+		GUII18N_SRC=$GUII18N_DIR/locales/$GUII18N_LANG.json
+	fi
+
 	if [ "$GUII18N_LANG" = stock ] || [ "$GUII18N_GUI" = helixscreen ]; then
 		:
 	elif ! expr "$GUII18N_LANG" : '[a-z][a-z]-[A-Z][A-Z]$' >/dev/null || [ ! -f "$GUII18N_SRC" ] || [ ! -f "$GUII18N_DIR/text/exception_$GUII18N_LANG.json" ]; then
@@ -44,5 +53,5 @@ if [ "$1" = start ]; then
 		logger -p user.warn -t "lmd[$$]" -- "Touchscreen language $GUII18N_LANG: mount failed, using stock languages"
 	fi
 
-	unset GUII18N_DIR GUII18N_CFG GUII18N_UI GUII18N_ERR GUII18N_F GUII18N_LANG GUII18N_GUI GUII18N_SRC
+	unset GUII18N_USER GUII18N_DIR GUII18N_CFG GUII18N_UI GUII18N_ERR GUII18N_F GUII18N_LANG GUII18N_GUI GUII18N_SRC
 fi
