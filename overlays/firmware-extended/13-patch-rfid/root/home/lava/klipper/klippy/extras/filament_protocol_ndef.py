@@ -47,7 +47,9 @@ def ndef_parse(data_buf):
 
         start_offset = 0
         if len(data) > 12 and data[0] != 0xE1:
-            for i in range(min(16, len(data) - 4)):
+            # In a full tag image the CC is page 3; UID bytes before it can look like a CC
+            first = [12] if len(data) >= 16 else []
+            for i in first + list(range(min(16, len(data) - 4))):
                 if data[i] == 0xE1 and (data[i+1] == 0x10 or data[i+1] == 0x11 or data[i+1] == 0x40):
                     start_offset = i
                     break
@@ -60,6 +62,8 @@ def ndef_parse(data_buf):
             return NDEF_PARAMETER_ERR, [], card_uid
 
         records = []
+        # Data area size from the CC; the TLVs must end inside it
+        area_end = data_io.tell() + cc[2] * 8
 
         while True:
             base_tlv = data_io.read(2)
@@ -69,8 +73,18 @@ def ndef_parse(data_buf):
             tag = base_tlv[0]
             if tag == 0xFE:
                 break
+            if tag == 0x00:
+                # NULL TLV, one byte
+                data_io.seek(-1, 1)
+                continue
+            if tag not in (0x01, 0x02, 0x03, 0xFD):
+                # Reserved TLV: not a Type 2 layout, or a torn page; the bytes
+                # after it are not read, as they can be stale data
+                break
 
             tlv_len = base_tlv[1]
+            if tag in (0x01, 0x02) and tlv_len != 3:
+                break
             if tlv_len == 0xFF:
                 ext_len = data_io.read(2)
                 if len(ext_len) < 2:
@@ -78,6 +92,10 @@ def ndef_parse(data_buf):
                 tlv_len = (ext_len[0] << 8) | ext_len[1]
 
             if tag == 0x03:
+                if data_io.tell() + tlv_len > area_end:
+                    break
+                # Within the data area but past the data read, as for a long
+                # message on an NTAG216: only the complete records are used
                 ndef_data = data_io.read(tlv_len)
                 ndef_offset = 0
 
@@ -103,6 +121,8 @@ def ndef_parse(data_buf):
 
                     id_len = 0
                     if il_flag:
+                        if ndef_offset >= len(ndef_data):
+                            break
                         id_len = ndef_data[ndef_offset]
                         ndef_offset += 1
 

@@ -29,6 +29,36 @@ Patch set in `overlays/firmware-extended/13-rfid-support/patches`:
   - Adds `CARD_EVENT_TIME` (`self.reactor.monotonic()`, `float`) to `FILAMENT_INFO_STRUCT`,
     stamped in `_filament_info_update` and directly in `_handle_filament_detect_set` on every
     write to a channel's record.
+- `10-add-ntag-raw-tag-access.patch`
+  - Adds a raw tag job slot to `fm175xx_reader.py`. `raw_job_submit(channel, func)` queues
+    one job; the background thread runs it between scans and never calls the card info
+    callback. Inside a job, `raw_activate`, `raw_get_version`, `raw_read_pages` and
+    `raw_write_page` reach the tag on the job channel or the other channel of the same chip.
+    `raw_activate` retries only when the chip's timer ends the wake-up with no answer and
+    no error, and returns a collision, a wake-up that ends on the host-side limit of
+    `__command_exe`, a timeout after the wake-up was answered, or any other error at once.
+    `__command_exe` marks its host-side limit in the command (`host_timeout`) and reads the
+    error register when the timer and error flags are set together; the raw transfers then
+    return the error, such as a collision, instead of the timeout. `raw_read_pages` returns `(err, data)` and `raw_write_page` its error, so a
+    collision is told from a NAK or no answer. `raw_write_page` refuses every page outside
+    4..127. The carrier is switched off when the job ends. On shutdown, or when the
+    background thread exits, a queued job fails; a running job fails at its next `raw_*`
+    call, and the pins and SPI are released once, only after it has ended: by shutdown,
+    which waits 5 s at most, else by the background thread when it exits.
+  - Loads `filament_tag_writer` (in `root/`), also with the reader disabled, which adds
+    `FILAMENT_TAG_PEEK`, `FILAMENT_TAG_WRITE` and `FILAMENT_TAG_CANCEL`. See
+    [Writing tags](../../../docs/design/rfid.md#writing-tags).
+
+## Tests
+
+`test/tag_writer_test.py` is an isolated test of the tag logic in `filament_tag_writer.py`:
+NDEF encoding, the empty check, refusals, the sibling and reselection checks, errors during
+a page write, the guard during inspection, the parser's TLV checks, and a tear at every
+write, with short and long records, over UIDs that look like a capability container and
+over empty tags with a stale record behind the terminator. Also the page being retried,
+NTAG216 data past page 127, and records cut by the end of the data read. It answers the reader's
+`raw_*` interface with an NTAG memory model. Run it from `test/` with `python3 tag_writer_test.py`
+(representative tear and stop cases, a few seconds); `--full` runs every case (about a minute).
 
 ## API Contract
 
