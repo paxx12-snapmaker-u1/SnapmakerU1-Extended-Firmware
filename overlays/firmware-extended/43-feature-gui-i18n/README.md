@@ -79,7 +79,9 @@ there when the selected language is not one of the built-in ones, and only uses
 it when both files are valid JSON. `gui-restart.sh` stops `lmd`, waits until it
 is gone and starts it again.
 
-The card lists the uploaded languages with a **Delete** button each. It posts
+The card lists the uploaded languages with an **Enable** and a **Delete**
+button each. **Enable** posts the code to `api/upload/gui-language-select`,
+which selects that language and restarts the touchscreen UI. **Delete** posts
 the code to `api/upload/gui-language-delete`, and `gui-i18n-delete.py` removes
 the two files of that code. Built-in languages cannot be deleted. Deleting the
 selected language switches `gui_language` back to `stock` and restarts the
@@ -87,16 +89,10 @@ touchscreen UI.
 
 ### Arabic
 
-The stock UI draws text from right to left only for Hebrew, and it does not
-join Arabic letters. For an `ar-*` code:
-
-- `gui-i18n-import.py` replaces the letters with their joined forms
-  (`gui_i18n_arabic.py`, Unicode presentation forms, logical order kept),
-- `35-gui-i18n.sh` mounts the files over `locales/he-IL.json` and
-  `text/exception_he-IL.json` instead of the English files.
-
-The user selects עברית on the touchscreen to see Arabic. The name in that list
-is compiled into the UI. Hebrew is not available while Arabic is selected. The
+The stock UI does not join Arabic letters. For an `ar-*` code
+`gui-i18n-import.py` replaces them with their joined forms and starts every
+Arabic line with U+202E (`gui_i18n_arabic.py`), so the UI draws it from right
+to left. The files are shown in place of English like any other language. The
 screen layout is not mirrored. Hindi and Thai, which need other text shaping,
 are not supported.
 

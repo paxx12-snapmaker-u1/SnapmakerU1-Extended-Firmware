@@ -10,8 +10,7 @@ if [ "$L" = stock ]; then echo "Source: stock (English file is the original)"
 elif [ -f "$B/locales/$L.json" ]; then echo "Source: built-in (firmware image), name: $(name "$B/locales/$L.json")"
 elif [ -f "$U/locales/$L.json" ]; then echo "Source: uploaded ($U), name: $(name "$U/locales/$L.json")"
 else echo "Source: NOT AVAILABLE - the touchscreen uses stock languages"; fi
-case "$L" in ar-*) S=he-IL; SLOT=Hebrew ;; *) S=en-GB; SLOT=English ;; esac
-echo "Language files mounted over $SLOT: UI $(mounted $R/locales/$S.json), errors $(mounted $R/text/exception_$S.json)"
+echo "Language files mounted over English: UI $(mounted $R/locales/en-GB.json), errors $(mounted $R/text/exception_en-GB.json)"
 if [ -d "$B/fonts/$L" ]; then echo "Fonts for $L in image: $(ls "$B/fonts/$L" | tr '\n' ' ')"; else echo "Fonts for $L: none (stock Roboto)"; fi
 echo "Fonts mounted: Roboto-Medium $(mounted $R/font/Roboto-Medium.ttf), Roboto-Bold $(mounted $R/font/Roboto-Bold.ttf)"
 echo; echo "Built-in languages:"

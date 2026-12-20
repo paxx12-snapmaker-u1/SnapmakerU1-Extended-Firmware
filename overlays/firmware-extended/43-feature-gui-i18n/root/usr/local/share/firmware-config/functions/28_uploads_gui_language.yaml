@@ -17,6 +17,20 @@ uploads:
       fi
       exit $rc
 
+  gui-language-select:
+    title: Touchscreen Language (Enable)
+    upload_path: /tmp/gui-language-select.json
+    max_bytes: 4096
+    shell: |
+      code=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["code"])' "$1" 2>/dev/null)
+      if ! expr "$code" : '[a-z][a-z]-[A-Z][A-Z]$' >/dev/null || [ ! -f "/oem/printer_data/gui-i18n/locales/$code.json" ]; then
+        echo "ERROR: not an uploaded language"
+        exit 1
+      fi
+      /usr/local/bin/extended-config.py add /oem/printer_data/config/extended/extended2.cfg components gui_language "$code"
+      echo ">> $code selected. Restarting the touchscreen UI..."
+      /usr/local/bin/gui-restart.sh
+
   gui-language-delete:
     title: Touchscreen Language (Delete)
     upload_path: /tmp/gui-language-delete.json

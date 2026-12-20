@@ -58,12 +58,11 @@ You can add a language without rebuilding the firmware.
    saved. Missing texts are shown in English; so are texts that a later firmware
    update adds, until you upload updated files. A good file is stored, the language is selected and the
    touchscreen UI restarts.
-4. On the touchscreen, select English. It now shows the uploaded language. For
-   an `ar-*` language select עברית (Hebrew) instead, see [Arabic](#arabic).
+4. On the touchscreen, select English. It now shows the uploaded language.
 
 An uploaded language stays on the printer in `/oem/printer_data/gui-i18n` and
 survives a firmware update. Uploading a language does not remove the earlier
-ones. **Show Touchscreen Language Status** lists the built-in and uploaded
+ones: press **Enable** next to an uploaded language to switch to it. **Show Touchscreen Language Status** lists the built-in and uploaded
 languages, what is mounted and which fonts are in use.
 
 Roboto has no Arabic glyphs and lacks some Romanian ones (`Ț`, `ț`). For `ar-SA`
@@ -73,12 +72,11 @@ that needs its own glyphs needs fonts added the same way, in
 
 ### Arabic
 
-The stock UI draws text from right to left only for Hebrew, and it does not join
-Arabic letters. So for an `ar-*` language the printer joins the letters while
-saving the files and shows them in place of Hebrew. Select עברית on the
-touchscreen to see Arabic; the name in that list cannot be changed. Hebrew is
-not available while Arabic is selected. The screen layout is not mirrored, so
-buttons stay where they are.
+The stock UI does not join Arabic letters, so for an `ar-*` language the printer
+joins them while saving the files and marks every line to be drawn from right to
+left. It is shown in place of English like any other language. The screen layout
+is not mirrored, so buttons stay where they are. Error messages sent as push
+notifications contain the joined forms and the invisible direction marks.
 
 Hindi and Thai need other text shaping and are not supported.
 

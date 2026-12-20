@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Joins Arabic letters before the touchscreen UI draws them.
-# The stock UI does not join Arabic letters. It draws joined forms (Unicode presentation forms U+FB50-U+FEFF)
-# from right to left when they are in the Hebrew (he-IL) files. The text stays in logical order.
+# Prepares Arabic texts for the touchscreen UI.
+# The stock UI does not join Arabic letters, so they are replaced with their joined forms
+# (Unicode presentation forms U+FB50-U+FEFF); the text stays in logical order. Every line with
+# Arabic in it then starts with U+202E, so the UI (LVGL bidi) draws it from right to left,
+# also in place of English. The mark itself is not visible.
 import unicodedata
 
 FORMS, LAM_ALEF = {}, {}
@@ -49,10 +51,17 @@ def shape(text):
     return ''.join(out)
 
 
+def rtl(text):
+    """Joined letters and a right-to-left mark in front of every line that has Arabic in it."""
+    return '\n'.join('\u202e' + line if any('\ufb50' <= c <= '\ufefc' or '\u0600' <= c <= '\u06ff' for c in line) else line
+                     for line in shape(text).split('\n'))
+
+
 def shape_tree(node):
-    """Shapes every text of a language file; "_meta" and "language_name" (shown on the web page) stay as they are."""
+    """Shapes every text of a language file; "_meta" stays as it is. "language_name" is joined but gets no
+    direction mark, because the web page shows it in one line with the language code."""
     if isinstance(node, dict):
-        return {k: v if k in ('_meta', 'language_name') else shape_tree(v) for k, v in node.items()}
+        return {k: v if k == '_meta' else shape(v) if k == 'language_name' else shape_tree(v) for k, v in node.items()}
     if isinstance(node, list):
         return [shape_tree(v) for v in node]
-    return shape(node) if isinstance(node, str) else node
+    return rtl(node) if isinstance(node, str) else node
