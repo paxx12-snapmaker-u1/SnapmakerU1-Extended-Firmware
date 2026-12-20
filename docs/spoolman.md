@@ -16,6 +16,10 @@ Automatic filament metadata sync and spool tracking via
   metadata (vendor, material, variant, colour) to the extruder channel.
 - Associates RFID card UIDs with spools automatically, so scanning a
   known card loads its filament without any manual step.
+- Clears a spool it loaded from a card when a later read of that channel
+  finds no tag, so the screen and the active spool do not keep a spool that
+  is gone. A spool assigned with `SET_SPOOL_ID` while no card was on the
+  channel stays, as does a spool whose tag answered but could not be read.
 - Tracks the active spool in Moonraker so Spoolman can update remaining
   filament weight as you print.
 

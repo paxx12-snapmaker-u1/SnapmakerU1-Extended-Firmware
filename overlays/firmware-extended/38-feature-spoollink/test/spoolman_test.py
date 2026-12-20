@@ -125,7 +125,9 @@ class Server:
     def __init__(self):
         self.components = {"http_client": HttpClient(), "klippy_apis": KlippyAPI()}
 
-    def lookup_component(self, name):
+    def lookup_component(self, name, default=KeyError):
+        if name not in self.components and default is not KeyError:
+            return default
         return self.components[name]
 
     def register_remote_method(self, *args):
@@ -257,6 +259,92 @@ async def test_stores(native):
     check("resolves by card_uids again", last_set(legacy)["info"]["SPOOL_ID"], s2)
 
 
+# A read that finds no card clears only a spool SpoolLink applied from a card.
+# Klipper is the stubbed boundary: filament_detect and print_task_config
+# status updates in, spoollink/set calls out.
+async def test_no_tag_read():
+    print("-- read with no tag")
+    vendor = api("POST", "/vendor", {"name": "SpoolLink No Tag"})
+    filament = api("POST", "/filament", {
+        "name": "No Tag", "vendor_id": vendor["id"], "material": "PETG",
+        "density": 1.27, "diameter": 1.75, "color_hex": "00FF00"})
+    card = api("POST", "/spool", {"filament_id": filament["id"],
+                                  "extra": {"card_uids": json.dumps("CC01")}})["id"]
+    manual = api("POST", "/spool", {"filament_id": filament["id"]})["id"]
+    link = load_spoollink()
+    active = []
+    link.server.components["spoolman"] = type(
+        "Spoolman", (), {"set_active_spool": lambda self, spool_id: active.append(spool_id)})()
+    clock = [0.]
+    ptc = [0, 0, 0, 0]
+
+    async def settle():
+        tasks = [t for t in asyncio.all_tasks() if t is not asyncio.current_task()]
+        if tasks:
+            await asyncio.gather(*tasks)
+
+    async def read(ch, uid=None, card_type=""):
+        # A scan result as filament_detect reports it; the spool it applies,
+        # or clears, comes back as a print_task_config update, as from Klipper
+        clock[0] += 1.
+        info = {"CARD_UID": uid or 0, "CARD_TYPE": card_type,
+                "OFFICIAL": False, "CARD_EVENT_TIME": clock[0]}
+        infos = [{"CARD_EVENT_TIME": 0}] * 4
+        infos[ch] = info
+        before = len(link.klippy_apis.sets)
+        link._handle_status_update({"filament_detect": {"info": infos}}, 0.)
+        await settle()
+        sets = link.klippy_apis.sets[before:]
+        for s in sets:
+            if s["status"] == "ok":
+                ptc[s["channel"]] = s["info"].get("SPOOL_ID", 0)
+        link._handle_status_update({"print_task_config": {"filament_spool_id": list(ptc)}}, 0.)
+        await settle()
+        return sets
+
+    def cleared(sets, ch):
+        return [s["info"] == {} and "cleared" in s["message"] for s in sets
+                if s["channel"] == ch]
+
+    link._handle_status_update({"print_task_config": {"filament_spool_id": list(ptc)}}, 0.)
+    sets = await read(0, [0xCC, 0x01], "NTAG")
+    check("card read loads its spool", [s["info"]["SPOOL_ID"] for s in sets], [card])
+    sets = await read(0)
+    check("no tag after a card: spool cleared", (cleared(sets, 0), ptc[0]), ([True], 0))
+    check("active spool on extruder 0 set, then cleared", active, [card, None])
+    check("no tag again: nothing more to clear", await read(0), [])
+
+    await link._resolve_spool(1, spool_id=manual)
+    ptc[1] = manual
+    link._handle_status_update({"print_task_config": {"filament_spool_id": list(ptc)}}, 0.)
+    check("no tag after SET_SPOOL_ID on an empty channel: spool kept",
+          (await read(1), ptc[1]), ([], manual))
+
+    await read(0, [0xCC, 0x01], "NTAG")
+    check("tag answered, no UID read: spool kept",
+          (await read(0, card_type="NTAG"), ptc[0]), ([], card))
+    sets = await read(0)
+    check("then no tag: cleared", cleared(sets, 0), [True])
+
+    await read(2, [0xCC, 0x01], "M1")
+    ptc[2] = manual  # changed on the screen or with SET_PRINT_FILAMENT_CONFIG
+    link._handle_status_update({"print_task_config": {"filament_spool_id": list(ptc)}}, 0.)
+    check("spool changed elsewhere since the card: kept", (await read(2), ptc[2]), ([], manual))
+
+    await read(3, [0xCC, 0x01], "NTAG")
+    link._handle_klippy_disconnect()
+    link._handle_status_update({"print_task_config": {"filament_spool_id": list(ptc)}}, 0.)
+    check("first read after a Klipper restart: kept", (await read(3), ptc[3]), ([], card))
+
+    await read(3, [0xCC, 0x01], "NTAG")
+    await link._resolve_spool(3, spool_id=manual, card_uid="CC01")  # SET_SPOOL_ID with the card
+    ptc[3] = manual
+    link._handle_status_update({"print_task_config": {"filament_spool_id": list(ptc)}}, 0.)
+    sets = await read(3)
+    check("SET_SPOOL_ID with the card on the channel, then no tag: cleared",
+          (cleared(sets, 3), ptc[3]), ([True], 0))
+
+
 # Runs the firmware-config commands with printer paths pointed at this
 # checkout, a temporary extended2.cfg and a stubbed Moonraker init script.
 def test_firmware_config(native):
@@ -324,6 +412,7 @@ def main():
     print(f"Spoolman {version} at {URL}, native tags {'supported' if native else 'not supported'}")
 
     asyncio.run(test_stores(native))
+    asyncio.run(test_no_tag_read())
     test_firmware_config(native)
 
     print(f"\n{_passes} passed, {_failures} failed")
