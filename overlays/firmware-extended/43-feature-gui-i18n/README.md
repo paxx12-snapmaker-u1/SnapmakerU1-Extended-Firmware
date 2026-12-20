@@ -68,13 +68,39 @@ every entry under `uploads:` in the functions YAML
 (`functions/28_uploads_gui_language.yaml`), and refuses a body larger than
 `max_bytes`.
 
-`gui-i18n-import.py --bundle` validates the files with the same rules as
-`compare_keys.py`, against the stock files on the printer, and writes them to
-`/oem/printer_data/gui-i18n/{locales,text}`. The hook `35-gui-i18n.sh` looks
+`gui-i18n-import.py --bundle` checks value types and the number of `#` and `%`
+against the stock files on the printer and writes the files to
+`/oem/printer_data/gui-i18n/{locales,text}`. Unlike `compare_keys.py` it accepts
+missing texts, as long as at least half are there. Before `lmd` starts, the hook
+fills an uploaded language from the stock English files
+(`gui-i18n-merge.py`), so texts added by a firmware update show in English until
+the upload is updated. The hook `35-gui-i18n.sh` looks
 there when the selected language is not one of the built-in ones, and only uses
 it when both files are valid JSON. `gui-restart.sh` stops `lmd`, waits until it
 is gone and starts it again.
 
+The card lists the uploaded languages with a **Delete** button each. It posts
+the code to `api/upload/gui-language-delete`, and `gui-i18n-delete.py` removes
+the two files of that code. Built-in languages cannot be deleted. Deleting the
+selected language switches `gui_language` back to `stock` and restarts the
+touchscreen UI.
+
+### Arabic
+
+The stock UI draws text from right to left only for Hebrew, and it does not
+join Arabic letters. For an `ar-*` code:
+
+- `gui-i18n-import.py` replaces the letters with their joined forms
+  (`gui_i18n_arabic.py`, Unicode presentation forms, logical order kept),
+- `35-gui-i18n.sh` mounts the files over `locales/he-IL.json` and
+  `text/exception_he-IL.json` instead of the English files.
+
+The user selects עברית on the touchscreen to see Arabic. The name in that list
+is compiled into the UI. Hebrew is not available while Arabic is selected. The
+screen layout is not mirrored. Hindi and Thai, which need other text shaping,
+are not supported.
+
 `36-gui-fonts.sh` bind-mounts `Roboto-Medium.ttf` and `Roboto-Bold.ttf` from
 `/usr/local/share/gui-i18n/fonts/<code>/` over the stock fonts when that
 directory exists for the selected language.
+Each font directory has a `NOTICE.md` with the source, the change and the license.

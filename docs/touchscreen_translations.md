@@ -53,11 +53,13 @@ You can add a language without rebuilding the firmware.
 2. Open the [firmware-config](firmware_config.md) web interface. At the bottom,
    **Touchscreen Language Files** takes both files from your computer. Press
    **Upload language**.
-3. The printer checks both files against the stock files. A file with a missing
-   key, a wrong type or a different number of `#` or `%` characters is refused
-   and nothing is saved. A good file is stored, the language is selected and the
+3. The printer checks both files against the stock files. A file with a wrong
+   type or a different number of `#` or `%` characters is refused and nothing is
+   saved. Missing texts are shown in English; so are texts that a later firmware
+   update adds, until you upload updated files. A good file is stored, the language is selected and the
    touchscreen UI restarts.
-4. On the touchscreen, select English. It now shows the uploaded language.
+4. On the touchscreen, select English. It now shows the uploaded language. For
+   an `ar-*` language select עברית (Hebrew) instead, see [Arabic](#arabic).
 
 An uploaded language stays on the printer in `/oem/printer_data/gui-i18n` and
 survives a firmware update. Uploading a language does not remove the earlier
@@ -69,8 +71,20 @@ and `ro-RO` the firmware ships Roboto files that have them. Any other language
 that needs its own glyphs needs fonts added the same way, in
 `/usr/local/share/gui-i18n/fonts/<code>/`.
 
-Arabic is drawn right to left. The screen layout is not mirrored, so buttons
-stay where they are.
+### Arabic
+
+The stock UI draws text from right to left only for Hebrew, and it does not join
+Arabic letters. So for an `ar-*` language the printer joins the letters while
+saving the files and shows them in place of Hebrew. Select עברית on the
+touchscreen to see Arabic; the name in that list cannot be changed. Hebrew is
+not available while Arabic is selected. The screen layout is not mirrored, so
+buttons stay where they are.
+
+Hindi and Thai need other text shaping and are not supported.
+
+Test translations for Czech, Romanian and Arabic, made with AI and not reviewed
+by native speakers, are in
+[`examples`](https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware/tree/develop/overlays/firmware-extended/43-feature-gui-i18n/examples).
 
 ## Adding a language
 

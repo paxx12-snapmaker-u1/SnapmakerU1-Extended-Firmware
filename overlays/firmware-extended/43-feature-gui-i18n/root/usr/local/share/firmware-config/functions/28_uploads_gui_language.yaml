@@ -17,6 +17,24 @@ uploads:
       fi
       exit $rc
 
+  gui-language-delete:
+    title: Touchscreen Language (Delete)
+    upload_path: /tmp/gui-language-delete.json
+    max_bytes: 4096
+    shell: |
+      f="$1"
+      cfg=/oem/printer_data/config/extended/extended2.cfg
+      out=$(/usr/local/bin/gui-i18n-delete.py --bundle "$f"); rc=$?
+      echo "$out"
+      code=$(echo "$out" | sed -n 's/^DELETED \([a-z][a-z]-[A-Z][A-Z]\)$/\1/p')
+      if [ -n "$code" ] && [ "$(/usr/local/bin/extended-config.py get "$cfg" components gui_language stock)" = "$code" ]; then
+        /usr/local/bin/extended-config.py add "$cfg" components gui_language stock
+        echo ">> $code was selected. Back to stock languages, restarting the touchscreen UI..."
+        /usr/local/bin/gui-restart.sh
+        rc=$?
+      fi
+      exit $rc
+
 actions:
   touchscreen:
     items:

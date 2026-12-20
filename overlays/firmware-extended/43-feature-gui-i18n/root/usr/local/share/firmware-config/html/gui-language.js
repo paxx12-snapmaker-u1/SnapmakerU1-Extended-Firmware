@@ -12,7 +12,7 @@
         var anchor = document.getElementById('upgrade-card'); if (!anchor) return;
         var card = el('div', '', 'card'); card.id = 'gui-language-card';
         card.appendChild(el('div', 'Touchscreen Language Files', 'card-title'));
-        var d = el('div', 'Add your own touchscreen language from this computer: select both files, e.g. cs-CZ.json and exception_cs-CZ.json (UI texts and error messages). The printer checks them against the stock files, saves them, and shows the language on the touchscreen in place of English.');
+        var d = el('div', 'Add your own touchscreen language from this computer: select both files, e.g. cs-CZ.json and exception_cs-CZ.json (UI texts and error messages). The printer checks them against the stock files, saves them, and shows the language on the touchscreen in place of English. Arabic takes the place of Hebrew.');
         d.style.cssText = 'color:#888;font-size:13px;margin:8px 0 12px';
         var inp = el('input'); inp.type = 'file'; inp.multiple = true; inp.accept = '.json,application/json'; inp.style.display = 'none';
         /* the browser draws its own file field in the browser's language, so the visible button and the label are ours */
@@ -29,17 +29,39 @@
         var pb = el('button', 'Show touchscreen preview', 'btn btn-secondary');
         var pv = el('div'); pv.style.cssText = 'display:none;margin-top:12px';
         var img = el('img'); img.alt = 'Touchscreen preview'; img.style.cssText = 'max-width:100%;border:1px solid #555;border-radius:6px;background:#000';
-        var hint = el('div', 'Needs the Remote Screen setting (Web > Remote Screen: Enabled). In the wizard, select English on the touchscreen to see the translated language.');
+        var hint = el('div', 'Needs the Remote Screen setting (Web > Remote Screen: Enabled). In the wizard, select English on the touchscreen to see the translated language (עברית for Arabic).');
         hint.style.cssText = 'color:#888;font-size:12px;margin-top:6px';
         var lnk = el('a', 'Open full remote screen (with touch)'); lnk.href = '/screen/'; lnk.target = '_blank'; lnk.rel = 'noopener'; lnk.style.cssText = 'display:inline-block;margin-top:6px;font-size:12px';
         pv.appendChild(img); pv.appendChild(hint); pv.appendChild(lnk);
-        card.appendChild(sh); card.appendChild(st); card.appendChild(rb); card.appendChild(pb); card.appendChild(pv);
+        var list = el('div'); list.style.cssText = 'margin-top:14px';
+        card.appendChild(list); card.appendChild(sh); card.appendChild(st); card.appendChild(rb); card.appendChild(pb); card.appendChild(pv);
         function authH() { var h = {}; if (typeof getJWT === 'function') { var t = getJWT(); if (t) h.Authorization = 'Bearer ' + t; } return h; }
         function status() {
             st.textContent = T('Loading status...');
             fetch('api/action/gui-language-status', { method: 'POST', headers: authH() }).then(function (r) { return r.text(); })
-                .then(function (t) { st.textContent = LT(t.replace(/^=== .* ===\n+/, '').trim()) || T('No data'); })
+                .then(function (t) { st.textContent = LT(t.replace(/^=== .* ===\n+/, '').trim()) || T('No data'); uploaded(t); })
                 .catch(function (e) { st.textContent = T('Status unavailable: {0}', e.message || e); });
+        }
+        /* Uploaded languages with a Delete button each (the list comes from the status output). */
+        function uploaded(t) {
+            var part = (t.split('Uploaded languages:')[1] || '').split('\n\n')[0], items = [];
+            part.split('\n').forEach(function (l) { var m = /^\s+([a-z]{2}-[A-Z]{2})\s+(.*)$/.exec(l); if (m) items.push({ code: m[1], name: m[2] }); });
+            list.textContent = '';
+            if (!items.length) return;
+            list.appendChild(el('div', T('Uploaded languages'), 'card-title'));
+            items.forEach(function (x) {
+                var row = el('div'); row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px';
+                var b = el('button', T('Delete'), 'btn btn-secondary'); b.onclick = function () { remove(x.code, b); };
+                row.appendChild(el('span', x.name + ' (' + x.code + ')')); row.appendChild(b); list.appendChild(row);
+            });
+        }
+        function remove(code, b) {
+            if (!confirm(T('Delete language {0} from the printer? If it is selected, the touchscreen goes back to the stock languages and restarts.', code))) return;
+            b.disabled = true;
+            var fd = new FormData(); fd.append('file', new Blob([JSON.stringify({ code: code })], { type: 'application/json' }), 'delete.json');
+            fetch('api/upload/gui-language-delete', { method: 'POST', body: fd, headers: authH() })
+                .then(function (r) { return r.text(); }).then(function (t) { show(t, /ERROR/.test(t)); status(); })
+                .catch(function (e) { show(String(e.message || e), true); b.disabled = false; });
         }
         var timer = null;
         function frame() { img.src = '/screen/snapshot?t=' + Date.now(); }
@@ -75,7 +97,7 @@
             status();
             if (!up) { say(T('{0} is applied, but the touchscreen preview is not available (enable Remote Screen to see it).', code), false); return; }
             if (!timer) pb.onclick();
-            say(T('Done: {0} is applied. On the touchscreen select English to see it.', code));
+            say(T(/^ar-/.test(code) ? 'Done: {0} is applied. On the touchscreen select עברית (Hebrew) to see it.' : 'Done: {0} is applied. On the touchscreen select English to see it.', code));
         }
         anchor.parentNode.insertBefore(card, anchor);
         function show(t, bad) { log.style.display = 'block'; log.style.color = bad ? '#e57373' : '#ccc'; log.textContent = LT(t); }
