@@ -78,7 +78,7 @@ left. It is shown in place of English like any other language. The screen layout
 is not mirrored, so buttons stay where they are. Error messages sent as push
 notifications contain the joined forms and the invisible direction marks.
 
-Hindi and Thai need other text shaping and are not supported.
+Hindi and Thai need other text shaping and are not supported (for now).
 
 Test translations for Czech, Romanian and Arabic, made with AI and not reviewed
 by native speakers, are in

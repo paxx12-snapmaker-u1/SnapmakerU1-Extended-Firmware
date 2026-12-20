@@ -94,7 +94,7 @@ The stock UI does not join Arabic letters. For an `ar-*` code
 Arabic line with U+202E (`gui_i18n_arabic.py`), so the UI draws it from right
 to left. The files are shown in place of English like any other language. The
 screen layout is not mirrored. Hindi and Thai, which need other text shaping,
-are not supported.
+are not supported (for now).
 
 `36-gui-fonts.sh` bind-mounts `Roboto-Medium.ttf` and `Roboto-Bold.ttf` from
 `/usr/local/share/gui-i18n/fonts/<code>/` over the stock fonts when that
