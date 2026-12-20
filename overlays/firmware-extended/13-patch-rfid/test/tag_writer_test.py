@@ -325,6 +325,45 @@ def test_write_errors():
     res = write(f, tag, PAGES)
     check("NAK although the page changed: retried, written", isinstance(res, dict), True)
 
+def test_no_tag_and_start():
+    print("no tag, and the start of the page writes")
+    # A peek reports only NoTagError as no tag; every other failure is a fault
+    other = [0x04, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66]
+    for desc, field, no_tag in [("empty channel", Field(), True),
+                                ("two tags", Field(Tag(UID), Tag(other)), False),
+                                ("same tag on the sibling", None, False)]:
+        if field is None:
+            tag = Tag(UID)
+            field = Field(tag)
+            field.field[1] = [tag]
+        try:
+            w.inspect(field, 0)
+            got = 'read'
+        except w.NoTagError:
+            got = 'no tag'
+        except w.TagError:
+            got = 'fault'
+        check("%s: %s" % (desc, 'no tag' if no_tag else 'fault, not no tag'),
+              got, 'no tag' if no_tag else 'fault')
+    # `started` runs once the checks pass, before the first WRITE, and not
+    # on a refusal
+    for desc, tag, overwrite, starts in [
+            ("empty tag", Tag(UID), False, True),
+            ("tag with data, no OVERWRITE", None, False, False),
+            ("NTAG213", Tag(UID, 'NTAG213'), True, False)]:
+        if tag is None:
+            tag = Tag(UID)
+            write(Field(tag), tag, SHORT)
+        f = Field(tag)
+        calls = []
+        try:
+            w.write_tag(f, 0, tag.uid, PAGES, overwrite, lambda: None,
+                        started=lambda: calls.append(len(f.writes)))
+        except w.TagError:
+            pass
+        check("%s: started %s" % (desc, 'once, before any WRITE' if starts else 'not called'),
+              calls, [0] if starts else [])
+
 def test_inspect_guard():
     print("guard before every activation and READ of the inspection")
     for model in ('NTAG215', 'NTAG216'):
@@ -686,7 +725,7 @@ def test_inputs():
 def main():
     logging.disable(logging.CRITICAL)
     for test in (test_round_trip, test_emptiness, test_refusals, test_collisions_and_reselection,
-                 test_write_errors, test_inspect_guard, test_guard, test_tears, test_blank_tears,
+                 test_write_errors, test_no_tag_and_start, test_inspect_guard, test_guard, test_tears, test_blank_tears,
                  test_retry_page, test_ntag216_area, test_parser_lengths, test_inputs):
         test()
     print("FAILED %d" % failures if failures else "OK")

@@ -54,9 +54,17 @@ IDLE_PRINT_STATES = ('standby', 'complete', 'cancelled', 'error')
 WRITE_RETRIES = 3
 PEEK_TIMEOUT = 60.
 WRITE_TIMEOUT = 120.
+# FILAMENT_TAG_WRITE waits this long for the tag check and the write plan, so
+# a refusal is reported before the command returns. A job still checking
+# after it reports its result when it ends.
+START_WAIT = 30.
 HEX_DIGITS = '0123456789ABCDEF'
 
 class TagError(Exception):
+    pass
+
+class NoTagError(TagError):
+    """No tag answered the wake-up. For a peek this is a result, not a fault."""
     pass
 
 def format_uid(uid):
@@ -164,6 +172,8 @@ def activate(reader, channel, uid=None, guard=None):
     if guard:
         guard()
     err, got, sak = reader.raw_activate(channel)
+    if err == ERR_NO_TAG:
+        raise NoTagError("no tag on channel %d" % channel)
     if err != 0 or not got:
         raise TagError("no single tag answered on channel %d (error %d)"
                        % (channel, err))
@@ -367,8 +377,9 @@ def write_page(reader, channel, uid, layout, user, page, data, guard):
             raise TagError("write of page %d failed with error %d, not retried" % (page, err))
     raise TagError("write of page %d failed" % page)
 
-def write_tag(reader, channel, uid, pages, overwrite, guard, progress=None):
-    """Write `pages` from page 4 on, in the order from `plan_write`."""
+def write_tag(reader, channel, uid, pages, overwrite, guard, progress=None, started=None):
+    """Write `pages` from page 4 on, in the order from `plan_write`. `started`
+    is called once the checks have passed, before the first page write."""
     res = inspect(reader, channel, uid, guard)
     if res['reason']:
         raise TagError(res['reason'])
@@ -377,6 +388,8 @@ def write_tag(reader, channel, uid, pages, overwrite, guard, progress=None):
     layout = res['layout']
     user = list(res['user'])
     expected, order = plan_write(layout['head'], res['user'], pages, guard)
+    if started:
+        started()
     for n, (page, data) in enumerate(order):
         write_page(reader, channel, uid, layout, user, page, data, guard)
         if progress:
@@ -460,9 +473,10 @@ class FilamentTagWriter:
             raise gcmd.error(str(e))
         return job
 
-    def _wait(self, raw, timeout):
+    def _wait(self, events, timeout):
+        # True once any of `events` is set, False after `timeout`
         deadline = self.reactor.monotonic() + timeout
-        while not raw['done'].is_set():
+        while not any(e.is_set() for e in events):
             now = self.reactor.monotonic()
             if now > deadline:
                 return False
@@ -471,23 +485,33 @@ class FilamentTagWriter:
 
     cmd_FILAMENT_TAG_PEEK_help = "Identify the tag on a channel without changing it"
     def cmd_FILAMENT_TAG_PEEK(self, gcmd):
+        # The peek's outcome, also no tag or a failed read, is a response,
+        # not a command error: on the U1 a command error raises a machine
+        # exception on the screen. Only a refused command is an error.
         job = self._start(gcmd, 'peek', lambda reader, ch, job: inspect(
             reader, ch, guard=lambda: self._guard(job)), PEEK_TIMEOUT)
         raw = job['raw']
+        ch = job['channel']
         # The reader thread stops the peek at PEEK_TIMEOUT; the extra second
         # covers one reader frame. A peek still running after that is
         # cleared by _poll_job when the reader ends it, without a result.
-        if not self._wait(raw, PEEK_TIMEOUT + 1.):
+        if not self._wait((raw['done'],), PEEK_TIMEOUT + 1.):
             job['cancel'].set()
             job['timed_out'] = True
             self.status.update({'state': 'failed', 'message': 'peek timed out'})
             self.reactor.update_timer(self.poll_timer, self.reactor.NOW)
-            raise gcmd.error("tag peek timed out")
+            self.gcode.respond_raw("!! channel %d: tag peek timed out" % ch)
+            return
         self.job = None
+        if isinstance(raw['error'], NoTagError):
+            self.status.update({'state': 'idle', 'uid': '', 'message': 'no tag'})
+            gcmd.respond_info("channel %d: no tag" % ch)
+            return
         if raw['error'] is not None:
             state = 'failed' if job['timed_out'] else 'idle'
             self.status.update({'state': state, 'message': str(raw['error'])})
-            raise gcmd.error("channel %d: %s" % (job['channel'], raw['error']))
+            self.gcode.respond_raw("!! channel %d: tag peek failed: %s" % (ch, raw['error']))
+            return
         res = raw['result']
         self.status.update({'state': 'idle', 'uid': format_uid(res['uid'])})
         if res['info'] is not None:
@@ -530,17 +554,28 @@ class FilamentTagWriter:
         except (ValueError, TagError) as e:
             raise gcmd.error(str(e))
         overwrite = gcmd.get_int('OVERWRITE', 0, minval=0, maxval=1) == 1
+        started = threading.Event()
 
         def job_func(reader, channel, job):
             def progress(done, total):
                 if self.job is job:
                     self.status.update({'progress': done, 'total': total})
             return write_tag(reader, channel, uid, pages, overwrite,
-                             lambda: self._guard(job), progress)
+                             lambda: self._guard(job), progress, started.set)
         job = self._start(gcmd, 'writing', job_func, WRITE_TIMEOUT, total=len(pages) + 1, uid=uid)
-        gcmd.respond_info("channel %d: writing tag %s (%d pages)"
-                          % (job['channel'], format_uid(uid), len(pages) + 1))
-        self.reactor.update_timer(self.poll_timer, self.reactor.NOW)
+        raw = job['raw']
+        # Wait for the tag check, so a refusal is the only line printed
+        self._wait((started, raw['done']), START_WAIT)
+        if started.is_set():
+            gcmd.respond_info("channel %d: writing tag %s (%d pages)"
+                              % (job['channel'], format_uid(uid), len(pages) + 1))
+        elif not raw['done'].is_set():
+            gcmd.respond_info("channel %d: checking tag %s, the result follows when the job ends"
+                              % (job['channel'], format_uid(uid)))
+        if raw['done'].is_set():
+            self._poll_job(self.reactor.monotonic())
+        else:
+            self.reactor.update_timer(self.poll_timer, self.reactor.NOW)
 
     def _poll_job(self, eventtime):
         job = self.job

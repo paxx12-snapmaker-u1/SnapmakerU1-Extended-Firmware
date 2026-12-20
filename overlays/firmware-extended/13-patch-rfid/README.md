@@ -56,7 +56,8 @@ NDEF encoding, the empty check, refusals, the sibling and reselection checks, er
 a page write, the guard during inspection, the parser's TLV checks, and a tear at every
 write, with short and long records, over UIDs that look like a capability container and
 over empty tags with a stale record behind the terminator. Also the page being retried,
-NTAG216 data past page 127, and records cut by the end of the data read. It answers the reader's
+NTAG216 data past page 127, records cut by the end of the data read, no tag told apart from
+other read failures, and the point where the page writes start. It answers the reader's
 `raw_*` interface with an NTAG memory model. Run it from `test/` with `python3 tag_writer_test.py`
 (representative tear and stop cases, a few seconds); `--full` runs every case (about a minute).
 

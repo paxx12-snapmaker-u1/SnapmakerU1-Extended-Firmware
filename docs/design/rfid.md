@@ -203,15 +203,22 @@ FILAMENT_DT_UPDATE CHANNEL=0
 
 - `FILAMENT_TAG_PEEK CHANNEL=<n>` reports the tag's `UID`, its type, its
   content (`empty`, `OpenSpool <brand> <type> <subtype> #<colour>`, or
-  `other data`) and whether it can be written. The reader stops it after 60 s
+  `other data`) and whether it can be written. The reader stops it after 60 s.
+  With no tag on the channel it answers `channel <n>: no tag`. No tag, a
+  failed read and the time limit are reported in the console, not as command
+  errors, because a command error raises a machine exception on the U1
+  screen. Only a refused command, such as a busy reader or a running print,
+  is a command error
 - `FILAMENT_TAG_WRITE CHANNEL=<n> UID=<hex> TYPE=<type> COLOR=<RRGGBB>` writes
   one OpenSpool record. Optional: `BRAND` (default `Generic`), `SUBTYPE`,
   `MIN_TEMP`, `MAX_TEMP`, `BED_MIN_TEMP`, `BED_MAX_TEMP`, `ALPHA` (0 to 255),
   `WEIGHT` (g), `DIAMETER` (mm), `ADDITIONAL_COLORS` (up to 4, comma
   separated `RRGGBB`), `OVERWRITE=1`. `UID` and colours take hex digits only,
   colours with an optional `#`, `UID` with optional `:` separators. The command
-  returns when the write starts; its one result is printed to the console when
-  it ends. The reader stops a write at its next step after 120 s and it fails;
+  returns when the tag checks have passed and the page writes start, with
+  `writing tag <UID> (<n> pages)`, or with the refusal. Its one result is
+  printed to the console when it ends. If the checks take over 30 s, it
+  returns with `checking tag <UID>` and the result follows the same way. The reader stops a write at its next step after 120 s and it fails;
   a write whose last page is already written still ends as written. A peek or
   write stopped by its time limit ends with `state` `failed`
 - `FILAMENT_TAG_CANCEL` stops a running write before its next page. A peek
