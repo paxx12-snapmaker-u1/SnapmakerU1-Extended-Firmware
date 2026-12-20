@@ -307,6 +307,8 @@ async def test_no_tag_read():
                 if s["channel"] == ch]
 
     link._handle_status_update({"print_task_config": {"filament_spool_id": list(ptc)}}, 0.)
+    await settle()
+    active.clear()  # the first sync sets no active spool
     sets = await read(0, [0xCC, 0x01], "NTAG")
     check("card read loads its spool", [s["info"]["SPOOL_ID"] for s in sets], [card])
     sets = await read(0)
