@@ -222,6 +222,18 @@ it does not maintain its own WebSocket connection.
    reporting remain unchanged.
 8. Klipper stores the metadata in `print_task_config` and notifies subscribers.
    `AFC_lane.get_status()` surfaces `spool_id` to Fluidd/Mainsail.
+9. A `filament_detect` update with a newer `CARD_EVENT_TIME`, no `CARD_UID`, no
+   `CARD_TYPE` and `OFFICIAL` false is a read that found no card. If the
+   channel's spool was applied by `spoollink` from a card read, and
+   `print_task_config` still holds that spool ID, `spoollink` clears the
+   channel through `spoollink/set` with empty info, as stock Klipper does when
+   the filament is removed. The spool is not touched in Spoolman and the card
+   stays linked, so the next read of the card loads it again. Nothing is
+   cleared for a spool applied with no card (`SET_SPOOL_ID` on an empty
+   channel), for a tag that answered but could not be read (`CARD_TYPE` set),
+   after the channel's spool was changed elsewhere, or for the first read
+   after Klipper restarts, since the card that set the spool is tracked in
+   Moonraker memory only.
 
 
 # Testing

@@ -80,6 +80,9 @@ class SpoolLink:
         self.klippy_apis: APIComp = self.server.lookup_component("klippy_apis")
 
         self._channel_event_times: Dict[int, float] = {}
+        # Channel -> spool SpoolLink applied from a card read, while that is
+        # the channel's spool. Only these are cleared by a read with no tag.
+        self._card_spools: Dict[int, int] = {}
         self._toolhead_extruder: str = "extruder"
         self._ptc_spool_ids: List[int] = []
         self._active_spool_id: Optional[int] = None
@@ -117,6 +120,7 @@ class SpoolLink:
     def _handle_klippy_disconnect(self) -> None:
         logging.info("[spoollink] Klippy disconnected")
         self._channel_event_times = {}
+        self._card_spools = {}
         self._ptc_spool_ids = []
         self._active_spool_id = None
 
@@ -171,6 +175,23 @@ class SpoolLink:
             logging.info("[spoollink] ch%d: detected at %.3f (card %s), resolving",
                          ch, event_time, uid_hex)
             self._fire(self._resolve_spool(ch, card_uid=uid_hex))
+        elif not info.get("CARD_TYPE") and not info.get("OFFICIAL"):
+            # No card answered. A card that answered but could not be read
+            # sets CARD_TYPE and keeps the spool.
+            self._handle_no_card(ch)
+
+    def _handle_no_card(self, ch: int) -> None:
+        spool_id = self._card_spools.pop(ch, None)
+        if spool_id is None:
+            return
+        current = self._ptc_spool_ids[ch] if ch < len(self._ptc_spool_ids) else 0
+        if current != spool_id:
+            return
+        logging.info("[spoollink] ch%d: no card read, clearing spool %s set by a card",
+                     ch, spool_id)
+        self._fire(self._spoollink_set(
+            ch, f"SpoolLink: E{ch + 1} no tag read, spool #{spool_id} cleared",
+            info={}))
 
     # -- Active spool sync --------------------------------------------------
 
@@ -458,6 +479,7 @@ class SpoolLink:
         card_uid = str(card_uid or "").upper()
         if channel is None or not card_uid.strip("0"):
             return
+        self._card_spools.pop(channel, None)
         if not await self._check_tag_api():
             logging.error("[spoollink] ch%d: unlink card %s skipped: Spoolman "
                           "has no native tags", channel, card_uid)
@@ -639,6 +661,10 @@ class SpoolLink:
         reply = await self._spoollink_set(channel, message, info=info)
         if reply is not None:
             logging.info("[spoollink] ch%d: spool %s applied", channel, spool_id)
+            if uid_hex:
+                self._card_spools[channel] = spool_id
+            else:
+                self._card_spools.pop(channel, None)
 
 
 def load_component(config: ConfigHelper) -> SpoolLink:
