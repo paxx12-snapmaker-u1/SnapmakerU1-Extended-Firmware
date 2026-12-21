@@ -23,6 +23,11 @@ Maintained project mods may use a feature name where the project publishes a
 specific profile for them. These currently include `devel`, `qemu`, `afc`, and
 `multiace`.
 
+This checkout also has the experimental `secondrow` profile. It adds 1 to 4
+extra physical toolheads and is disabled at runtime until configured. See
+[`overlays/mods/secondrow/README.md`](../overlays/mods/secondrow/README.md)
+for the hardware, limits, and bring-up steps.
+
 ## Adding a mod
 
 1. Create `overlays/mods/<username>/` with your own numbered overlays

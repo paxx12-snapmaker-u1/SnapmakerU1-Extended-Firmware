@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+# Second row (1-4 extra toolheads, T4-T7) for the Snapmaker U1 Extended Firmware.
+# Everything printer-specific is in the settings file
+# /oem/printer_data/config/extended/second_row.cfg (editable in Fluidd/Mainsail); the Klipper configs are generated
+# from it on the printer, into /run/second-row, and linked into extended/klipper:
+#   detect   list the extra heads and the lift Pico found over USB; writes the settings file if there is none
+#   level N  wiring level 1-4 (1 lift only, 2 + row switches, 3 + park switches, 4 + row-lock servos): generate the
+#            configs and link them
+#   disable  level 0: remove the links, so Klipper runs with the 4 stock heads
+#   status   disabled, or level1 ... level4 (the Firmware Config page reads it)
+#   boot     at every start (S58second-row, between S49extended-config and Klipper): generate and link again,
+#            /run is empty after a reboot.
+# boot and level also move files with justinh-rahb's [phase_calibrate] (2.0.0-phase firmware) out of
+# extended/klipper: Klipper on 2.2.0 doesn't start with them.
+# level and disable move earlier regular copies of second_row_tools.cfg and rack_lift.cfg to extended/second_row_backup.
+# Restart Klipper afterwards: /etc/init.d/S60klipper restart (the Firmware Config page does it).
+# Because the links point into /run, a plain Extended Firmware upgrade (without this) leaves them dangling, and
+# S49extended-config deletes them: Klipper then starts with the 4 stock heads.
+import configparser, os, re, shutil, subprocess, sys, time
+
+P = os.environ.get('SECOND_ROW_PREFIX', '')  # Isolated tests only.
+SHARE = P + '/usr/local/share/second-row'
+CONFIG = P + '/oem/printer_data/config'
+KLIPPER_DIR = CONFIG + '/extended/klipper'
+SETTINGS = CONFIG + '/extended/second_row.cfg'
+BACKUP = CONFIG + '/extended/second_row_backup'
+GEN = P + '/run/second-row'
+VERSION_FILE = P + '/home/lava/firmware_MCU/VERSION'
+DEV = P + '/dev/serial'
+FILES = ('second_row_tools.cfg', 'rack_lift.cfg')
+LEVELS = {1: 'lift only', 2: '+ row switches', 3: '+ park switches', 4: '+ row-lock servos'}
+
+
+def say(msg):
+    print(msg, flush=True)
+
+
+def lava_owned(path):
+    try:
+        import pwd
+        pw = pwd.getpwnam('lava')
+        for root, dirs, files in os.walk(path):
+            for n in [root] + [os.path.join(root, f) for f in files]:
+                os.chown(n, pw.pw_uid, pw.pw_gid)
+    except (ImportError, KeyError, OSError):
+        pass
+
+
+def backup(path):
+    os.makedirs(BACKUP, exist_ok=True)
+    dest = os.path.join(BACKUP, '%s.%s' % (os.path.basename(path), time.strftime('%Y%m%d-%H%M%S')))
+    shutil.move(path, dest)
+    lava_owned(BACKUP)
+    say('moved %s to %s' % (path, dest))
+
+
+def read_level():
+    if not os.path.exists(SETTINGS):
+        return 0
+    cfg = configparser.ConfigParser(inline_comment_prefixes=('#', ';'), interpolation=None)
+    try:
+        cfg.read(SETTINGS)
+        level = int(cfg.get('second_row', 'level', fallback='0'))
+    except (configparser.Error, ValueError):
+        return 0
+    return level if level in LEVELS else 0
+
+
+def write_level(level):
+    text = open(SETTINGS).read()
+    text, n = re.subn(r'(?m)^(level\s*[:=]).*$', r'\g<1> %d' % level, text, count=1)
+    if not n:
+        text = re.sub(r'(?m)^\[second_row\][^\n]*\n', lambda m: m.group(0) + 'level: %d\n' % level, text, count=1)
+    with open(SETTINGS, 'w') as f:
+        f.write(text)
+    lava_owned(SETTINGS)
+
+
+def generate(level):
+    # Into a new directory first, so a failure leaves the configs in use as they are
+    new = GEN + '.new'
+    shutil.rmtree(new, ignore_errors=True)
+    os.makedirs(new)
+    cmd = [sys.executable, '-I', SHARE + '/make_second_row_tools_cfg.py', '--settings=' + SETTINGS,
+           '--level=%d' % level, '--head-fw-file=' + VERSION_FILE, '--rack-lift-template=' + SHARE + '/rack_lift.cfg',
+           '--rack-lift=' + new + '/rack_lift.cfg', new + '/second_row_tools.cfg']
+    r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    if r.returncode:
+        shutil.rmtree(new, ignore_errors=True)
+        raise SystemExit('second row: generating the configs failed:\n' + r.stdout.strip())
+    shutil.rmtree(GEN, ignore_errors=True)
+    os.rename(new, GEN)
+    os.chmod(GEN, 0o755)
+    for f in FILES:
+        os.chmod(os.path.join(GEN, f), 0o644)
+
+
+def ours(path):
+    return os.path.islink(path) and os.readlink(path).startswith((GEN + '/', SHARE + '/'))
+
+
+def link():
+    os.makedirs(KLIPPER_DIR, exist_ok=True)
+    for f in FILES:
+        path = os.path.join(KLIPPER_DIR, f)
+        if os.path.lexists(path) and not ours(path):
+            backup(path)
+        if os.path.lexists(path):
+            os.remove(path)
+        os.symlink(os.path.join(GEN, f), path)
+
+
+def unlink():
+    for f in FILES:
+        path = os.path.join(KLIPPER_DIR, f)
+        if ours(path):
+            os.remove(path)
+            say('removed the link %s' % path)
+        elif os.path.lexists(path):
+            backup(path)
+
+
+def status():
+    level = read_level()
+    ok = level and all(os.path.islink(os.path.join(KLIPPER_DIR, f)) and
+                       os.readlink(os.path.join(KLIPPER_DIR, f)) == os.path.join(GEN, f) and
+                       os.path.isfile(os.path.join(GEN, f)) for f in FILES)
+    return 'level%d' % level if ok else 'disabled'
+
+
+def stock_ports():
+    # The by-path names of e0-e3 in printer.cfg
+    try:
+        text = open(CONFIG + '/printer.cfg').read()
+    except OSError:
+        return set()
+    return set(re.findall(r'(?m)^\[mcu e[0-3]\]\s*\nserial:\s*/dev/serial/by-path/(\S+)', text))
+
+
+def detect():
+    by_id = DEV + '/by-id'
+    by_path = DEV + '/by-path'
+    paths = {}
+    if os.path.isdir(by_path):
+        for n in os.listdir(by_path):
+            paths.setdefault(os.path.realpath(os.path.join(by_path, n)), []).append(n)
+    stock = stock_ports()
+    heads, lifts = [], []
+    for n in sorted(os.listdir(by_id)) if os.path.isdir(by_id) else []:
+        port = sorted(paths.get(os.path.realpath(os.path.join(by_id, n)), ['']))[0]
+        m = re.fullmatch(r'usb-Klipper_stm32f105xc-(.+)_([0-9A-Za-z]+)-if00', n)
+        if m and port not in stock:
+            heads.append((port, m.group(2), m.group(1)))
+        m = re.fullmatch(r'usb-Klipper_rp2350-.*_([0-9A-Za-z]+)-if00', n)
+        if m:
+            lifts.append(m.group(1))
+    heads.sort()
+    try:
+        fw = open(VERSION_FILE).readline().strip()
+    except OSError:
+        fw = ''
+    say('Second-row heads found (stock heads e0-e3 left out), in USB port order:')
+    for i, (port, chip, head_fw) in enumerate(heads):
+        note = '' if head_fw == fw else '  NOT on this printer\'s head firmware %s: flash it in the T3 slot' % fw
+        say('  %s chip id %s, head firmware %s, port %s%s' % ('H%d' % (4 + i) if i < 4 else 'extra', chip, head_fw,
+                                                                port or '?', note))
+    if not heads:
+        say('  none (is the second HUB board connected and powered?)')
+    if len(heads) > 4:
+        say('  more than 4: only H4-H7 are supported')
+    say('Lift Pico (rp2350): %s' % (', '.join(lifts) or 'none found'))
+    if os.path.exists(SETTINGS):
+        say('%s exists and is left as it is. Compare the chip ids above with it.' % SETTINGS)
+        return
+    if not heads:
+        raise SystemExit('No settings written: no second-row heads found.')
+    example = configparser.ConfigParser(inline_comment_prefixes=('#', ';'), interpolation=None)
+    example.read(SHARE + '/second_row.example.cfg')
+    lines = ['# Second-row settings of this printer, written by "second-row-config detect" (%s). Every key is'
+             % time.strftime('%Y-%m-%d'),
+             '# explained in %s/second_row.example.cfg.' % SHARE.replace(P, '', 1),
+             '# H4, H5, ... are the heads in USB port order of the second HUB board: put each head in the holder',
+             '# whose park_position is given below, or swap the chip ids.',
+             '[second_row]', 'level: 0', 'lift_chip_id: %s' % (lifts[0] if len(lifts) == 1 else ''),
+             'up_turns: %s' % example.get('second_row', 'up_turns', fallback='-2.7')]
+    if len(lifts) != 1:
+        lines.insert(4, '# Lift Pico: %s found, fill in lift_chip_id by hand' % (len(lifts) or 'none'))
+    for i, (port, chip, _) in enumerate(heads[:4]):
+        n = 4 + i
+        sec = 'head %d' % n
+        lines += ['', '[%s]' % sec, '# USB port %s' % (port or '?'), 'chip_id: %s' % chip]
+        if example.has_section(sec):
+            lines += ['%s: %s' % (k, example.get(sec, k)) for k in ('park_position', 'idle_y', 'park_switch')
+                      if example.has_option(sec, k)]
+        else:
+            lines += ['# Measure the holder position (motion-test macros) and pick a free pin for the park switch',
+                      'park_position:', 'idle_y: %s' % example.get('head 6', 'idle_y', fallback='183.8'),
+                      'park_switch:']
+    os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
+    with open(SETTINGS, 'w') as f:
+        f.write('\n'.join(lines) + '\n')
+    lava_owned(SETTINGS)
+    say('Wrote %s with %d head(s). Check it, then choose a level.' % (SETTINGS, min(len(heads), 4)))
+
+
+def migrate_phase():
+    # justinh-rahb's 2.0.0-phase phase stepping ([phase_calibrate]) stops Klipper on 2.2.0's own phase stepping
+    if not os.path.isdir(KLIPPER_DIR):
+        return
+    for n in sorted(os.listdir(KLIPPER_DIR)):
+        path = os.path.join(KLIPPER_DIR, n)
+        if n.endswith('.cfg') and os.path.isfile(path) and not os.path.islink(path):
+            try:
+                text = open(path, errors='replace').read()
+            except OSError:
+                continue
+            if re.search(r'(?m)^\[phase_calibrate\]', text):
+                backup(path)
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ''
+    if cmd == 'status':
+        say(status())
+    elif cmd == 'detect':
+        detect()
+    elif cmd == 'level':
+        level = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else 0
+        if level not in LEVELS:
+            raise SystemExit('level must be 1-4: %s' % ', '.join('%d %s' % kv for kv in LEVELS.items()))
+        if not os.path.exists(SETTINGS):
+            raise SystemExit('No %s yet: run "second-row-config detect" first (Firmware Config page: Troubleshooting).'
+                             % SETTINGS)
+        migrate_phase()
+        generate(level)
+        write_level(level)
+        link()
+        say('second row: level %d (%s), %s' % (level, LEVELS[level], status()))
+    elif cmd == 'disable':
+        if os.path.exists(SETTINGS):
+            write_level(0)
+        unlink()
+        say('second row: disabled')
+    elif cmd == 'boot':
+        migrate_phase()
+        level = read_level()
+        if not level:
+            unlink()
+            return
+        try:
+            generate(level)
+            link()
+            say('second row: level %d' % level)
+        except SystemExit as e:
+            # Klipper then starts with the 4 stock heads; the error stays in /run/second-row.error
+            for f in FILES:
+                path = os.path.join(KLIPPER_DIR, f)
+                if ours(path):
+                    os.remove(path)
+            with open(GEN + '.error', 'w') as f:
+                f.write(str(e) + '\n')
+            raise
+    else:
+        raise SystemExit('usage: second-row-config detect | level 1-4 | disable | status | boot')
+
+
+if __name__ == '__main__':
+    main()

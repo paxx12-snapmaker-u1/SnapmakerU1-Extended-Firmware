@@ -1,0 +1,81 @@
+# Second row (1-4 extra toolheads) in the Firmware Config page.
+
+settings:
+  integrations:
+    items:
+      second_row:
+        label: Second row toolheads (T4-T7)
+        description: >-
+          1 to 4 extra toolheads on a lifted second row. First run "Second row: detect heads" (Troubleshooting), which
+          writes extended/second_row.cfg with this printer's chip ids; check it in Fluidd/Mainsail. Then choose the level
+          that matches the wiring: the Klipper configs are generated from the settings file at every start and linked
+          into extended/klipper. A level above the wiring stops at the first row move (unwired switches read as
+          pressed). Disabled removes the links, so Klipper runs with the 4 stock heads. Needs the extra heads flashed
+          with this firmware (in the T3 slot) and the lift Pico flashed with
+          /usr/local/share/second-row/u1-klipper-2.2.0-rp2350.uf2.
+        get_cmd:
+          - /usr/local/bin/second-row-config
+          - status
+        options:
+          disabled:
+            label: Disabled (4 stock heads)
+            cmd:
+              - bash
+              - -xc
+              - |
+                /usr/local/bin/second-row-config disable &&
+                echo "Second row disabled. Restarting Klipper..." &&
+                /etc/init.d/S60klipper restart
+          level1:
+            label: "Level 1: lift only"
+            confirm: "Second row level 1: lift and the extra heads, no switches or locks; park detection from the heads' own Hall sensors. Klipper only starts if the heads and the lift Pico are connected and flashed for this firmware."
+            cmd:
+              - bash
+              - -xc
+              - |
+                /usr/local/bin/second-row-config level 1 &&
+                echo "Second row level 1. Restarting Klipper..." &&
+                /etc/init.d/S60klipper restart
+          level2:
+            label: "Level 2: + row switches"
+            confirm: "Second row level 2: level 1 plus the row-down and row-up switches on the lift Pico (default GP7, GP6), checked after every row move. Both must be wired."
+            cmd:
+              - bash
+              - -xc
+              - |
+                /usr/local/bin/second-row-config level 2 &&
+                echo "Second row level 2. Restarting Klipper..." &&
+                /etc/init.d/S60klipper restart
+          level3:
+            label: "Level 3: + park switches"
+            confirm: "Second row level 3: level 2 plus a park switch in each head's holder (default H4 GP0, H5 GP1, H6 GP17; H7 as set in the settings file). All of them must be wired."
+            cmd:
+              - bash
+              - -xc
+              - |
+                /usr/local/bin/second-row-config level 3 &&
+                echo "Second row level 3. Restarting Klipper..." &&
+                /etc/init.d/S60klipper restart
+          level4:
+            label: "Level 4: base, + lock servos"
+            confirm: "Second row level 4: level 3 plus the upper and lower row-lock servos (default GP28, GP22), opened before every row move. Set their angles first (SR_LOCK ... ANGLE=)."
+            cmd:
+              - bash
+              - -xc
+              - |
+                /usr/local/bin/second-row-config level 4 &&
+                echo "Second row level 4. Restarting Klipper..." &&
+                /etc/init.d/S60klipper restart
+        default: disabled
+
+actions:
+  troubleshooting:
+    items:
+      second-row-detect:
+        label: "Second row: detect heads"
+        description: List the extra toolheads and the lift Pico on USB, with their chip ids and head firmware. Writes extended/second_row.cfg if there is none yet.
+        cmd:
+          - /usr/local/bin/second-row-config
+          - detect
+        background: false
+        message: "Second row:"

@@ -105,6 +105,11 @@ Overlays are organized into categories based on their scope and build mods. Each
   - e.g. `./dev.sh make build PROFILE=extended-afc`
 - `extended-multiace` - **Experimental; rolling release only.** Add the maintained `multiace` mod from `overlays/mods/multiace/` for PAXX-managed Anycubic ACE support. This is a separate profile from `extended-afc` and is not included in stable firmware releases.
   - e.g. `./dev.sh make build PROFILE=extended-multiace`
+- `extended-secondrow` - **Experimental.** Add 1 to 4 second-row physical
+  toolheads, generated Klipper and lift configs, firmware-page settings, and
+  lift Pico firmware from `overlays/mods/secondrow/`. The feature starts
+  disabled. See [`overlays/mods/secondrow/README.md`](../overlays/mods/secondrow/README.md).
+  - e.g. `./dev.sh make build PROFILE=extended-secondrow`
 
 ### Devel Mod Features
 

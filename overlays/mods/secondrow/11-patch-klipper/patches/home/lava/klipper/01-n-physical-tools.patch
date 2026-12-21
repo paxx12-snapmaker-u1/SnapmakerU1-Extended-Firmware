@@ -1,0 +1,438 @@
+diff --git a/klippy/extras/filament_detect.py b/klippy/extras/filament_detect.py
+index 5724e67..9e5cdce 100644
+--- a/klippy/extras/filament_detect.py
++++ b/klippy/extras/filament_detect.py
+@@ -90,7 +90,11 @@ class FilamentDetector:
+         return self.reactor.NEVER
+ 
+     def _feed_port_evt_handle(self, channel, detect):
+-        filament_sensor = self.printer.lookup_object('filament_motion_sensor e%d_filament' % (channel))
++        filament_sensor = self.printer.lookup_object('filament_motion_sensor e%d_filament' % (channel), None)
++        if filament_sensor is None or channel >= self._channel_nums:
++            # A feeder lane mapped to a tool that doesn't exist (spare lane), or to a second-row head: the
++            # filament info (RFID) only has the stock channels
++            return
+         filament_sensor_status = filament_sensor.get_status(0)
+ 
+         if filament_sensor_status['filament_detected'] and filament_sensor_status['enabled']:
+diff --git a/klippy/extras/flow_calibrator.py b/klippy/extras/flow_calibrator.py
+index 42776a5..d9878f1 100644
+--- a/klippy/extras/flow_calibrator.py
++++ b/klippy/extras/flow_calibrator.py
+@@ -256,6 +256,12 @@ class FlowCalibrator(object):
+         self._config_path = os.path.join(config_dir, config_name)
+         self._current_k = dict()
+         self._env = dict()
++        # Defaults for extruder4 and up (stock dicts cover extruder..extruder3)
++        for section in config.get_prefix_sections('extruder'):
++            name = section.get_name()
++            if name == 'extruder' or name[len('extruder'):].isdigit():
++                DEFAULT_K.setdefault(name, 0.02)
++                DEFAULT_CALI_STATE.setdefault(name, False)
+         self._load_json_config(self._config_path)
+         self._calibrated_in_printing = DEFAULT_CALI_STATE
+         self._flow_calc_client = FlowCalcClient()
+@@ -314,6 +320,8 @@ class FlowCalibrator(object):
+                 not env.get('slow_vel') or not env.get('slow_dist') or not env.get('fast_dist') or not env.get('fast_vel') \
+                 or not env.get('accel') or not env.get('loop') or not env.get('k_step') :
+                 raise
++            for name, default_k in DEFAULT_K.items():
++                k.setdefault(name, default_k)
+             self._current_k = k
+             self._env = env
+         except Exception as e:
+diff --git a/klippy/extras/machine_state_manager.py b/klippy/extras/machine_state_manager.py
+index 87728a6..8ae1347 100644
+--- a/klippy/extras/machine_state_manager.py
++++ b/klippy/extras/machine_state_manager.py
+@@ -55,6 +55,15 @@ class ActionCode(IntEnum):
+     EXTRUDER3_XYZ_OFFSET_PROBE = 199
+     AUTO_CLEAN_NOZZLE = 200
+     WAIT_NOZZLE_COOLING = 201
++    # Second-row tools (unknown to the stock touchscreen and apps)
++    MANUAL_CLEAN_EXTRUDER4 = 202
++    MANUAL_CLEAN_EXTRUDER5 = 203
++    MANUAL_CLEAN_EXTRUDER6 = 204
++    MANUAL_CLEAN_EXTRUDER7 = 205
++    EXTRUDER4_XYZ_OFFSET_PROBE = 206
++    EXTRUDER5_XYZ_OFFSET_PROBE = 207
++    EXTRUDER6_XYZ_OFFSET_PROBE = 208
++    EXTRUDER7_XYZ_OFFSET_PROBE = 209
+     # Bed leveling
+     BED_LEVELING = 256
+     BED_PREHEATING = 257
+@@ -64,6 +73,10 @@ class ActionCode(IntEnum):
+     EXTRUDER1_FLOW_CALIBRATING = 321
+     EXTRUDER2_FLOW_CALIBRATING = 322
+     EXTRUDER3_FLOW_CALIBRATING = 323
++    EXTRUDER4_FLOW_CALIBRATING = 324
++    EXTRUDER5_FLOW_CALIBRATING = 325
++    EXTRUDER6_FLOW_CALIBRATING = 326
++    EXTRUDER7_FLOW_CALIBRATING = 327
+     # Shaper calibration
+     SHAPER_CALIBRATING = 384
+     # Firmware upgrading
+diff --git a/klippy/extras/park_detector.py b/klippy/extras/park_detector.py
+index 9c24c29..69e2211 100644
+--- a/klippy/extras/park_detector.py
++++ b/klippy/extras/park_detector.py
+@@ -83,6 +83,9 @@ class ParkDetector:
+         state['grab_valid_pin'] = bool(self.grab_valid_state)
+         # self.get_park_detector_adc_value()
+         return state
++    def get_status(self, eventtime=None):
++        # Lets macros and Moonraker read the state: ACTIVATE / PARKED / UNKNOWN
++        return self.get_park_detector_status()
+ 
+     def get_park_detector_adc_value(self):
+         if self.park_adc_button is not None:
+diff --git a/klippy/extras/print_stats.py b/klippy/extras/print_stats.py
+index 433dcb6..96c1e97 100644
+--- a/klippy/extras/print_stats.py
++++ b/klippy/extras/print_stats.py
+@@ -34,7 +34,8 @@ class PrintStats:
+ 
+         self.print_task_config = None
+         self.max_logical_extruder_num = LOGICAL_EXTRUDER_NUM
+-        self.max_physical_extruder_num = PHYSICAL_EXTRUDER_NUM
++        self.max_physical_extruder_num = config.getsection('printer').getint(
++            'max_physical_extruder_num', PHYSICAL_EXTRUDER_NUM, minval=1)
+         self.exception_details = {}
+ 
+         self.reset(reprint=True)
+diff --git a/klippy/extras/print_task_config.py b/klippy/extras/print_task_config.py
+index 2058712..c319652 100644
+--- a/klippy/extras/print_task_config.py
++++ b/klippy/extras/print_task_config.py
+@@ -22,7 +22,8 @@ VALID_NOZZLE_DIAMETERS = [0.2, 0.4, 0.6, 0.8]
+ PRINT_TASK_CONFIG_FILE = "print_task.json"
+ PRINT_TASK_CONFIG_2_FILE = "print_task_2.json"
+ 
+-DEFAULT_PRINT_TASK_CONFIG = {
++def _build_default_print_task_config():
++    return {
+     'filament_vendor': ['NONE'] * PHYSICAL_EXTRUDER_NUM,
+     'filament_type': ['NONE'] * PHYSICAL_EXTRUDER_NUM,
+     'filament_sub_type': ['NONE'] * PHYSICAL_EXTRUDER_NUM,
+@@ -61,7 +62,55 @@ DEFAULT_PRINT_TASK_CONFIG = {
+         'extruders_used' : [False] * PHYSICAL_EXTRUDER_NUM,
+         'end_unload_filament': [False] * PHYSICAL_EXTRUDER_NUM,
+     }
+-}
++    }
++
++DEFAULT_PRINT_TASK_CONFIG = _build_default_print_task_config()
++
++# Per-extruder lists, padded or truncated when the physical extruder count changes
++PER_EXTRUDER_KEYS = ['filament_vendor', 'filament_type', 'filament_sub_type',
++                     'filament_color', 'filament_color_rgba', 'filament_color_multi',
++                     'filament_official', 'filament_sku', 'filament_edit',
++                     'filament_exist', 'filament_soft', 'filament_spool_id',
++                     'extruders_used', 'extruders_replenished',
++                     'flow_calib_extruders', 'end_unload_filament']
++PER_EXTRUDER_REPRINT_KEYS = ['flow_calib_extruders', 'extruders_used',
++                             'end_unload_filament']
++
++def set_physical_extruder_num(num):
++    global PHYSICAL_EXTRUDER_NUM, DEFAULT_PRINT_TASK_CONFIG
++    PHYSICAL_EXTRUDER_NUM = num
++    DEFAULT_PRINT_TASK_CONFIG = _build_default_print_task_config()
++
++def _resize_list(values, default_values):
++    if not isinstance(values, list):
++        return values
++    num = len(default_values)
++    return values[:num] + copy.deepcopy(default_values[len(values):num])
++
++def resize_print_task_config(task_config):
++    # Keep the saved per-tool data when the tool count changes, instead of
++    # letting _early_check reset the whole file to defaults
++    old_num = len(task_config.get('filament_vendor', []))
++    if old_num == PHYSICAL_EXTRUDER_NUM:
++        return False
++    for key in PER_EXTRUDER_KEYS:
++        if key in task_config:
++            task_config[key] = _resize_list(task_config[key],
++                                            DEFAULT_PRINT_TASK_CONFIG[key])
++    reprint_info = task_config.get('reprint_info')
++    if isinstance(reprint_info, dict):
++        for key in PER_EXTRUDER_REPRINT_KEYS:
++            if key in reprint_info:
++                reprint_info[key] = _resize_list(
++                    reprint_info[key], DEFAULT_PRINT_TASK_CONFIG['reprint_info'][key])
++    for table in (task_config.get('extruder_map_table'),
++                  (reprint_info or {}).get('extruder_map_table')):
++        if isinstance(table, list):
++            for i in range(old_num, min(PHYSICAL_EXTRUDER_NUM, len(table))):
++                table[i] = i
++    logging.info("[print_task_config] resized per-extruder lists from %d to %d",
++                 old_num, PHYSICAL_EXTRUDER_NUM)
++    return True
+ 
+ DEFAULT_PRINT_TASK_CONFIG_2 = {
+     'line_width': 0,
+@@ -85,6 +134,8 @@ class PrintTaskConfig:
+     def __init__(self, config):
+         self.printer = config.get_printer()
+         self.reactor = self.printer.get_reactor()
++        set_physical_extruder_num(config.getsection('printer').getint(
++            'max_physical_extruder_num', PHYSICAL_EXTRUDER_NUM, minval=1))
+ 
+         self.filament_dt_obj = None
+         self.filament_param_obj = None
+@@ -195,6 +246,7 @@ class PrintTaskConfig:
+         need_save = False
+         tmp_print_task_config = copy.deepcopy(self.print_task_config)
+         try:
++            need_save = resize_print_task_config(tmp_print_task_config)
+             ###################################################################
+             ##################### simple check ################################
+             if len(tmp_print_task_config['filament_vendor']) != PHYSICAL_EXTRUDER_NUM or \
+diff --git a/klippy/extras/probe_inductance_coil.py b/klippy/extras/probe_inductance_coil.py
+index 655165f..8dec005 100644
+--- a/klippy/extras/probe_inductance_coil.py
++++ b/klippy/extras/probe_inductance_coil.py
+@@ -30,6 +30,23 @@ MAX_OFFSET_DELTA_Z      = 0.5
+ class ExtruderOffsetCalAbort(Exception):
+     pass
+ 
++# 'extruder' -> 0, 'extruderN' -> N, anything else 0 (as the stock dicts)
++def extruder_index(name):
++    suffix = name[len('extruder'):]
++    if name.startswith('extruder') and suffix.isdigit():
++        return int(suffix)
++    return 0
++
++# Configured extruder names in tool order: extruder, extruder1, ...
++def configured_extruder_names(config):
++    names = []
++    for i in range(99):
++        name = 'extruder' if i == 0 else 'extruder%d' % (i,)
++        if not config.has_section(name):
++            break
++        names.append(name)
++    return names
++
+ # Calculate the average Z from a set of positions
+ def calc_probe_z_average(positions, method='average', axis=AXIS_Z_INDEX):
+     if method != 'median':
+@@ -463,7 +480,7 @@ class ProbeCommandHelper:
+         # Check the status of inductance_coil
+         result, capture_freq = self.probe.mcu_probe.sensor.check_coil_freq()
+         if result != True:
+-            index = {"extruder": 0, "extruder1": 1, "extruder2": 2, "extruder3": 3}.get(self.probe.mcu_probe.sensor._name, 0)
++            index = extruder_index(self.probe.mcu_probe.sensor._name)
+             code = 0 if capture_freq == 0 else 1
+             msg = "%s inductance coil status error [freq: %d]" % (self.probe.mcu_probe.sensor._name, capture_freq)
+             message = '{"coded": "0003-0530-%4d-%4d", "oneshot": %d, "msg":"%s"}' % (index, code, 1, msg)
+@@ -543,7 +560,8 @@ class ProbeCommandHelper:
+ 
+                     date = time.strftime("%Y-%m-%d %H:%M:%S")
+                     content2 = f'{ename}({date}): {center[0]:.6f}, {center[1]:.6f}, {center[2]:.6f}\n'
+-                    if ename == 'extruder3':
++                    extruder_list = self.printer.lookup_object('extruder_list', [])
++                    if extruder_list and ename == extruder_list[-1].get_name():
+                         content2 += '\n'
+                     try:
+                         queuefile.async_append_file(f'{logdir}/xyz_offset_data.txt', content2)
+@@ -842,7 +860,7 @@ class ProbeSessionHelper:
+                 raise self.printer.command_error('{"coded": "0003-0530-0000-0002", "msg":"Must home before probe"}')
+             result, capture_freq = self.mcu_probe.sensor.check_coil_freq()
+             if result != True:
+-                index = {"extruder": 0, "extruder1": 1, "extruder2": 2, "extruder3": 3}.get(self.mcu_probe.sensor._name, 0)
++                index = extruder_index(self.mcu_probe.sensor._name)
+                 code = 0 if capture_freq == 0 else 1
+                 msg = "%s inductance coil status error [freq: %d]" % (self.mcu_probe.sensor._name, capture_freq)
+                 message = '{"coded": "0003-0530-%4d-%4d", "oneshot": %d, "msg":"%s"}' % (index, code, 1, msg)
+@@ -1292,18 +1310,14 @@ class ExtruderOffsetCalibration:
+         self.bed_plate_check = False
+         self.is_prehoming = False
+         self.status = None
++        self.extruder_names = configured_extruder_names(config) or [
++            'extruder', 'extruder1', 'extruder2', 'extruder3']
++        self.extruder_mapping = {'T%d' % (i,): name
++                                 for i, name in enumerate(self.extruder_names)}
+         self.manual_clean_nozzle_status = {
+-            'extruder': False,
+-            'extruder1': False,
+-            'extruder2': False,
+-            'extruder3': False,
+-        }
++            name: False for name in self.extruder_names}
+         self.last_xyz_result = {
+-            'extruder':  None,
+-            'extruder1': None,
+-            'extruder2': None,
+-            'extruder3': None,
+-        }
++            name: None for name in self.extruder_names}
+ 
+         # Register G-code commands
+         self.gcode.register_command(
+@@ -1624,7 +1638,7 @@ class ExtruderOffsetCalibration:
+             if bed_temp is not None:
+                 params['BED_TEMP'] = bed_temp
+ 
+-            for tool_id in range(4):
++            for tool_id in range(len(self.extruder_names)):
+                 key = f"T{tool_id}_TEMP"
+                 value = gcmd.get_int(key, None)
+                 if value is not None:
+@@ -1634,7 +1648,7 @@ class ExtruderOffsetCalibration:
+             if 'BED_TEMP' in params:
+                 args.append(f"BED_TEMP={params['BED_TEMP']}")
+ 
+-            for tool_id in range(4):
++            for tool_id in range(len(self.extruder_names)):
+                 key = f"T{tool_id}_TEMP"
+                 if key in params:
+                     args.append(f"{key}={params[key]}")
+@@ -1802,21 +1816,13 @@ class ExtruderOffsetCalibration:
+         bed_range = gcmd.get_float('BED_RANGE', 1.5)
+ 
+         expected_targets = {
+-            'heater_bed': gcmd.get_int('BED_TARGET', None),
+-            'extruder': gcmd.get_int('EXTRUDER_TARGET', None),
+-            'extruder1': gcmd.get_int('EXTRUDER1_TARGET', None),
+-            'extruder2': gcmd.get_int('EXTRUDER2_TARGET', None),
+-            'extruder3': gcmd.get_int('EXTRUDER3_TARGET', None)
+-        }
+-
+-        heaters = {
+-            'heater_bed': 'heater_bed',
+-            'extruder': 'extruder',
+-            'extruder1': 'extruder1',
+-            'extruder2': 'extruder2',
+-            'extruder3': 'extruder3',
+-            'all': ['heater_bed', 'extruder', 'extruder1', 'extruder2', 'extruder3']
+-        }
++            'heater_bed': gcmd.get_int('BED_TARGET', None)}
++        heaters = {'heater_bed': 'heater_bed'}
++        for i, name in enumerate(self.extruder_names):
++            expected_targets[name] = gcmd.get_int(
++                'EXTRUDER_TARGET' if i == 0 else 'EXTRUDER%d_TARGET' % (i,), None)
++            heaters[name] = name
++        heaters['all'] = ['heater_bed'] + self.extruder_names
+ 
+         heater_names = heaters.get(heater_type.lower())
+         if heater_names is None:
+diff --git a/klippy/kinematics/extruder.py b/klippy/kinematics/extruder.py
+index 6a67d37..4f5529f 100644
+--- a/klippy/kinematics/extruder.py
++++ b/klippy/kinematics/extruder.py
+@@ -541,6 +541,13 @@ class PrinterExtruder:
+             self.slow_move_speed = config.getfloat('slow_move_speed', 30., above=0.)
+             self.grab_speed = config.getfloat('grab_speed', 10., above=0.)
+             self.inser_buffer_dist = config.getfloat('insertion_buffer_dist', 5., minval=0.)
++            # fluidd.cfg defines T4-T31 as logical-tool placeholder macros
++            # (SWITCH_OF_EXTENDED_EXTRUDER); a real extruder replaces them
++            macro_section = 'gcode_macro %s' % (gcode_id,)
++            if config.has_section(macro_section) and 'SWITCH_OF_EXTENDED_EXTRUDER' in \
++                    config.getsection(macro_section).get('gcode', ''):
++                self.printer.lookup_object('gcode').register_command(gcode_id, None)
++                logging.info("%s: replacing placeholder macro %s", self.name, gcode_id)
+             self.printer.lookup_object('gcode').register_command(gcode_id, self.cmd_SWITCH_EXTRUDER_ADVANCED)
+             park_command = "PARK_{}".format(self.name).upper()
+             pick_command = "PICK_{}".format(self.name).upper()
+@@ -935,7 +942,9 @@ class PrinterExtruder:
+                 logging.info("State/grip mismatch: states=%d, grips=%d", len(states), len(grips))
+                 return None
+ 
+-            MAX_EXTRUDERS = 4
++            # Combination codes below only cover tools 0-3 (the UI error
++            # catalogue); other combinations keep their message with code 0
++            MAX_EXTRUDERS = max(4, len(self.printer.lookup_object('extruder_list', [])))
+             if len(states) > MAX_EXTRUDERS:
+                 logging.warning("Too many extruders: %d, exceeds maximum: %d", len(states), MAX_EXTRUDERS)
+                 return None
+diff --git a/klippy/klippy.py b/klippy/klippy.py
+index 2b4c99d..0d3e51b 100644
+--- a/klippy/klippy.py
++++ b/klippy/klippy.py
+@@ -432,7 +432,8 @@ class Printer:
+             return
+         except mcu.error as e:
+             msg = "MCU error during connect"
+-            mcu_index_manager = ["'host'", "'mcu'", "'e0'", "'e1'", "'e2'", "'e3'"]
++            # host 0, mcu 1, eN -> N + 2, as mcu.mcu_error_index()
++            mcu_index_manager = ["'host'", "'mcu'"] + ["'e%d'" % i for i in range(98)]
+             logging.exception(msg)
+             err_info = str(e)
+             mcu_index = 255
+@@ -548,7 +549,7 @@ class Printer:
+         # self._set_state(msg)
+ 
+         if msg == "MCU shutdown" and details.get('reason') == 'Timer too close':
+-            index = {'host': 0, 'mcu': 1, 'e0': 2, 'e1': 3, 'e2': 4,'e3': 5}.get(details['mcu'], 255)
++            index = mcu.mcu_error_index(details['mcu'])
+             err_msg = "MCU '%s' shutdown: %s" % (details['mcu'], details.get('reason'))
+             msg = '{"coded": "%s", "oneshot": 0, "msg":"%s"}' % (f"0003-0522-{index:04d}-0016", err_msg)
+ 
+diff --git a/klippy/mcu.py b/klippy/mcu.py
+index f90a4dc..f746046 100644
+--- a/klippy/mcu.py
++++ b/klippy/mcu.py
+@@ -1060,7 +1060,7 @@ class MCU:
+         self._is_timeout = True
+         logging.info("Timeout with MCU '%s' (eventtime=%f)",
+                      self._name, eventtime)
+-        index = {'host': 0, 'mcu': 1, 'e0': 2, 'e1': 3, 'e2': 4,'e3': 5}.get(self._name, 255)
++        index = mcu_error_index(self._name)
+         err_info = "Lost communication with MCU '%s'" % (self._name,)
+         if index in (2, 3, 4, 5):
+             all_down = True
+@@ -1086,6 +1086,17 @@ class MCU:
+             if checked == 4 and all_down:
+                 index = 100
+                 err_info += ", All extruder MCUs lost"
++        elif index != 255 and index > 5:
++            # Extra heads (e4 and up) sit on their own HUB board: report
++            # when all of them are lost together
++            extra = [(n.split()[-1], o) for n, o in self._printer.lookup_objects('mcu')
++                     if (toolhead_mcu_number(n.split()[-1]) or 0) >= 4]
++            all_down = all(o._clocksync.queries_pending >= 4 for n, o in extra)
++            logging.info("MCU timeout check: %s, all_down=%s",
++                         " ".join("%s=%d" % (n, o._clocksync.queries_pending)
++                                  for n, o in extra), all_down)
++            if len(extra) > 1 and all_down:
++                err_info += ", All second-row extruder MCUs lost"
+         coded, oneshot = f"0003-0522-{index:04d}-0008", 0
+         coded_message = '{"coded": "%s", "oneshot": %d, "msg":"%s"}' % (coded, oneshot, err_info)
+         self._printer.invoke_shutdown(coded_message)
+@@ -1124,3 +1135,19 @@ def get_printer_mcu(printer, name):
+     if name == 'mcu':
+         return printer.lookup_object(name)
+     return printer.lookup_object('mcu ' + name)
++
++# Toolhead MCUs are named e0, e1, ...: returns N for "eN", else None
++def toolhead_mcu_number(name):
++    if len(name) > 1 and name[0] in 'eE' and name[1:].isdigit():
++        return int(name[1:])
++    return None
++
++# Index used in "0003-0522-<index>-..." error codes: host 0, mcu 1,
++# eN -> N + 2 (e0-e3 -> 2-5 as in stock), anything else 255
++def mcu_error_index(name):
++    if name in ('host', 'mcu'):
++        return 0 if name == 'host' else 1
++    num = toolhead_mcu_number(name)
++    if num is not None and num + 2 < 100:
++        return num + 2
++    return 255
+diff --git a/klippy/serialhdl.py b/klippy/serialhdl.py
+index 0749e70..63e40db 100644
+--- a/klippy/serialhdl.py
++++ b/klippy/serialhdl.py
+@@ -320,7 +320,11 @@ class SerialReader:
+                 logging.info("{}Timer too close, wsysclock: {}, tsysclock: {}".format(self.warn_prefix, wsysclock, tsysclock))
+ 
+         if 'Power loss info saved' == msg and self._mcu is not None:
+-            mcu_index = {'mcu': 0, 'e0': 1, 'e1': 2, 'e2': 3, 'e3': 4}.get(self._mcu._name, 255)
++            # mcu 0, eN -> N + 1
++            name = self._mcu._name
++            mcu_index = 0 if name == 'mcu' else 255
++            if len(name) > 1 and name[0] == 'e' and name[1:].isdigit() and int(name[1:]) < 99:
++                mcu_index = int(name[1:]) + 1
+             coded = "0003-0522-%4d-0017" % mcu_index
+             self._mcu.get_printer().raise_structured_code_exception(coded, msg, 0, 0)
+ 

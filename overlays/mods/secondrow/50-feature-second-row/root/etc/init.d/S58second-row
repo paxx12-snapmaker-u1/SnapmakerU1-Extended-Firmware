@@ -1,0 +1,20 @@
+#!/bin/sh
+# Second row (1-4 extra toolheads).
+# Runs after S49extended-config (which removes dangling links in extended/) and before Klipper (S60): generates this
+# printer's second_row_tools.cfg and rack_lift.cfg from extended/second_row.cfg into /run/second-row and links them
+# into extended/klipper, at the level chosen in the Firmware Config page. See /usr/local/bin/second-row-config.
+
+case "$1" in
+    start|restart|reload)
+        echo "Second row: generating the Klipper configs..."
+        /usr/local/bin/second-row-config boot 2>&1 | tee /run/second-row.log
+        ;;
+    stop)
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart}"
+        exit 1
+        ;;
+esac
+
+exit 0
