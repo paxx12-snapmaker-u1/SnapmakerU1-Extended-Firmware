@@ -61,11 +61,11 @@ Public keys for `root` and `lava` are stored in `/oem/printer_data/dropbear/`:
 - `/oem/printer_data/dropbear/authorized_keys_root`
 - `/oem/printer_data/dropbear/authorized_keys_lava`
 
-The first time SSH starts, each user's `~/.ssh/authorized_keys` is created as a symlink to its file above, so keys added there persist across reboots. If `~/.ssh/authorized_keys` already exists as a regular file, it is left unchanged and is not moved to `/oem`.
+Each user's `~/.ssh/authorized_keys` is a symlink to its file above, built into the firmware image, so keys added there persist across reboots. The target files are created when SSH starts. If `~/.ssh/authorized_keys` was replaced by a regular file (e.g. with data persistence enabled), it is left unchanged and is not moved to `/oem`.
 
 ## Host Key
 
-The ed25519 host key is stored at `/oem/printer_data/dropbear/dropbear_ed25519_host_key`. If it does not exist, it is generated with `dropbearkey`. A key previously at `/etc/dropbear/dropbear_ed25519_host_key` is moved there on startup, so the printer keeps the same host key and SSH clients do not show a changed-key warning.
+`/etc/dropbear` is a symlink to `/oem/printer_data/dropbear`, built into the firmware image, so the host keys (e.g. `dropbear_ed25519_host_key`) are generated on first use and persist across reboots.
 
 ## Changing Passwords
 
