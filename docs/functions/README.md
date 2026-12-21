@@ -47,8 +47,23 @@ the workflow fills in with every PR merged into `develop` that isn't in
 defaulting to `extended`)
 picks which release asset to offer — `findAsset()` in
 `_lib/github-releases.js` matches on the `U1_<profile>_` filename prefix CI
-gives each profile and the shared `_upgrade.bin` suffix. The
-`extended-multiace` image is rolling-only, like the experimental AFC image.
+gives each profile and the shared `_upgrade.bin` suffix. When the requested
+channel's release has no asset for that profile, `findReleaseAsset()` tries each
+less-stable channel in turn (`stable` → `testing` → `develop`) and offers the
+first match. It never switches to a different profile, because that would
+remove the image's features on install. This covers the rolling-only
+`extended-multiace` and `extended-afc` images (`.github/rolling-profiles.txt`)
+on printers set to `stable` or `testing`. A fallback response carries an extra
+top-level `notice` string, which the "Check for Firmware Upgrade" quick action
+prints; `msg` stays exactly `success` for `unisrv`. If no channel has the
+profile (a fork's or a local build's, e.g. `extended-<user>`), the endpoint
+responds with `404`. With `NO_ASSET_UP_TO_DATE` set to `1` or `true`, it
+instead answers `200` and says the device is already up to date: its `note`
+points to `current?fullversion=<fullversion>` (`current.js`), which echoes the device's own
+`?fullversion=` back. `unisrv` retries a failed check every 60 seconds for as
+long as it is connected to the cloud, but after a check that finds its own
+version it waits a day. Without `?fullversion=` it responds with `404` either
+way.
 `?build_version=` is the device's own `/etc/BUILD_VERSION`
 (`<fullversion>-<git abbrev>`, e.g. `1.4.1-paxx12-20-gabcdef1`); if it
 already starts with the resolved release's version, the device is already
@@ -165,5 +180,8 @@ Two independent cache layers, both on Cloudflare's edge Cache API:
 | `GITHUB_REPO`  | No       | `owner/repo`; defaults to `paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware`  |
 | `GITHUB_TOKEN` | No       | Lifts GitHub's 60 req/hour unauthenticated rate limit                         |
 
-Set both in the Cloudflare Pages dashboard (Settings → Environment
-variables), not in this repo.
+| `NO_ASSET_UP_TO_DATE` | No  | `1` or `true` answers `200` "already up to date" for a build profile no channel has, instead of `404` (off by default) |
+
+Set them in the Cloudflare Pages dashboard (Settings → Environment
+variables), not in this repo. Production and Preview (`develop.`) have their
+own values, and a change applies from the next deployment.

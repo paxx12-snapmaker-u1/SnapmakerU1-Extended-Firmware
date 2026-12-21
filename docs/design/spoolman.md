@@ -160,13 +160,13 @@ SpoolLink and Filament Manager use exactly one store, set by `tag_store` in the
 section:
 
 - `card_uids` (default) - the `card_uids` custom field, on every Spoolman version.
-- `native` - native tags. SpoolLink checks `GET api/v1/info` at startup and before each
+- `native` (experimental) - native tags. SpoolLink checks `GET api/v1/info` at startup and before each
   card resolve until it reports `0.27.0` or newer; on an older server card resolves fail
   with an error instead of falling back.
 
 ## Switching and migration
 
-The hidden **Spoolman Tag Storage** setting in firmware-config switches the store. It stops
+The **Spoolman Tag Storage** setting in firmware-config switches the store. It stops
 Moonraker, runs `spoollink_migrate.py --host {url} {store}`, sets `tag_store` only if the
 migration succeeded, and starts Moonraker again. The script lists every spool
 (`limit=1000&allow_archived=true`) and moves each link into the selected store.
@@ -183,7 +183,7 @@ To `card_uids`, for each spool tag: appends it to `card_uids` (creating the fiel
 missing), removes the UID from any other spool's `card_uids`, then unlinks the tag. On
 a Spoolman older than `0.27.0` there are no tags, and nothing is moved.
 
-The hidden **Retry Spoolman Tag Migration** action (firmware-config Troubleshooting) runs the script
+The **Retry Spoolman Tag Migration** action (firmware-config Troubleshooting) runs the script
 again for the current store, retrying whatever was left in place.
 
 # `spoollink` Component Flow

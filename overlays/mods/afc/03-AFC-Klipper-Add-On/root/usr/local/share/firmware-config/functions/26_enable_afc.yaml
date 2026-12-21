@@ -1,10 +1,12 @@
 settings:
-  snapmaker_components:
+  integrations:
     items:
       afc_full:
         label: Enable AFC-Klipper-Add-On Plugin
         description: Enables use of full AFC-Klipper-Add-On by copying over necessary files.
         help_url: https://afcproject.dev/initial-startup/01-overview.html#snapmaker-u1
+        # Its installer only edits `printer.cfg`, so it has no effect with `printer_v2.cfg`
+        if_cmd: test -e /var/run/printer-v1
         get_cmd:
           - bash
           - -c

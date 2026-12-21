@@ -4,7 +4,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
 
 GIT_URL=https://github.com/snapmaker/u1-klipper.git
-GIT_SHA=93cb12faebf6e74c51bbc5f0be66e95124af14c8
+GIT_SHA=ec74215dee209a47fcde0f5db42894fd1d4f2532
 
 if [[ -z "$CREATE_FIRMWARE" ]]; then
   echo "Error: This script should be run within the create_firmware.sh environment."
