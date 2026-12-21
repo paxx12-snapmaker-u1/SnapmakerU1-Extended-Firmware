@@ -1,0 +1,38 @@
+--- rootfs.original/home/lava/klipper/klippy/extras/filament_detect.py
++++ rootfs/home/lava/klipper/klippy/extras/filament_detect.py
+@@ -276,9 +276,34 @@
+             filament_info['CARD_EVENT_TIME'] = self.reactor.monotonic()
+             self._state[channel] = FILAMENT_DT_STATE_IDLE
+ 
++            # A bare post carries no information at all, and a single
++            # failed re-scan is not proof the tag is gone: the spool
++            # rotating out of range mid-feed fails the re-scan even
++            # though the tag is still there (#847), and a "read spool
++            # tags" that finds no tag does the same to a manual Spoolman
++            # assignment (#722). So a bare post against an officially-
++            # filled slot is ignored outright. A UID-only post does say
++            # a tag is present, so it still records the UID in the live
++            # record (SpoolLink resolves the spool from it) — but it
++            # must not reach print_task_config either. Only a full
++            # update, or an explicit clear, may overwrite an
++            # officially-filled slot. Genuine removal is still signalled
++            # without the flag by the unload path
++            # (request_clear_filament_info) and by load/boot reads that
++            # find no tag (patch 10), neither of which goes through
++            # this endpoint.
++            clear_requested = bool(web_request.get_int('clear', 0))
+             ptc = self.printer.lookup_object('print_task_config', None)
+-            if has_params or ptc is not None and ptc.print_task_config['filament_official'][channel]:
++            slot_official = (ptc is not None
++                             and ptc.print_task_config['filament_official'][channel])
++            uid = filament_info.get('CARD_UID')
++            has_uid = isinstance(uid, (list, tuple)) and len(uid) > 0
++            if has_params or (clear_requested and slot_official):
+                 self._filament_info_update(channel, filament_info, True)
++            elif slot_official and not has_uid:
++                logging.info("[filament_detect] set: ignoring bare post on "
++                             "officially-filled channel[%d] (no 'clear' "
++                             "flag)", channel)
+             else:
+                 self._filament_info[channel] = filament_info
+             web_request.send({'state': 'success'})
