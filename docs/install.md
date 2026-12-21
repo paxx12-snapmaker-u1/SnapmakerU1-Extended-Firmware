@@ -49,6 +49,12 @@ If you need to revert to the original Snapmaker firmware:
 1. Download the official `.bin` file from the [Snapmaker U1 Wiki](https://wiki.snapmaker.com/en/snapmaker_u1/firmware/release_notes)
 2. Follow the same installation steps as above
 
+## Flash Recovery
+
+In the event that none of the recovery options mentioned above worked and the printer is stuck in a non-working state due to a bug (e.g. getting stuck on the printer setup screen, as mentioned in [issue #1028](https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware/issues/1028)), you can flash the firmware directly onto the printer's mainboard by following the [U1 Flash Recovery](https://github.com/paxx12-snapmaker-u1/u1-flash-recovery) procedure. This should only be done after exhausting all other potential solutions, including working with Snapmaker's customer support team.
+
+**Note**: Flash recovery carries a higher risk of damaging the printer, either through physical damage to the mainboard or through incorrect handling during the process. Users who flash a `.bin` directly onto the mainboard are acting outside of Snapmaker's documented procedures and troubleshooting guides. Use at your own risk.
+
 ## Troubleshooting
 
 - **Update fails**: Ensure the USB drive is formatted as FAT32
