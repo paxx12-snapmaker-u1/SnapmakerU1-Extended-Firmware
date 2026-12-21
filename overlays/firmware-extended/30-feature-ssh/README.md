@@ -12,11 +12,17 @@ Patch set in `overlays/firmware-extended/30-feature-ssh/patches`:
   - Only starts dropbear when SSH is enabled in `extended2.cfg`
     (`remote_access.ssh`); otherwise `start()` returns immediately.
 - `02-persist-ssh-host-key.patch`
-  - Stores the ed25519 host key in the persistent extended config
-    directory (`/home/lava/printer_data/config/extended/`,
-    the same directory viewed as `/oem/printer_data/config/extended/`
-    on the printer) and points dropbear at it with `-r`, so the key
-    survives reboots and firmware updates.
+  - Stores the ed25519 host key in `/home/lava/printer_data/dropbear/`
+    and points dropbear at it with `-r`, so the key survives reboots
+    and firmware updates (`printer_data` always persists). It must
+    NOT live under `printer_data/config/`: Moonraker serves that
+    directory to the web UI, so a private key there would be
+    downloadable by anyone who can reach the UI. `printer_data/dropbear/`
+    is not a served file root (same pattern as `printer_data/tailscale/`),
+    the directory is mode 0700 and the key mode 0600. An earlier build
+    of this patch used the config directory; the script deletes that
+    legacy copy on start and never reuses it, since it must be treated
+    as exposed.
   - The key is generated once with `dropbearkey` the first time it is
     missing. That step is required: dropbear's `-R` only generates the
     *default* key files (in `/etc/dropbear`, a symlink to tmpfs

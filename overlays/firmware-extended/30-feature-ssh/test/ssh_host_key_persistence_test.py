@@ -45,7 +45,9 @@ PATCH_02 = os.path.join(OVERLAY_DIR, "patches/02-persist-ssh-host-key.patch")
 DEFAULT_STOCK = os.path.join(
     REPO_DIR, "tmp/extracted-2.1.2/rootfs.original/etc/init.d/S50dropbear")
 
-PERSISTENT_KEY = "/home/lava/printer_data/config/extended/dropbear_ed25519_host_key"
+PERSISTENT_KEY = "/home/lava/printer_data/dropbear/dropbear_ed25519_host_key"
+LEGACY_EXPOSED_KEY = ("/home/lava/printer_data/config/extended/"
+                      "dropbear_ed25519_host_key")
 DEFAULT_KEY = "/etc/dropbear/dropbear_ed25519_host_key"
 
 _passes = 0
@@ -274,6 +276,10 @@ class Sandbox:
         return out
 
     def persistent_key_path(self):
+        return os.path.join(self.root, "home/lava/printer_data/dropbear/"
+                                       "dropbear_ed25519_host_key")
+
+    def legacy_key_path(self):
         return os.path.join(self.root, "home/lava/printer_data/config/"
                                        "extended/dropbear_ed25519_host_key")
 
@@ -308,7 +314,21 @@ def main():
     print("== patched script: first boot, then reboot ==")
     sb = Sandbox(patched)
     try:
+        # Seed a legacy key in the UI-served config directory, as an
+        # earlier build of this patch would have left behind.
+        legacy = sb.legacy_key_path()
+        os.makedirs(os.path.dirname(legacy), exist_ok=True)
+        with open(legacy, "wb") as fh:
+            fh.write(b"legacy-exposed-key")
         boot1 = sb.boot()
+        check("legacy UI-exposed key is deleted, never reused",
+              not os.path.exists(legacy))
+        check("persistent key is NOT under the UI-served config root",
+              "/printer_data/config/" not in PERSISTENT_KEY)
+        key_dir = os.path.dirname(sb.persistent_key_path())
+        if os.path.isdir(key_dir):
+            check("persistent key directory is mode 0700",
+                  stat.S_IMODE(os.stat(key_dir).st_mode) == 0o700)
         key = sb.persistent_key_path()
         check("first boot generates the persistent key",
               os.path.isfile(key), "key missing: %s" % key)
