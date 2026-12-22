@@ -60,10 +60,8 @@ quick_actions:
       multiace-upgrade:
         label: Upgrade pinned multiACE package
         description: Install the newer multiACE release pinned by this firmware build.
-        if_cmd: >-
-          test "$(/usr/local/bin/extended-config.py get
-          /home/lava/printer_data/config/extended/extended2.cfg components ace none)"
-          = "multiace" && /usr/local/bin/extended-pkg multiace needs_upgrade
+        if_config: {section: components, key: ace, default: none, is: multiace}
+        if_cmd: /usr/local/bin/extended-pkg multiace needs_upgrade
         confirm: "Install the newer pinned multiACE package and reboot?"
         cmd:
           - bash

@@ -8,7 +8,7 @@ actions:
       spoollink-retry-migration:
         label: Retry Spoolman Tag Migration
         description: Move card links still left in the other store into the selected Spoolman Tag Storage, after fixing what the last switch reported.
-        if_cmd: test -n "$(/usr/local/bin/extended-config.py get /oem/printer_data/config/extended/extended2.cfg spoolman host '' 2>/dev/null)"
+        if_config: {file: /oem/printer_data/config/extended/extended2.cfg, section: spoolman, key: host, default: '', not: ''}
         confirm: "Move every card link left in the other store into the selected Spoolman Tag Storage? Moonraker restarts."
         cmd:
           - bash
