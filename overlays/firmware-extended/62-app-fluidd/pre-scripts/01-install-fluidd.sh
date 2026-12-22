@@ -10,9 +10,9 @@ fi
 
 set -eo pipefail
 
-VERSION=v1.38.2
+VERSION=v1.39.0
 URL=https://github.com/fluidd-core/fluidd/releases/download/$VERSION/fluidd.zip
-SHA256=fe57a4a7cd22f6bd9d39922f0f8a5e26475d823bd1e5f0763186391587f49d2d
+SHA256=ce3919875114333677d0bd7f3d52154f20f610cd7f278dcd160658bfe9b19978
 FILENAME=fluidd-$VERSION.zip
 
 rm -rf "$ROOTFS_DIR/home/lava/fluidd"
