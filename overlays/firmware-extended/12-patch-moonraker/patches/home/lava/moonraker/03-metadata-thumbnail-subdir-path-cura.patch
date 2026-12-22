@@ -1,0 +1,32 @@
+--- a/moonraker/components/file_manager/metadata.py
++++ b/moonraker/components/file_manager/metadata.py
+@@ -818,17 +818,20 @@
+ 
+         thumb_base = os.path.splitext(os.path.basename(self.path))[0]
+ 
+-        # Calculate the thumbnail path relative to the gcode file's directory
+-        if file_dir == root_dir:
+-            rel_path_full = os.path.join(".thumbs", f"{thumb_base}.png")
+-            rel_path_medium = os.path.join(".thumbs", f"{thumb_base}-96x96.png")
+-        else:
+-            rel_path_from_root = os.path.relpath(file_dir, root_dir)
+-            rel_path_full = os.path.join(".thumbs", rel_path_from_root, f"{thumb_base}.png")
+-            rel_path_medium = os.path.join(".thumbs", rel_path_from_root, f"{thumb_base}-96x96.png")
+-
+         thumb_path = os.path.join(thumb_dir, f"{thumb_base}.png")
+         thumb_path_medium = os.path.join(thumb_dir, f"{thumb_base}-96x96.png")
++        # The thumbnails live under the gcodes root's .thumbs dir
++        # (thumb_dir above), so report their paths relative to the
++        # gcode file's own directory. Joining ".thumbs/<subdir>" here
++        # makes Fluidd/Mainsail resolve it against the file's
++        # directory and double the subdir (sibling of #941): for
++        # gcodes/tools/foo.gcode the old path resolved to
++        # gcodes/tools/.thumbs/tools/foo.png, while the file is at
++        # gcodes/.thumbs/tools/foo.png. relpath gives
++        # ".thumbs/<name>" for root files (unchanged) and
++        # "../.thumbs/tools/<name>" for subdir files.
++        rel_path_full = os.path.relpath(thumb_path, file_dir)
++        rel_path_medium = os.path.relpath(thumb_path_medium, file_dir)
+         if not os.path.isfile(thumb_path):
+             return None
+         # read file
