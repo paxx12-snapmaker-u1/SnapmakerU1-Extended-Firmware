@@ -1,0 +1,11 @@
+--- a/printer.cfg
++++ b/printer.cfg
+@@ -738,8 +738,6 @@
+ shutdown_speed: 0
+ aux_cool_fan: cavity_fan
+ aux_cool_fan_id: 2
+-exhaust_fan: exhaust_fan
+-exhaust_fan_id: 3
+ 
+ [heater_fan e0_nozzle_fan]
+ pin: !e0:PB0
