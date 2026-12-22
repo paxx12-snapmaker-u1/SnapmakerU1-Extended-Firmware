@@ -1,0 +1,33 @@
+--- a/systemUpgrade.sh
++++ b/systemUpgrade.sh
+@@ -915,6 +915,30 @@
+ 			log_file_path=$(get_log_file_path $LOG_FILE_DIR $LOG_FILE_SUFFIX)
+ 			[ -f "$log_file_path" ] && rm -f "$log_file_path"
+ 			exec > >(tee "$log_file_path") 2>&1
++			# u1lab: a language file (not firmware) is only installed; nothing is flashed or removed
++			if /usr/local/bin/u1-pakiet rozpoznaj "$firmware" 2>/dev/null; then
++				case "$firmware" in   # from the web page: no progress on the screen (otherwise Klipper prints "Changed main state" at the bottom)
++				/userdata/web_upgrade.bin|/userdata/url_upgrade.bin) NOTIFICATION_ENABLE=No ;;
++				esac
++				if ! /usr/local/bin/u1-strona-jezyki wolna; then   # print in progress: no install and no restart
++					notify_failed_via_mqtt "CHECK" ""
++					safe_exit 2
++				fi
++				notify_progress_via_mqtt 10 ""
++				sleep 2
++				if /usr/local/bin/u1-pakiet instaluj "$firmware"; then
++					rm -f /userdata/u1lab/wbudowany/proba /userdata/u1lab/wbudowany/wylaczony-po-bledzie
++					notify_progress_via_mqtt 99 ""
++					sync
++					sleep 3
++					rm -f "$RUNNING_FILE_LOCK"
++					reboot
++					notify_success_via_mqtt
++					safe_exit 0
++				fi
++				notify_failed_via_mqtt "CHECK" ""
++				safe_exit 2
++			fi
+ 			show_status
+ 			additional_operations_before_active
+ 			upgrade_all "$firmware"

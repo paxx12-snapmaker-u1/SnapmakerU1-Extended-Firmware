@@ -1,0 +1,62 @@
+# U1LAB · Snapmaker U1 screen languages from a USB stick · (c) 2026 U1LAB
+# U1LAB: data and actions of the “Touchscreen Language” card (u1lab-jezyki.js). Entries hidden in the normal view.
+
+status:
+  u1lab_languages:
+    title: Touchscreen Languages
+    hidden: true
+    items:
+      - label: state
+        cmd: /usr/local/bin/u1-strona-jezyki stan
+
+settings:
+  web:                      # existing paxx group, so a hidden entry does not leave an empty heading
+    items:
+      u1lab-language:
+        label: Touchscreen Language
+        hidden: true
+        get_cmd: ["/usr/local/bin/u1-strona-jezyki", "obecny"]
+        options:
+          use:
+            label: Use
+            inputs:
+              - name: KOD
+                regex: "^[a-z]{2}-[A-Z]{2}$"
+            cmd:
+              - bash
+              - -ec
+              - |
+                /usr/local/bin/u1-strona-jezyki uzyj "$KOD"
+                echo ">> Rebooting..."
+                (sleep 3; /sbin/reboot) >/dev/null 2>&1 &
+          retry:
+            label: Try again
+            cmd:
+              - bash
+              - -ec
+              - |
+                /usr/local/bin/u1-strona-jezyki wlacz
+                echo ">> Rebooting..."
+                (sleep 3; /sbin/reboot) >/dev/null 2>&1 &
+          remove-all:
+            label: Remove all
+            cmd:
+              - bash
+              - -ec
+              - |
+                /usr/local/bin/u1-strona-jezyki usun-wszystkie
+                echo ">> Rebooting..."
+                (sleep 3; /sbin/reboot) >/dev/null 2>&1 &
+          remove:
+            label: Remove
+            inputs:
+              - name: KOD
+                regex: "^[a-z]{2}-[A-Z]{2}$"
+            cmd:
+              - bash
+              - -ec
+              - |
+                /usr/local/bin/u1-strona-jezyki usun "$KOD"
+                echo ">> Rebooting..."
+                (sleep 3; /sbin/reboot) >/dev/null 2>&1 &
+        default: en-GB
