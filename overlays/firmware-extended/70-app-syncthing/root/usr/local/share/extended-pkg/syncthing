@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @links2004
+
+PKG_LABEL="Syncthing"
+PKG_VERSION=2.2.0
+PKG_URL="https://github.com/syncthing/syncthing/releases/download/v${PKG_VERSION}/syncthing-linux-arm64-v${PKG_VERSION}.tar.gz"
+PKG_SHA256=b318c3e4952685cc339587a5039a704e5f6c74fe39dd734b5623306f83ae4a36
+PKG_BINARIES="syncthing"
+# No PKG_CLEAN_PATHS: `/oem/printer_data/syncthing` holds the device keys and
+# possibly synced files, and `clean` also runs before a fresh download.

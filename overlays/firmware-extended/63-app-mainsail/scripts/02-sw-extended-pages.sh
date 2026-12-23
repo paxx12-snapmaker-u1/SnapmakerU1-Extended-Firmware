@@ -12,11 +12,11 @@ set -eo pipefail
 
 SW="$ROOTFS_DIR/home/lava/mainsail/sw.js"
 
-# Keep the service worker away from /firmware-config/, or it answers the page with
-# the app shell (HTTPS only). The denylist must be there once, so an update that
-# moves it stops the build.
+# Keep the service worker away from /firmware-config/ and /syncthing/, or it
+# answers those pages with the app shell (HTTPS only). The denylist must be there
+# once, so an update that moves it stops the build.
 [[ "$(grep -o -F 'denylist:[' "$SW" | wc -l)" -eq 1 ]] || { echo "ERROR: service worker denylist not found once in $SW"; exit 1; }
-sed -i 's#denylist:\[#&/^\\/firmware-config(\\/|$)/,#' "$SW"
+sed -i 's#denylist:\[#&/^\\/firmware-config(\\/|$)/,/^\\/syncthing(\\/|$)/,#' "$SW"
 
 # A new revision for each firmware build: the service worker keeps serving its
 # cached index.html until the revision changes, so browsers fetch it again after
