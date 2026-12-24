@@ -1,0 +1,325 @@
+--- rootfs.original/home/lava/klipper/klippy/extras/fm175xx_reader.py
++++ rootfs/home/lava/klipper/klippy/extras/fm175xx_reader.py
+@@ -131,6 +131,17 @@
+ FM175XX_NTAG215_BYTES_PER_PAGE          = 4
+ FM175XX_NTAG215_TOTAL_SIZE              = 540
+ 
++# NTAG raw access for filament_tag_writer
++FM175XX_NTAG_CMD_GET_VERSION            = 0x60
++FM175XX_NTAG_CMD_READ                   = 0x30
++FM175XX_NTAG_CMD_WRITE                  = 0xA2
++FM175XX_NTAG_ACK                        = 0x0A
++FM175XX_NTAG_READ_LAST_PAGE             = 0xE6  # last page of NTAG216
++FM175XX_NTAG_WRITE_FIRST_PAGE           = 4     # first user page
++FM175XX_NTAG_WRITE_LAST_PAGE            = 127   # user page on both NTAG215 and NTAG216
++FM175XX_NTAG_WRITE_TIMEOUT              = 25    # ms; NTAG EEPROM write takes up to 10 ms
++FM175XX_RAW_JOB_STOP_WAIT               = 5.    # s; shutdown wait for a running raw job
++
+ # About M1 Card
+ # EEPROM
+ FM175XX_M1_CARD_EEPROM_SIZE             = 1024
+@@ -278,6 +289,14 @@
+         self._hkdf_key_a = None
+         self._hkdf_key_b = None
+ 
++        self.__raw_job = None
++        self.__raw_job_thread = None
++        self.__raw_job_channel = None
++        self.__raw_jobs_closed = None
++        self.__raw_lock = threading.Lock()
++        self.__hw_released = False
++        self.__printer.load_object(config, 'filament_tag_writer')
++
+         self.enabled = config.getboolean('enabled', True)
+         if not self.enabled:
+             return
+@@ -319,11 +338,33 @@
+ 
+     def __ready(self):
+         # Threading
+-        background_thread = threading.Thread(target=self.__bg_thread)
++        background_thread = threading.Thread(target=self.__raw_bg_thread)
+         background_thread.start()
+ 
++    def __raw_bg_thread(self):
++        try:
++            self.__bg_thread()
++        finally:
++            self.__raw_jobs_close("RFID reader thread exited")
++            if self.__stop_event.is_set():
++                self.__release_hardware()
++
+     def __shutdown(self, eventtime=None):
+         self.__stop_event.set()
++        if not self.__raw_jobs_close("RFID reader stopped"):
++            logging.error("raw tag job still running, RFID hardware released when the reader thread exits")
++            return
++        self.__release_hardware()
++
++    # Once, from shutdown or from the reader thread after it
++    def __release_hardware(self):
++        with self.__raw_lock:
++            if self.__hw_released:
++                return
++            self.__hw_released = True
++            self.__release_pins()
++
++    def __release_pins(self):
+         try:
+             self.__soc_rst_pin.release()
+         except Exception:
+@@ -520,12 +561,15 @@
+             # timeout
+             new_time = time.time() * 1000
+             if (new_time - last_time > 50 + cmd.timeout):
++                cmd.host_timeout = True
+                 result = FM175XX_CARD_TIMER_ERR
+                 break
+             irq = self.__register_read(FM175XX_COM_IRQ_REG)
+ 
+             # timeout
+             if (irq & 0x01):
++                if (irq & 0x02):
++                    cmd.error = self.__register_read(FM175XX_ERROR_REG)
+                 self.__register_write(FM175XX_COM_IRQ_REG, 0x01)
+                 result = FM175XX_CARD_TIMER_ERR
+                 break
+@@ -1036,6 +1080,8 @@
+             if self.__stop_event.is_set():
+                 break
+ 
++            self._raw_job_poll()
++
+             retry_times_1 = 6
+             retry_times_2 = 8
+             retry_times_3 = 6
+@@ -1234,6 +1280,229 @@
+         except Exception as e:
+             logging.error("Param[cb] is not a callable function")
+ 
++    # Raw NTAG access, used by filament_tag_writer. One job at a time runs on
++    # the background thread between scans. It gets this reader and its channel,
++    # may use only the raw_* methods below, and never calls the card info
++    # callback. The carrier is switched off when the job ends. On shutdown, or
++    # when the background thread exits, a queued job fails at once. A running
++    # job fails at its next raw_* call, and the hardware is released only
++    # after it has ended: by shutdown, or by the background thread on its exit
++    # when shutdown gave up waiting.
++    def raw_job_submit(self, channel, func):
++        if channel < 0 or channel >= FM175XX_CHANNEL_NUMS:
++            raise ValueError("invalid channel %d" % channel)
++        with self.__raw_lock:
++            if self.__stop_event.is_set():
++                raise RuntimeError("RFID reader is stopped")
++            if self.__raw_jobs_closed:
++                raise RuntimeError(self.__raw_jobs_closed)
++            if self.__raw_job is not None:
++                raise RuntimeError("RFID reader is busy with another tag job")
++            job = {'channel': channel, 'func': func, 'result': None,
++                   'error': None, 'done': threading.Event()}
++            self.__raw_job = job
++        return job
++
++    def _raw_job_poll(self):
++        with self.__raw_lock:
++            job = self.__raw_job
++            if job is None or self.__stop_event.is_set():
++                return
++            self.__raw_job_thread = threading.current_thread()
++            self.__raw_job_channel = job['channel']
++        try:
++            job['result'] = job['func'](self, job['channel'])
++        except Exception as e:
++            logging.exception("channel[%d]: raw tag job failed", job['channel'])
++            job['error'] = e
++        finally:
++            try:
++                self.raw_release()
++            except Exception:
++                logging.exception("channel[%d]: raw tag job cleanup failed", job['channel'])
++            with self.__raw_lock:
++                self.__raw_job_thread = None
++                self.__raw_job_channel = None
++                self.__raw_job = None
++            job['done'].set()
++
++    # Refuse new jobs and fail a queued one. Returns False when a running job
++    # has not ended within FM175XX_RAW_JOB_STOP_WAIT.
++    def __raw_jobs_close(self, reason):
++        with self.__raw_lock:
++            if self.__raw_jobs_closed is None:
++                self.__raw_jobs_closed = reason
++            job = self.__raw_job
++            if job is not None and self.__raw_job_thread is None:
++                self.__raw_job = None
++                job['error'] = RuntimeError(reason)
++                job['done'].set()
++                return True
++        if job is None or self.__raw_job_thread is threading.current_thread():
++            return True
++        return job['done'].wait(FM175XX_RAW_JOB_STOP_WAIT)
++
++    def __raw_check(self, channel=None):
++        if self.__raw_job_thread is not threading.current_thread():
++            raise RuntimeError("raw tag access outside a raw job")
++        if self.__stop_event.is_set():
++            raise RuntimeError("RFID reader is stopping")
++        # the job channel, or the other channel on the same reader chip
++        if channel is not None and channel not in (self.__raw_job_channel,
++                                                   self.__raw_job_channel ^ 1):
++            raise ValueError("raw tag access to channel %d refused" % channel)
++
++    def __raw_transceive(self, send, bytes_to_recv, send_crc, recv_crc,
++                         bits_to_send=0, timeout=10):
++        cmd = Fm175xxCmdMetaData()
++        cmd.send_crc_en = send_crc
++        cmd.recv_crc_en = recv_crc
++        cmd.send_buff = list(send)
++        cmd.recv_buff = [0] * max(bytes_to_recv, 1)
++        cmd.bytes_to_send = len(send)
++        cmd.bits_to_send = bits_to_send
++        cmd.bits_to_recv = 0
++        cmd.bytes_to_recv = bytes_to_recv
++        cmd.timeout = timeout
++        cmd.cmd = FM175XX_CMD_TRANSCEIVE
++        cmd.error = 0
++        cmd.host_timeout = False
++        result = self.__command_exe(cmd)
++        # __command_exe takes the timer flag before the error flag; an error
++        # set with it, such as a collision, is returned instead
++        if FM175XX_CARD_TIMER_ERR == result.err_code and not cmd.host_timeout and cmd.error:
++            result.err_code = FM175XX_CARD_COLL_ERR if cmd.error & 0x08 else FM175XX_CARD_COMM_ERR
++        return result
++
++    # Halt the tag and switch the carrier off. Also runs while stopping.
++    def raw_release(self):
++        if self.__raw_job_thread is not threading.current_thread():
++            raise RuntimeError("raw tag access outside a raw job")
++        try:
++            self.__reader_a_halt()
++        finally:
++            self.__set_carrier_wave(FM175XX_CW_DISABLE)
++
++    # WUPA, then anticollision and SELECT on each cascade level. Only a WUPA
++    # that the chip's own timer ends without an answer or error returns
++    # FM175XX_CARD_TIMER_ERR. A host-side timeout of the WUPA returns
++    # FM175XX_CHIP_COMM_ERR, and a timeout after a tag answered the WUPA
++    # returns FM175XX_CARD_SELECT_ERR. Other errors are returned as is.
++    def __raw_select(self):
++        result = self.__raw_transceive([FM175XX_RF_CMD_WUPA], 2, FM175XX_RESET,
++                                       FM175XX_RESET, bits_to_send=7)
++        if FM175XX_CARD_TIMER_ERR == result.err_code:
++            # __command_exe gave up on its own clock without reading the
++            # chip's timer: no proof of an empty field
++            if result.out_param.host_timeout:
++                return FM175XX_CHIP_COMM_ERR
++            return FM175XX_CARD_TIMER_ERR
++        if FM175XX_OK != result.err_code:
++            return result.err_code
++        if result.out_param.bytes_recved != 2:
++            return FM175XX_CARD_COMM_ERR
++        atqa = list(result.out_param.recv_buff[0:2])
++        levels = {0x00: 1, 0x40: 2, 0x80: 3}.get(atqa[0] & 0xC0)
++        if levels is None:  # RFU UID size
++            return FM175XX_CARD_COMM_ERR
++        self.__picc_a.ATQA = atqa
++        for level in range(levels):
++            self.__picc_a.CASCADE_LEVEL = level
++            ret = self.__reader_a_anticoll(level)
++            if FM175XX_OK == ret:
++                ret = self.__reader_a_select(level)
++            if FM175XX_CARD_TIMER_ERR == ret:
++                return FM175XX_CARD_SELECT_ERR
++            if FM175XX_OK != ret:
++                return ret
++            # SAK bit 2 and the cascade tag mark a UID with another level
++            more = level + 1 < levels
++            if (bool(self.__picc_a.SAK[level] & 0x04) != more
++                    or more and self.__picc_a.UID[4 * level] != 0x88):
++                return FM175XX_CARD_COMM_ERR
++        return FM175XX_OK
++
++    # Power the channel's coil and select the one tag in its field.
++    # Returns (FM175XX_OK, uid, sak), uid without cascade tags, or
++    # (err, None, None). FM175XX_CARD_TIMER_ERR means that no tag answered the
++    # wake-up, and is the only error that is retried. Any other error, such
++    # as a collision, a timeout after the wake-up, or a garbled or RFU answer,
++    # returns at once: it can mean that more than one tag is in the field.
++    def raw_activate(self, channel, retry_times=3):
++        self.__raw_check(channel)
++        self.raw_release()
++        self.__select_fm175xx_obj(channel)
++        self.__select_channel(channel)
++        ret = FM175XX_CARD_TIMER_ERR
++        for retry in range(retry_times):
++            if retry:
++                self.__set_carrier_wave(FM175XX_CW_DISABLE)
++                time.sleep(0.05)
++                self.__raw_check(channel)
++            self.__picc_a.reset()
++            self.__reader_a_init()
++            self.__set_carrier_wave(FM175XX_CW_ENABLE)
++            ret = self.__raw_select()
++            if FM175XX_CARD_TIMER_ERR != ret:
++                break
++        if FM175XX_OK != ret:
++            return ret, None, None
++        level = self.__picc_a.CASCADE_LEVEL
++        uid = []
++        for i in range(level + 1):
++            part = list(self.__picc_a.UID[4 * i:4 * i + 4])
++            uid += part[1:] if i < level else part
++        return FM175XX_OK, uid, self.__picc_a.SAK[level]
++
++    # NTAG GET_VERSION, 8 bytes or None
++    def raw_get_version(self):
++        self.__raw_check()
++        result = self.__raw_transceive([FM175XX_NTAG_CMD_GET_VERSION], 8,
++                                       FM175XX_SET, FM175XX_SET)
++        if FM175XX_OK != result.err_code or result.out_param.bytes_recved != 8:
++            return None
++        return list(result.out_param.recv_buff[0:8])
++
++    # NTAG READ of 4 pages from page: (FM175XX_OK, 16 bytes) or (err, None).
++    # err is FM175XX_CARD_TIMER_ERR when the tag did not answer, the
++    # transceive error (a collision, for one), or FM175XX_CARD_COMM_ERR for an
++    # answer of the wrong length.
++    def raw_read_pages(self, page):
++        self.__raw_check()
++        if not isinstance(page, int) or page < 0 or page > FM175XX_NTAG_READ_LAST_PAGE:
++            raise ValueError("NTAG read of page %r refused" % (page,))
++        result = self.__raw_transceive([FM175XX_NTAG_CMD_READ, page], 16,
++                                       FM175XX_SET, FM175XX_SET)
++        if FM175XX_OK != result.err_code:
++            return result.err_code, None
++        if result.out_param.bytes_recved != 16:
++            return FM175XX_CARD_COMM_ERR, None
++        return FM175XX_OK, list(result.out_param.recv_buff[0:16])
++
++    # NTAG WRITE of one 4-byte page. Only user pages 4..127: never the UID,
++    # lock, CC, dynamic lock, configuration or password pages. Returns
++    # FM175XX_OK on ACK, FM175XX_CARD_WRITE_ERR on NAK,
++    # FM175XX_CARD_TIMER_ERR when the tag did not answer, the transceive
++    # error (a collision, for one), or FM175XX_CARD_COMM_ERR for an answer
++    # that is not 4 bits.
++    def raw_write_page(self, page, data):
++        self.__raw_check()
++        if (not isinstance(page, int) or page < FM175XX_NTAG_WRITE_FIRST_PAGE
++                or page > FM175XX_NTAG_WRITE_LAST_PAGE):
++            raise ValueError("NTAG write to page %r refused" % (page,))
++        if len(data) != 4:
++            raise ValueError("NTAG page data must be 4 bytes")
++        send = [FM175XX_NTAG_CMD_WRITE, page] + [int(b) & 0xFF for b in data]
++        result = self.__raw_transceive(send, 1, FM175XX_SET, FM175XX_RESET,
++                                       timeout=FM175XX_NTAG_WRITE_TIMEOUT)
++        if FM175XX_OK != result.err_code:
++            return result.err_code
++        if result.out_param.bits_recved != 4:
++            return FM175XX_CARD_COMM_ERR
++        if (result.out_param.recv_buff[0] & 0x0F) != FM175XX_NTAG_ACK:
++            return FM175XX_CARD_WRITE_ERR
++        return FM175XX_OK
++
+     def request_read_card_info(self, channel):
+         self.__card_info_clear_flag &= ~(1 << channel) & 0xFFFFFFFF
+         self.__card_info_read_flag |= (1 << channel)
