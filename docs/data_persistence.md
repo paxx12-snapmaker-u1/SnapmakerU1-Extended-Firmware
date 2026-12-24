@@ -25,6 +25,8 @@ reboot
 
 The `/home/lava/printer_data` directory always persists, regardless of `/oem/.debug`.
 
+SSH authorized keys and the ed25519 host key are stored in `/oem/printer_data/dropbear/`, so they persist across reboots and firmware upgrades. See [SSH Access](ssh_access.md#authorized-keys).
+
 ## Firmware Upgrades
 
 **Firmware upgrades automatically remove all persisted changes and delete `/oem/.debug`.**
