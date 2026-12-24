@@ -324,6 +324,21 @@ If you forget your Moonraker admin password when Require Login/Password (Fluidd 
 
 **Important:** The `extended-recover.txt` method resets ALL extended configuration, not just authentication. Your other settings (camera, VPN, etc.) will also be reset to defaults.
 
+### Enable SSH
+
+If the printer can't finish onboarding and Firmware Config can't be reached, SSH can be enabled from a USB drive:
+
+1. Create an empty file named `enable-ssh.txt` on a USB drive
+2. Insert the USB drive into the printer
+3. Restart the printer
+4. SSH will be enabled, and the result is logged to the USB drive
+5. Wait 2 full minutes, then remove the USB drive
+
+If the printer is not connected to Wi-Fi, connect it with an Ethernet cable.
+
+On Windows with "Hide extensions for known file types" enabled, the file may be
+saved as `enable-ssh.txt.txt`. Both names are recognised.
+
 ### Recovery from Configuration Issues
 
 If an invalid configuration breaks Moonraker (printer won't connect to WiFi):
