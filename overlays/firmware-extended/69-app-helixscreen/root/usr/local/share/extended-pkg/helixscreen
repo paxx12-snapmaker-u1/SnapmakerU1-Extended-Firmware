@@ -1,9 +1,9 @@
 PKG_LABEL="HelixScreen"
-PKG_VERSION=1.1.4
+PKG_VERSION=1.1.5
 # Use the unversioned `helixscreen-snapmaker-u1.zip` release asset, not the
 # `helixscreen-snapmaker-u1-v<version>.tar.gz` one. The zip has no top-level
 # directory, so it is unpacked as-is.
 PKG_URL="https://github.com/prestonbrown/helixscreen/releases/download/v${PKG_VERSION}/helixscreen-snapmaker-u1.zip"
-PKG_SHA256=3ed9b47f4a1f8b97e7cf52b2f032b229c6d5d91f2d05e4555253398b66eb9671
+PKG_SHA256=f1e07762ee6d4a176c18ec7fe4f940faa666fd3e4c7ccb424de4addb2562ca98
 PKG_STRIP_COMPONENTS=0
 PKG_BINARIES="bin/helix-screen"
