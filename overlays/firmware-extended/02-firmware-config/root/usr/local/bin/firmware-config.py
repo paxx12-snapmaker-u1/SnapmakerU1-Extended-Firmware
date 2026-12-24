@@ -4,11 +4,13 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
 
 import argparse
+import configparser
 import glob
 import json
 import os
 import re
 import subprocess
+import threading
 import time
 import fcntl
 import yaml
@@ -59,9 +61,35 @@ def shell_to_cmd(shell, *args):
         cmd.extend(args)
     return cmd
 
+EXTENDED_CONFIG_BIN = "/usr/local/bin/extended-config.py"
+MAX_CONCURRENT_READ_CMDS = 2
+
+def _extended_config_get(cfg_file, section, key, default=None):
+    """In-process equivalent of `extended-config.py get`, returning (rc, value)."""
+    try:
+        cfg = configparser.ConfigParser()
+        cfg.read(cfg_file)
+        if default is None:
+            if not cfg.has_section(section) or not cfg.has_option(section, key):
+                return 1, ""
+        return 0, cfg.get(section, key, fallback=default).strip()
+    except Exception:
+        return 1, ""
+
+def _try_run_extended_config_get(argv):
+    """Run direct `extended-config.py get` argv in-process; return (rc, value) or None."""
+    if not isinstance(argv, (list, tuple)) or len(argv) not in (5, 6):
+        return None
+    if argv[0] != EXTENDED_CONFIG_BIN or argv[1] != "get":
+        return None
+    return _extended_config_get(*argv[2:])
+
 class FirmwareConfigHandler(SimpleHTTPRequestHandler):
     html_dir = None
     functions = {'settings': {}, 'links': {}, 'actions': {}, 'quick_actions': {}, 'status': {}, 'upgrade_url': {}, 'upgrade_upload': {}}
+    # Bound concurrent read-endpoint subprocesses to stay within the 48 MiB cgroup cap.
+    # Streaming POST actions/upgrades stay ungated; per-command timeout starts once a slot is acquired.
+    _read_cmd_semaphore = threading.Semaphore(MAX_CONCURRENT_READ_CMDS)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=self.html_dir, **kwargs)
@@ -226,19 +254,35 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
 
     def _run_status_cmd(self, cmd):
         try:
-            result = subprocess.run(
-                cmd, shell=True, capture_output=True, text=True, timeout=5
-            )
+            with self._read_cmd_semaphore:
+                result = subprocess.run(
+                    cmd, shell=True, capture_output=True, text=True, timeout=5
+                )
             return result.stdout.strip() if result.returncode == 0 else None
         except Exception:
             return None
 
     def _check_condition(self, cmd):
         try:
-            result = subprocess.run(cmd, shell=True, capture_output=True, timeout=5)
+            with self._read_cmd_semaphore:
+                result = subprocess.run(cmd, shell=True, capture_output=True, timeout=5)
             return result.returncode == 0
         except Exception:
             return False
+
+    def _run_get_cmd(self, cmd, default=""):
+        fast = _try_run_extended_config_get(cmd)
+        if fast is not None:
+            rc, val = fast
+            return val if rc == 0 else default
+        try:
+            with self._read_cmd_semaphore:
+                result = subprocess.run(
+                    cmd, capture_output=True, text=True, timeout=5
+                )
+            return result.stdout.strip() if result.returncode == 0 else default
+        except Exception:
+            return default
 
     def handle_status(self):
         try:
@@ -296,16 +340,7 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
                     if if_cmd and not self._check_condition(if_cmd):
                         continue
 
-                    try:
-                        cmd_result = subprocess.run(
-                            config["get_cmd"],
-                            capture_output=True,
-                            text=True,
-                            timeout=5
-                        )
-                        current_value = cmd_result.stdout.strip() if cmd_result.returncode == 0 else config.get("default", "")
-                    except Exception:
-                        current_value = config.get("default", "")
+                    current_value = self._run_get_cmd(config["get_cmd"], config.get("default", ""))
 
                     options_data = {}
                     for opt_key, opt_val in config["options"].items():
@@ -350,16 +385,10 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
                     if setting_key not in settings_cache:
                         setting_config = self._get_setting_config(setting_key)
                         if setting_config:
-                            try:
-                                result = subprocess.run(
-                                    setting_config["get_cmd"],
-                                    capture_output=True,
-                                    text=True,
-                                    timeout=5
-                                )
-                                settings_cache[setting_key] = result.stdout.strip() if result.returncode == 0 else setting_config.get("default", "")
-                            except Exception:
-                                settings_cache[setting_key] = setting_config.get("default", "")
+                            settings_cache[setting_key] = self._run_get_cmd(
+                                setting_config["get_cmd"],
+                                setting_config.get("default", "")
+                            )
 
             links_list = []
             for _, link_config in links.items():
