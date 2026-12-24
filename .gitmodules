@@ -1,3 +1,7 @@
 [submodule "deps/screen-apps"]
 	path = deps/screen-apps
 	url = https://github.com/paxx12/screen-apps.git
+[submodule "deps/ai-assistant"]
+	path = deps/ai-assistant
+	url = https://github.com/paxx12/ai-assistant.git
+	branch = develop

@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
+
+settings:
+  integrations:
+    items:
+      ai_assistant:
+        label: Ask AI (Experimental)
+        description: >-
+          Adds an "Ask AI" chat to Fluidd, Mainsail and this page. It sees the current print
+          and the page you are on, and acts only through the printer's tools: changes apply to
+          the current print unless you confirm otherwise. Connect a model API in the panel, or
+          set one here.
+        help_url: https://snapmakeru1-extended-firmware.pages.dev/ai_assistant
+        get_cmd:
+          - bash
+          - -c
+          - |
+            CFG=/home/lava/printer_data/config/extended/extended2.cfg
+            MODE=$(/usr/local/bin/extended-config.py get "$CFG" ai_assistant mode none 2>/dev/null)
+            case "$MODE" in enabled|api) echo "$MODE" ;; *) echo none ;; esac
+        options:
+          none:
+            label: Disabled
+            cmd: [/usr/local/share/printer-ai-assistant/setup.sh, none]
+          enabled:
+            label: Enabled
+            confirm: "Enable the Ask AI panel?\n\nConnect a model provider in the panel (OpenRouter sign-in or an API key); your messages, page text and camera images then go to that provider. Each step of an answer goes through the printer with your web interface login, so an answer stops when no page with the panel is open."
+            cmd: [/usr/local/share/printer-ai-assistant/setup.sh, enabled]
+          api:
+            label: Enabled, with this API
+            confirm: "Enable the Ask AI panel with the model API below?\n\nYour messages, page text and camera images go to this API. Each step of an answer goes through the printer with your web interface login, so an answer stops when no page with the panel is open.\n\nThe API key is stored in extended2.cfg, which anyone logged in to the web interface can read. Enter - when the API needs no key."
+            inputs:
+              - name: LLM_URL
+                label: OpenAI-compatible API URL
+                placeholder: "https://openrouter.ai/api/v1"
+                regex: "^https?://[^\\s]+$"
+              - name: LLM_KEY
+                label: API key (- for none)
+                placeholder: "sk-..."
+              - name: LLM_MODEL
+                label: Model
+                placeholder: "openrouter/free"
+            cmd: [/usr/local/share/printer-ai-assistant/setup.sh, api]
+        default: none
