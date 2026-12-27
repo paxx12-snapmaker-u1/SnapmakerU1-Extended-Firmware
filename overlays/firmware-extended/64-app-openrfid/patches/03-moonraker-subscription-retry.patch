@@ -1,0 +1,325 @@
+Retry the Moonraker subscription until it is confirmed, and report
+prolonged failures.
+
+Local copy of https://github.com/suchmememanyskill/OpenRFID/pull/49
+Drop this patch once that PR is merged and the pin in
+pre-scripts/01-install-openrfid.sh is updated past it.
+
+On firmware 2.2.0, Moonraker sends notify_klippy_ready about a second
+before server.info stops reporting "startup". If OpenRFID reconnects in
+that gap (e.g. after a Moonraker restart) it is told "startup", has
+already missed the notification, and never subscribes: tag reads stop
+until OpenRFID is restarted, with nothing in openrfid.log.
+
+Applied by create_firmware.sh with `patch -F 0` at the rootfs root; the
+paths below are the installed tree under /usr/local/share/openrfid.
+
+--- rootfs.original/usr/local/share/openrfid/controllers/moonraker_controller.py
++++ rootfs/usr/local/share/openrfid/controllers/moonraker_controller.py
+@@ -1,4 +1,5 @@
+ from controllers.controller import Controller
++import select
+ import socket
+ from abc import abstractmethod
+ import json
+@@ -22,11 +23,18 @@
+             self.logger.warning(f"Moonraker socket not found at {self.moonraker_socket_path}")
+             return
+ 
++        self.buffer = b"" # Drop any partial message left over from the previous connection
+         self.socket.connect(self.moonraker_socket_path)
+         time.sleep(0.1)
+         self.on_connect()
+         
+         while True:
++            # Wait without a socket timeout, so a quiet but healthy connection is never dropped
++            timeout = self.process_timers()
++            readable, _, _ = select.select([self.socket], [], [], timeout)
++            if not readable:
++                continue
++
+             data = self.socket.recv(4096)
+             if not data:
+                 raise Exception("Moonraker socket connection closed")
+@@ -49,6 +57,7 @@
+             except Exception as e:
+                 self.logger.error(f"Error in MoonrakerController loop: {e}")
+ 
++            self.on_disconnect()
+             self.logger.info("Retrying connection in 5 seconds...")
+             time.sleep(5)
+ 
+@@ -60,6 +69,17 @@
+         """Called when the socket connection is established."""
+         pass
+ 
++    def on_disconnect(self):
++        """Called when the connection was lost, and after every failed attempt to connect."""
++        pass
++
++    def process_timers(self) -> float|None:
++        """Run any due timed work. Called before every wait for data.
++
++        Returns the number of seconds until it needs to be called again, or None to wait for data indefinitely.
++        Raise an exception to drop the connection and reconnect."""
++        return None
++
+     @abstractmethod
+     def on_message(self, message: Any):
+         """Handle a message received from the Moonraker socket."""
+--- rootfs.original/usr/local/share/openrfid/controllers/moonraker_on_property_change.py
++++ rootfs/usr/local/share/openrfid/controllers/moonraker_on_property_change.py
+@@ -1,4 +1,5 @@
+ from controllers.controller import Controller
++import itertools
+ import socket
+ import json
+ import time
+@@ -7,10 +8,18 @@
+ from controllers.moonraker_controller import MoonrakerController
+ from runtime import Runtime
+ 
+-MESSAGE_ID_WEBHOOK_QUERY = 348894590
+-MESSAGE_ID_SUBSCRIBE = 84758249
++METHOD_SERVER_INFO = "server.info"
++METHOD_SUBSCRIBE = "printer.objects.subscribe"
+ 
+ class MoonrakerOnPropertyChangeController(MoonrakerController):
++    RETRY_INTERVAL_SECONDS = 2.0
++    REQUEST_TIMEOUT_SECONDS = 10.0
++
++    # Never give up, as nothing would restart us. Instead report an error after a while, repeat it, and retry slower.
++    ALERT_AFTER_SECONDS = 60.0
++    ALERT_REPEAT_SECONDS = 600.0
++    RETRY_INTERVAL_AFTER_ALERT_SECONDS = 10.0
++
+     def __init__(self, config: dict):
+         super().__init__(config)
+         self.runtime : Runtime
+@@ -18,16 +27,95 @@
+         self.track_field = str(config["track_field"])
+         self.get_index_from_field = str(config["get_index_from_field"])
+         self.act_on_value = config.get("act_on_value", None)
+-        self.klippy_ready = False
+         self.current_value = None
+ 
++        # notify_klippy_ready can be missed: Moonraker may send it just before we connect, while server.info still
++        # reports "startup". So keep querying until a subscription is confirmed, with one request in flight at a time.
++        self.request_ids = itertools.count(1)
++        self.subscribed = False
++        self.pending_method : str|None = None
++        self.pending_id : int|None = None
++        self.pending_deadline = 0.0
++        self.next_query_at = 0.0
++        self.last_retry_reason : str|None = None
++
++        self.unsubscribed_since : float|None = None # Keeps running across reconnects
++        self.next_alert_at = 0.0
++        self.alerted = False
++        self.mark_unsubscribed()
++
+         # Array: Compare the arrays from old and new, all different indexes are taken as slots
+ 
+         if self.get_index_from_field not in ["array"]:
+             raise ValueError(f"Invalid field type: {self.get_index_from_field}")
+ 
+     def on_connect(self):
+-        self.send_server_query()
++        self.current_value = None
++        self.reset_subscription()
++
++    def on_disconnect(self):
++        self.mark_unsubscribed()
++        self.last_retry_reason = "Moonraker is not reachable or not responding"
++        self.alert_if_due()
++
++    def mark_unsubscribed(self):
++        self.subscribed = False
++        if self.unsubscribed_since is None:
++            self.unsubscribed_since = time.monotonic()
++            self.next_alert_at = self.unsubscribed_since + self.ALERT_AFTER_SECONDS
++
++    def mark_subscribed(self):
++        if self.alerted:
++            self.logger.warning(f"Tag detection is working again after {time.monotonic() - self.unsubscribed_since:.0f} seconds")
++
++        self.subscribed = True
++        self.unsubscribed_since = None
++        self.alerted = False
++        self.last_retry_reason = None
++
++    def alert_if_due(self):
++        now = time.monotonic()
++        if self.unsubscribed_since is None or now < self.next_alert_at:
++            return
++
++        self.logger.error(f"Tag detection is NOT working: not subscribed to Moonraker for {now - self.unsubscribed_since:.0f} seconds, still retrying ({self.last_retry_reason})")
++        self.alerted = True
++        self.next_alert_at = now + self.ALERT_REPEAT_SECONDS
++
++    def reset_subscription(self):
++        """Start over: query the server state on the next process_timers() call."""
++        self.mark_unsubscribed()
++        self.pending_method = None
++        self.pending_id = None
++        self.next_query_at = time.monotonic()
++
++    def retry_later(self, reason: str):
++        self.pending_method = None
++        self.pending_id = None
++        self.next_query_at = time.monotonic() + (self.RETRY_INTERVAL_AFTER_ALERT_SECONDS if self.alerted else self.RETRY_INTERVAL_SECONDS)
++
++        if reason != self.last_retry_reason: # Only log changes, this can repeat for as long as Klippy is down
++            self.logger.info(f"Not subscribed yet, will keep retrying: {reason}")
++            self.last_retry_reason = reason
++
++    def process_timers(self) -> float|None:
++        if self.subscribed:
++            return None
++
++        self.alert_if_due()
++
++        if self.pending_method is None and time.monotonic() >= self.next_query_at:
++            self.send_server_query()
++
++        now = time.monotonic()
++        if self.pending_method is None:
++            wake_at = self.next_query_at
++        elif now < self.pending_deadline:
++            wake_at = self.pending_deadline
++        else:
++            raise TimeoutError(f"No response to {self.pending_method} within {self.REQUEST_TIMEOUT_SECONDS} seconds")
++
++        return max(0.0, min(wake_at, self.next_alert_at) - now)
+ 
+     def on_message(self, message: dict):
+         #self.logger.debug(f"Received message: {message}")
+@@ -35,33 +123,22 @@
+             return
+         
+         if "id" in message:
+-            if message["id"] == MESSAGE_ID_WEBHOOK_QUERY:
+-                result = message.get("result", {})
+-                klippy_state = result.get("klippy_state", None)
+-                if klippy_state is not None:
+-                    self.klippy_ready = klippy_state == "ready"
+-                    if self.klippy_ready:
+-                        self.logger.debug("Klippy is ready, sending subscribe command...")
+-                        self.send_subscribe_command()
+-            elif message["id"] == MESSAGE_ID_SUBSCRIBE:
+-                result = message.get("result", {})
+-                status = result.get("status", {})
+-                tracked_object = status.get(self.track_object, {})
+-                tracked_field = tracked_object.get(self.track_field, None)
+-                if tracked_field is not None:
+-                    self.current_value = None
+-                    self.handle_diff(tracked_field)
+-                    self.current_value = tracked_field
+-                    self.logger.info(f"Initial value for tracked field set to: {self.current_value}")
++            if self.pending_id is None or message["id"] != self.pending_id:
++                return # Not ours, or a late response to a request that has been superseded
++
++            if self.pending_method == METHOD_SERVER_INFO:
++                self.handle_server_info(message)
++            else:
++                self.handle_subscribe_response(message)
+         elif "method" in message:
+             if message["method"] == "notify_klippy_disconnected" or message["method"] == "notify_klippy_shutdown":
+                 self.logger.warning("Klippy disconnected, resetting state")
+-                self.klippy_ready = False
+                 self.current_value = None
++                self.reset_subscription()
+             elif message["method"] == "notify_klippy_ready":
+-                self.logger.debug("Klippy is ready, sending subscribe command...")
+-                self.klippy_ready = True
+-                self.send_subscribe_command()
++                if self.pending_method != METHOD_SUBSCRIBE:
++                    self.logger.debug("Klippy is ready, sending subscribe command...")
++                    self.send_subscribe_command()
+             elif message["method"] == "notify_status_update":
+                 params = message.get("params", {})
+                 objects = params[0] if len(params) > 0 else {}
+@@ -70,28 +147,66 @@
+                 self.logger.debug(f"Received status update: {tracked_field}")
+                 self.handle_diff(tracked_field)
+ 
+-    def send_server_query(self):
+-        query_message = {
+-            "jsonrpc": "2.0",
+-            "method": "server.info",
+-            "id": MESSAGE_ID_WEBHOOK_QUERY
+-        }
++    def handle_server_info(self, message: dict):
++        if "error" in message:
++            self.retry_later(f"{METHOD_SERVER_INFO} failed: {message['error']}")
++            return
+ 
+-        self.send_message(query_message)
++        klippy_state = message.get("result", {}).get("klippy_state", None)
++        if klippy_state != "ready":
++            self.retry_later(f"Klippy state is {klippy_state}")
++            return
+ 
+-    def send_subscribe_command(self):
+-        subscribe_message = {
++        self.logger.debug("Klippy is ready, sending subscribe command...")
++        self.send_subscribe_command()
++
++    def handle_subscribe_response(self, message: dict):
++        if "error" in message:
++            self.retry_later(f"{METHOD_SUBSCRIBE} failed: {message['error']}")
++            return
++
++        status = message.get("result", {}).get("status", {})
++        tracked_field = status.get(self.track_object, {}).get(self.track_field, None)
++        if tracked_field is None:
++            self.retry_later(f"{self.track_object}.{self.track_field} is not available")
++            return
++
++        self.pending_method = None
++        self.pending_id = None
++        self.mark_subscribed()
++
++        self.current_value = None
++        self.handle_diff(tracked_field)
++        self.current_value = tracked_field
++        self.logger.info(f"Initial value for tracked field set to: {self.current_value}")
++
++    def send_request(self, method: str, params: dict|None = None):
++        """Send a request and make it the pending one, superseding any earlier request."""
++        self.pending_method = method
++        self.pending_id = next(self.request_ids)
++        self.pending_deadline = time.monotonic() + self.REQUEST_TIMEOUT_SECONDS
++
++        message = {
+             "jsonrpc": "2.0",
+-            "method": "printer.objects.subscribe",
+-            "params": {
+-                "objects": {
+-                    self.track_object: [self.track_field]
+-                }
+-            },
+-            "id": MESSAGE_ID_SUBSCRIBE
++            "method": method,
++            "id": self.pending_id
+         }
+ 
+-        self.send_message(subscribe_message)
++        if params is not None:
++            message["params"] = params
++
++        self.send_message(message)
++
++    def send_server_query(self):
++        self.send_request(METHOD_SERVER_INFO)
++
++    def send_subscribe_command(self):
++        self.mark_unsubscribed() # Until confirmed, also when renewing an existing subscription
++        self.send_request(METHOD_SUBSCRIBE, {
++            "objects": {
++                self.track_object: [self.track_field]
++            }
++        })
+ 
+     def handle_diff(self, new):
+         # TODO : This could be better
