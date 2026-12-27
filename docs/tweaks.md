@@ -209,6 +209,18 @@ Enables object processing in Moonraker's file manager to support adaptive mesh f
 **Configuration:**
 This feature can **only** be configured via Firmware Configuration web interface. Manual configuration is not supported.
 
+## Print Start Steps
+
+OrcaSlicer's U1 profiles call three commands of the stock firmware at the start of a print. They act on the toolheads that the print uses. The printer reads those from the file, so the commands work the same when you start the print from OrcaSlicer, Fluidd, Mainsail, Snapmaker Orca or the touchscreen.
+
+| Command | What it does |
+|---|---|
+| `SM_PRINT_CHECK_SWITCH_EXTRUDER` | Picks up each toolhead once, about 5 seconds each |
+| `SM_PRINT_AUTO_FEED` | Loads filament that is in the feeder but not in the toolhead |
+| `SM_PRINT_PREEXTRUDE_FILAMENT` | Purges 20 mm of filament at the first use of a toolhead, about 15 seconds each |
+
+OrcaSlicer's mixed `0.4+0.6 nozzle` profile does not have these commands. Copy the start and change filament G-code from the 0.4 mm profile to use them.
+
 ## How to Configure
 
 1. Open the printer's web interface (Fluidd or Mainsail)
