@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @links2004
+
+quick_actions:
+  upgrades:
+    items:
+      syncthing-upgrade:
+        label: Upgrade Syncthing
+        description: Download and install the latest pinned Syncthing version.
+        if_cmd: /usr/local/bin/extended-pkg syncthing needs_upgrade
+        confirm: "Upgrade Syncthing and restart the service?"
+        cmd:
+          - bash
+          - -ec
+          - |
+            # A background download would use the same temporary directory
+            /etc/init.d/S99syncthing stop
+            /usr/local/bin/extended-pkg syncthing upgrade || { /etc/init.d/S99syncthing start; exit 1; }
+            /etc/init.d/S99syncthing start
+        message: "Upgrading Syncthing..."

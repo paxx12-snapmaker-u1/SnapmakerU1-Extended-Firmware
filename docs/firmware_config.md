@@ -206,6 +206,12 @@ Note: Remote screen requires additional Moonraker configuration. See [Remote Scr
 
 See [Alternative Filament Detection](design/rfid.md#enabling-openrfid) for setup instructions.
 
+**syncthing** - [Syncthing](https://syncthing.net) file synchronization
+- `false` (default) - Syncthing disabled
+- `true` - Run Syncthing, with its web UI at `http://<printer-ip>/syncthing/`
+
+See [Syncthing](syncthing.md) for setup instructions. Syncthing has to be downloaded first. Its web UI is open until you [set a user and password](syncthing.md#set-a-user-and-password) in Syncthing.
+
 #### [rfid_power]
 
 **slot34** - RFID reader power of slots 3 and 4
@@ -382,4 +388,5 @@ to restore the printer. If something breaks, try recovery in this order:
 - [Klipper Print Hooks](klipper_hooks.md) - React to print lifecycle events via hook macros
 - [Data Persistence](data_persistence.md) - Understanding persistent storage
 - [VPN Remote Access](vpn.md) - Secure remote access via Tailscale
+- [Syncthing](syncthing.md) - File synchronization with your other devices
 - [Panda Breath Chamber Heater](panda_breath.md) - BIQU Panda Breath integration with Klipper

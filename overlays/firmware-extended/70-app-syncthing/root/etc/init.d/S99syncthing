@@ -1,0 +1,188 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @links2004
+
+SYNCTHING_DAEMON="/usr/local/bin/syncthing"
+SYNCTHING_PIDFILE="/var/run/syncthing.pid"
+SYNCTHING_DOWNLOAD_PIDFILE="/var/run/syncthing-download.pid"
+SYNCTHING_STATE_DIR="/oem/printer_data/syncthing"
+SYNCTHING_DOWNLOAD_LOG="$SYNCTHING_STATE_DIR/download.log"
+# Proxied by nginx at /syncthing/
+SYNCTHING_GUI_ADDRESS="127.0.0.1:8384"
+
+# Load config from user
+EXTENDED_CFG="/home/lava/printer_data/config/extended/extended2.cfg"
+
+enabled() {
+    [ "$(/usr/local/bin/extended-config.py get "$EXTENDED_CFG" components syncthing false)" = "true" ]
+}
+
+pid_running() {
+    [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null
+}
+
+prepare_state_dir() {
+    mkdir -p "$SYNCTHING_STATE_DIR"
+    chown lava:lava "$SYNCTHING_STATE_DIR"
+}
+
+start_daemon() {
+    if pid_running "$SYNCTHING_PIDFILE"; then
+        echo "syncthing already running"
+        return 0
+    fi
+
+    . /usr/local/sbin/limits-helper.sh
+    limits_enter syncthing 192M
+
+    # Keep scanning and hashing from competing with printing
+    renice 10 -p $$ > /dev/null
+
+    prepare_state_dir
+
+    printf "Starting syncthing: "
+
+    GOMEMLIMIT=128MiB \
+    GOGC=50 \
+    GOMAXPROCS=1 \
+    start-stop-daemon -S -b -m -c lava \
+        -p "$SYNCTHING_PIDFILE" \
+        -x "$SYNCTHING_DAEMON" -- \
+        serve \
+        --no-browser \
+        --no-upgrade \
+        --no-port-probing \
+        --gui-address="$SYNCTHING_GUI_ADDRESS" \
+        --log-file="$SYNCTHING_STATE_DIR/syncthing.log" \
+        --log-max-size=1048576 \
+        --log-max-old-files=1
+
+    echo "OK"
+}
+
+start_download() {
+    echo "Downloading Syncthing in the background, see $SYNCTHING_DOWNLOAD_LOG"
+    # `setsid` makes the recorded PID lead a process group, for `stop_download`
+    start-stop-daemon -S -b -m \
+        -p "$SYNCTHING_DOWNLOAD_PIDFILE" \
+        -x /usr/bin/setsid -- /bin/sh "$0" download "$1"
+}
+
+# Runs in the background. The network may not be up yet at boot, so retry.
+download() {
+    prepare_state_dir
+    exec > "$SYNCTHING_DOWNLOAD_LOG" 2>&1
+
+    attempt=0
+    while [ "$attempt" -lt 20 ] && enabled; do
+        if /usr/local/bin/extended-pkg syncthing "$1"; then
+            stop_daemon && start_daemon
+            break
+        fi
+        attempt=$((attempt + 1))
+        sleep 30
+    done
+
+    rm -f "$SYNCTHING_DOWNLOAD_PIDFILE"
+}
+
+start() {
+    if ! enabled; then
+        echo "Syncthing is not enabled; not starting it."
+        return 0
+    fi
+
+    if pid_running "$SYNCTHING_DOWNLOAD_PIDFILE"; then
+        echo "syncthing is already being downloaded"
+        return 0
+    fi
+
+    # A firmware update can leave the app missing or pin a newer version
+    if ! /usr/local/bin/extended-pkg syncthing check; then
+        start_download download
+        return
+    fi
+
+    start_daemon
+
+    if /usr/local/bin/extended-pkg syncthing needs_upgrade; then
+        start_download upgrade
+    fi
+}
+
+stop_download() {
+    if pid_running "$SYNCTHING_DOWNLOAD_PIDFILE"; then
+        # Signal the process group, so that `curl` stops too
+        kill -TERM "-$(cat "$SYNCTHING_DOWNLOAD_PIDFILE")"
+    fi
+    rm -f "$SYNCTHING_DOWNLOAD_PIDFILE"
+}
+
+stop_daemon() {
+    printf "Stopping syncthing: "
+    if ! pid_running "$SYNCTHING_PIDFILE"; then
+        rm -f "$SYNCTHING_PIDFILE"
+        echo "not running"
+        return 0
+    fi
+
+    pid=$(cat "$SYNCTHING_PIDFILE")
+    start-stop-daemon -K -p "$SYNCTHING_PIDFILE" -s TERM
+
+    # Wait for the database to close before a restart or removal
+    timeout=30
+    while kill -0 "$pid" 2>/dev/null && [ "$timeout" -gt 0 ]; do
+        sleep 1
+        timeout=$((timeout - 1))
+    done
+
+    if kill -0 "$pid" 2>/dev/null; then
+        echo "FAIL"
+        return 1
+    fi
+
+    rm -f "$SYNCTHING_PIDFILE"
+    echo "OK"
+}
+
+stop() {
+    stop_download
+    stop_daemon
+}
+
+case "$1" in
+    start)
+        start
+        ;;
+
+    stop)
+        stop
+        ;;
+
+    download)
+        # Used by `start_download`
+        download "$2"
+        ;;
+
+    restart|reload)
+        stop && start
+        ;;
+
+    status)
+        if pid_running "$SYNCTHING_PIDFILE"; then
+            echo "Running"
+        elif pid_running "$SYNCTHING_DOWNLOAD_PIDFILE"; then
+            echo "Downloading"
+        else
+            echo "Stopped"
+        fi
+        ;;
+
+    *)
+        echo "Usage: $0 {start|stop|restart|status}"
+        exit 1
+        ;;
+esac
+
+exit $?

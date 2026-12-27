@@ -87,6 +87,10 @@ Heavily expanded firmware with extensive features and customization:
 
 - [AI Assistant](ai_assistant.md) - "Ask AI" panel in Fluidd, Mainsail and Firmware Config: chat about the current print and the page you are on with a model API you choose (free models via OpenRouter, Gemini, Groq or your own server), or use the printer from an agent on your computer, such as Claude Code or Codex (Experimental)
 
+**File Synchronization:**
+
+- [Syncthing](syncthing.md) - Experimental, optionally installed folder synchronization with your other devices
+
 ## Support
 
 See [Heroes](https://github.com/paxx12/SnapmakerU1/blob/main/HEROES.md) for contributors who made significant contributions to each release.
