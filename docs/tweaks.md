@@ -221,6 +221,14 @@ OrcaSlicer's U1 profiles call three commands of the stock firmware at the start 
 
 OrcaSlicer's mixed `0.4+0.6 nozzle` profile does not have these commands. Copy the start and change filament G-code from the 0.4 mm profile to use them.
 
+Each command has a setting under **Settings → Print Preferences**, on by default:
+
+| Setting | Off |
+|---|---|
+| Toolhead Check at Print Start | A toolhead that cannot be picked up shows up at its first use in the print |
+| Load Filament at Print Start | The print pauses at the first use of a toolhead that is not loaded. Resuming after a runout still loads the new spool |
+| Purge at First Use | The first lines of each toolhead can come out thin |
+
 ## How to Configure
 
 1. Open the printer's web interface (Fluidd or Mainsail)
@@ -240,6 +248,7 @@ These tweaks work by adding or removing configuration files from `/oem/printer_d
 - `klipper/10_max_speed.cfg` - Max Speed motion limits and tool change speeds (either tier installs to this one file)
 - `klipper/r3men_bed.cfg` - R3men graphite bed heater and Z-axis settings
 - `moonraker/object_processing.cfg` - Moonraker object processing settings
+- `klipper/print_start_no_toolhead_check.cfg`, `print_start_no_load.cfg`, `print_start_no_purge.cfg` - print start steps that are turned off
 
 These files are automatically included by the main printer configuration if present. Manual changes can be overwritten by the Firmware Configuration interface.
 

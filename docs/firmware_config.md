@@ -63,7 +63,7 @@ Toggle settings directly from the web interface:
 | Cloud | None, OctoEverywhere | Enable Cloud-based remote access (Experimental) |
 | Snapmaker Components | Filament Detection, Heated Bed Type, Filament Feeders, Touchscreen GUI (Experimental) | Select built-in Snapmaker hardware and UI components |
 | Integrations | Firmware Upgrade, AFC Lite via Fluidd/Mainsail, Spoolman Integration, Spoolman Tag Storage, PandaBreath / DragonBreath Chamber Heater | Optional accessory and service integrations |
-| Print Preferences | Force Bed Mesh Calibration, Object Processing for Adaptive Mesh, Force Timelapse | Print behavior preferences |
+| Print Preferences | Force Bed Mesh Calibration, Object Processing for Adaptive Mesh, Force Timelapse, Toolhead Check at Print Start, Load Filament at Print Start, Purge at First Use | Print behavior preferences |
 | Tweaks | Max Speed, TMC AutoTune, TMC Reduced Current, RFID Reader Power (Slots 3 and 4) | Experimental Klipper tweaks ([tweaks](tweaks.md)) |
 | Troubleshooting | Faulty Toolhead Bypass | Temporary toolhead thermistor bypass so the remaining toolheads can still be used ([faulty_toolhead](faulty_toolhead.md)) |
 
