@@ -229,6 +229,8 @@ Each command has a setting under **Settings → Print Preferences**, on by defau
 | Load Filament at Print Start | The print pauses at the first use of a toolhead that is not loaded. Resuming after a runout still loads the new spool |
 | Purge at First Use | The first lines of each toolhead can come out thin |
 
+With the purge off, the nozzle also does not heat up to print temperature and cool down again for it before the print, which takes about a minute. A start G-code that extrudes before the first `G28 Z` is not changed.
+
 ## How to Configure
 
 1. Open the printer's web interface (Fluidd or Mainsail)

@@ -67,7 +67,7 @@ settings:
         default: enabled
       print_start_purge:
         label: Purge at First Use
-        description: Purges 20 mm of filament and wipes the nozzle the first time a print uses a toolhead, about 15 seconds each. Your slicer must call SM_PRINT_PREEXTRUDE_FILAMENT.
+        description: Purges 20 mm of filament and wipes the nozzle the first time a print uses a toolhead, about 15 seconds each. When disabled, the nozzle also does not heat up and cool down for it before the print. Your slicer must call SM_PRINT_PREEXTRUDE_FILAMENT.
         help_url: http://snapmakeru1-extended-firmware.pages.dev/tweaks#print-start-steps
         get_cmd:
           - bash
