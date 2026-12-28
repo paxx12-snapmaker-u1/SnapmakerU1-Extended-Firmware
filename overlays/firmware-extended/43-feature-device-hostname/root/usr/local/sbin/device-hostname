@@ -1,0 +1,133 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
+
+# Keep the system hostname in sync with the printer name, or with a custom
+# hostname set in extended2.cfg ([network] hostname), so the DHCP server can
+# register it in DNS.
+#
+# Usage: device-hostname <command> [args]
+#
+#   apply              Set the hostname if it changed, and renew the DHCP lease.
+#   watch              Re-apply whenever the printer name or extended2.cfg changes.
+#   set-custom [name]  Use a fixed hostname; without a name, use the printer name.
+#   mode               Print "override" if a custom hostname is set, else "auto".
+#   fqdn               Print the hostname with the DNS domain from DHCP.
+
+set -u
+
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+export PATH LC_ALL=C
+
+PRODUCT_INFO=/oem/printer_data/config/snapmaker/product_info.json
+EXTENDED_CFG=/oem/printer_data/config/extended/extended2.cfg
+DOMAIN_DIR=/run/dhcp-domain
+DHCP_IFACES="eth0 wlan0"
+# Copy of the custom hostname for `mode`: Firmware Config runs its commands in a
+# 48 MB memory cgroup, so they must not start python3 to read extended2.cfg.
+CUSTOM_CACHE=/run/device-hostname.custom
+HOSTNAME_RE='^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'
+
+log() {
+  logger -t device-hostname -- "$*" 2>/dev/null || true
+  echo "$*"
+}
+
+# Convert free text into an RFC 1123 hostname label: lowercase, apostrophes
+# dropped, anything else outside [a-z0-9-] becomes '-', repeated '-' collapsed,
+# no leading/trailing '-', at most 63 characters.
+sanitize() {
+  printf '%s' "$1" \
+    | tr 'A-Z' 'a-z' \
+    | tr -d "'\`" \
+    | tr -c 'a-z0-9-' '-' \
+    | tr -s '-' \
+    | sed -e 's/^-*//' -e 's/-*$//' \
+    | cut -c1-63 \
+    | sed -e 's/-*$//'
+}
+
+printer_name() {
+  python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("device_name") or "")' \
+    "$PRODUCT_INFO" 2>/dev/null
+}
+
+custom_hostname() {
+  extended-config.py get "$EXTENDED_CFG" network hostname "" 2>/dev/null | tr 'A-Z' 'a-z'
+}
+
+apply() {
+  local custom new cur iface
+  custom="$(custom_hostname)"
+  # set-custom and the watcher can run this at the same time: separate temp files.
+  printf '%s\n' "$custom" > "$CUSTOM_CACHE.$$" && mv -f "$CUSTOM_CACHE.$$" "$CUSTOM_CACHE"
+
+  if [[ "$custom" =~ $HOSTNAME_RE ]]; then
+    new="$custom"
+  else
+    new="$(sanitize "$(printer_name)")"
+    new="${new:-u1}"
+  fi
+  cur="$(hostname)"
+  [[ "$new" == "$cur" ]] && return 0
+
+  log "Changing hostname from '$cur' to '$new'"
+  printf '%s\n' "$new" > /etc/hostname
+  hostname "$new"
+  sed -i "s/^127\.0\.1\.1[[:space:]].*/127.0.1.1\t$new/" /etc/hosts
+
+  for iface in $DHCP_IFACES; do
+    # Only signal a running dhcpcd: `dhcpcd -n` would otherwise start a new one.
+    if kill -0 "$(cat "/var/run/dhcpcd/$iface.pid" 2>/dev/null)" 2>/dev/null; then
+      log "Renewing DHCP lease on $iface to register the new hostname"
+      dhcpcd -n "$iface" >/dev/null 2>&1 || log "Failed to renew DHCP lease on $iface"
+    fi
+  done
+}
+
+watch() {
+  local sig last=""
+  while :; do
+    sig="$(stat -c '%y %s' "$PRODUCT_INFO" "$EXTENDED_CFG" 2>/dev/null)"
+    if [[ "$sig" != "$last" ]]; then
+      apply
+      last="$sig"
+    fi
+    sleep 5
+  done
+}
+
+set_custom() {
+  # Firmware Config validates the name; apply ignores an invalid one.
+  extended-config.py add "$EXTENDED_CFG" network hostname "${1:-}" || return 1
+  apply
+  echo "Hostname: $(hostname)"
+}
+
+mode() {
+  if [[ "$(cat "$CUSTOM_CACHE" 2>/dev/null)" =~ $HOSTNAME_RE ]]; then
+    echo override
+  else
+    echo auto
+  fi
+}
+
+fqdn() {
+  local domain
+  # The DHCP domain option may list several domains: the first one is ours.
+  domain="$(cat "$DOMAIN_DIR"/* 2>/dev/null | awk 'NF { print $1; exit }')"
+  echo "$(hostname)${domain:+.$domain}"
+}
+
+case "${1:-}" in
+  apply) apply ;;
+  watch) watch ;;
+  set-custom) set_custom "${2:-}" ;;
+  mode) mode ;;
+  fqdn) fqdn ;;
+  *)
+    sed -n '/^# Usage:/,/^$/s/^# \{0,1\}//p' "$0" >&2
+    exit 1
+    ;;
+esac

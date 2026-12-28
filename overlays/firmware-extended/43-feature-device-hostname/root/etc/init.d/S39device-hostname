@@ -1,0 +1,27 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
+
+# Set the hostname from the printer name early in boot, then keep watching
+# for renames.
+
+DAEMON=/usr/local/sbin/device-hostname
+PIDFILE=/run/device-hostname.pid
+
+case "$1" in
+  start)
+    printf "Setting hostname: "
+    "$DAEMON" apply >/dev/null
+    hostname
+    start-stop-daemon -S -b -m -p "$PIDFILE" -x "$DAEMON" -- watch
+    ;;
+  stop)
+    start-stop-daemon -K -p "$PIDFILE" 2>/dev/null
+    rm -f "$PIDFILE"
+    ;;
+  *)
+    echo "Usage: $0 {start|stop}"
+    exit 1
+    ;;
+esac

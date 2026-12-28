@@ -5,6 +5,8 @@
 settings:
   web:
     label: Web
+  network:
+    label: Network
   camera:
     label: Camera
   remote_access:
