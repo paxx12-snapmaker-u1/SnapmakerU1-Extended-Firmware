@@ -1,6 +1,6 @@
 --- a/etc/init.d/S50dropbear
 +++ b/etc/init.d/S50dropbear
-@@ -14,7 +14,15 @@ log()
+@@ -16,8 +16,19 @@
  	echo "$1"
  }
  
@@ -8,11 +8,30 @@
 +SSH_ENABLED=$(/usr/local/bin/extended-config.py get "$EXTENDED_CFG" remote_access ssh false)
 +
  start() {
-+	if [ "$SSH_ENABLED" != "true" ]; then
++	if [ "$SSH_ENABLED" != "true" ] && [ "$SSH_ENABLED" != "pubkey_only" ]; then
 +		echo "SSH is disabled in extended2.cfg, not starting."
 +		return
 +	fi
 +
  	DROPBEAR_ARGS="$DROPBEAR_ARGS -R"
++	if [ "$SSH_ENABLED" = "pubkey_only" ]; then
++		DROPBEAR_ARGS="$DROPBEAR_ARGS -s"
++	fi
  
  	# If /etc/dropbear is a symlink to /var/run/dropbear, and
+ 	#   - the filesystem is RO (i.e. we can not rm the symlink),
+@@ -36,6 +47,14 @@
+ 		fi
+ 	fi
+ 
++	DROPBEAR_STORE="/oem/printer_data/dropbear"
++	mkdir -p "$DROPBEAR_STORE"
++	# /etc/dropbear and ~/.ssh/authorized_keys are symlinks into this store, baked into the image.
++	for user in root lava; do
++		store="$DROPBEAR_STORE/authorized_keys_$user"
++		touch "$store" && chown "$user" "$store" && chmod 700 "$store" || log "Failed to set up $store"
++	done
++
+ 	log "Starting dropbear sshd: "
+ 	umask 077
+ 
