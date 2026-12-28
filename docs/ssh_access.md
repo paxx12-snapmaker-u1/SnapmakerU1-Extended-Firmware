@@ -13,6 +13,11 @@ Toggle SSH from the printer's web interface:
 1. Open `http://<printer-ip>/firmware-config/` in a browser.
 2. Scroll down to the SSH access section and enable it.
 
+## Enable SSH from a USB drive
+
+If the printer can't finish onboarding and Firmware Config can't be reached, see
+[Enable SSH](firmware_config.md#enable-ssh).
+
 ## Credentials
 
 - User: `root` / Password: `snapmaker`
