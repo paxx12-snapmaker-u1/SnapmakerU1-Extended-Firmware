@@ -90,6 +90,8 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
             self.handle_upgrade_url()
         elif parsed.path == "/api/upgrade/upload":
             self.handle_upgrade_upload()
+        elif parsed.path.startswith("/api/upload/"):
+            self.handle_upgrade_upload(parsed.path[len("/api/upload/"):])
         elif parsed.path.startswith("/api/settings/"):
             path_parts = parsed.path[14:].split('/')
             if len(path_parts) == 2:
@@ -625,10 +627,15 @@ class FirmwareConfigHandler(SimpleHTTPRequestHandler):
             except Exception:
                 pass
 
-    def handle_upgrade_upload(self):
-        cfg = self.functions.get('upgrade_upload', {})
+    def handle_upgrade_upload(self, name=None):
+        # `name` selects an entry of `uploads:` in the functions YAML; None keeps the firmware upgrade upload.
+        cfg = self.functions.get('uploads', {}).get(name, {}) if name else self.functions.get('upgrade_upload', {})
         if not cfg:
-            self.send_error(404, "Upload upgrade not configured")
+            self.send_error(404, "Upload not configured")
+            return
+        max_bytes = cfg.get('max_bytes')
+        if max_bytes and int(self.headers.get("Content-Length", 0)) > int(max_bytes):
+            self.send_error(413, "File too large")
             return
 
         upload_path = cfg.get('upload_path', '/tmp/upload_file')
