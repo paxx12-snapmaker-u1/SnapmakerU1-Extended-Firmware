@@ -1,0 +1,54 @@
+Subject: [PATCH] extruder: Wait for the park detector to settle before checking
+
+The active_pin of the park detector is an ADC button on the toolhead MCU
+and reports after the dock's park_pin. With fast tool-change settings the
+post-park check right after wait_moves() sees park_pin=1/active_pin=1
+(UNKNOWN) and falls into a retry that costs ~0.5 s (0.2 s dwell plus a
+lookahead flush). Measured: 29 of 100 tool changes hit it; stock speeds 0.
+
+Poll the detector every 5 ms for up to 0.3 s first. The existing
+10-retry check and its error codes stay unchanged.
+
+---
+--- a/klippy/kinematics/extruder.py
++++ b/klippy/kinematics/extruder.py
+@@ -684,6 +684,23 @@
+         if print_fan is not None:
+             print_fan.fan = self.binding_fan
+             # self.printer.lookup_object('gcode').respond_info("binding {} fan".format(self.name))
++
++    def wait_park_detector_settle(self, toolhead, timeout=0.3):
++        # The active_pin ADC button reports 10-30 ms after the park_pin;
++        # poll for that instead of failing the first check and paying a
++        # 0.2 s dwell plus a lookahead flush (~0.5 s) per retry.
++        reactor = toolhead.reactor
++        start = reactor.monotonic()
++        while True:
++            state = self.get_park_detector_status()
++            if state is None or state['state'] == 'PARKED':
++                return
++            now = reactor.monotonic()
++            if now - start > timeout:
++                logging.info("park settle timeout %s: %s", self.name, state)
++                return
++            reactor.pause(now + 0.005)
++
+     def get_park_detector_status(self):
+         if self.park_detector is not None:
+             return self.park_detector.get_park_detector_status()
+@@ -1593,6 +1610,7 @@
+                     toolhead.manual_move([None, cur_extruder.y_idle_position, None], cur_extruder.fast_move_speed)
+                     # gcmd.respond_info("G0 Y{} F{}".format(cur_extruder.y_idle_position, cur_extruder.fast_move_speed*60))
+                     toolhead.wait_moves()
++                    cur_extruder.wait_park_detector_settle(toolhead)
+                     # toolhead.dwell(0.1)
+                     for i in range(10):
+                         cur_extruder_state = cur_extruder.get_park_detector_status()
+@@ -1633,6 +1651,7 @@
+             extruder_state = self.get_park_detector_status()
+             if (self.xy_park_position is not None and (extruder_state is None or (extruder_state is not None and
+                 not (activate_status[0][0] == self.name and activate_status[0][1] == 0)))):
++                self.wait_park_detector_settle(toolhead)
+                 for i in range(10):
+                     extruder_state = self.get_park_detector_status()
+                     if not (extruder_state is not None and extruder_state['state'] != 'PARKED'):

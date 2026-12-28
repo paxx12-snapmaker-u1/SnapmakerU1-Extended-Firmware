@@ -8,6 +8,7 @@
 4. [resonance_tester: Added a new sweeping_vibrations resonance test method](https://github.com/Klipper3d/klipper/commit/16b4b6b30)
 5. [toolhead: Reduce LOOKAHEAD_FLUSH_TIME to 0.150 seconds](https://github.com/Klipper3d/klipper/commit/16fc46fe5)
 6. snapmaker: Fix self.test references after upstream refactor
+7. snapmaker: Wait for the park detector to settle before the post-park and pre-pick checks
 
 ## How patches were generated
 
