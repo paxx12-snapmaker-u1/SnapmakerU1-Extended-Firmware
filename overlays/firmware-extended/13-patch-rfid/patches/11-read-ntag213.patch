@@ -1,0 +1,30 @@
+--- rootfs.original/home/lava/klipper/klippy/extras/fm175xx_reader.py
++++ rootfs/home/lava/klipper/klippy/extras/fm175xx_reader.py
+@@ -124,6 +124,12 @@
+ FM175XX_MIFARE_CARD_TYPE_M1             = 0x08  # M1
+ FM175XX_MIFARE_CARD_TYPE_NTAG           = 0x00  # NTAG (ISO 14443A, same SAK as Ultralight)
+ 
++# About NTAG213 Card: read with the NTAG215 loop, which stops at its end
++FM175XX_NTAG213_TOTAL_PAGES             = 45
++FM175XX_NTAG213_TOTAL_SIZE              = 180
++FM175XX_NTAG215_CC_SIZE                 = 0x3E  # capability container data area sizes
++FM175XX_NTAG216_CC_SIZE                 = 0x6D
++
+ # About NTAG215 Card
+ FM175XX_NTAG215_TOTAL_PAGES             = 135
+ FM175XX_NTAG215_USER_START_PAGE         = 4
+@@ -878,6 +884,14 @@
+                 if (result.err_code == FM175XX_OK):
+                     break
+             if (result.err_code != FM175XX_OK):
++                # An NTAG213 has 45 pages and refuses the first read past them. Keep
++                # pages 0 to 44 unless the capability container gives an NTAG215/216 area
++                if (FM175XX_NTAG213_TOTAL_PAGES <= page_no < FM175XX_NTAG213_TOTAL_PAGES + 4 and
++                        card_data_tmp[14] not in (FM175XX_NTAG215_CC_SIZE, FM175XX_NTAG216_CC_SIZE)):
++                    card_data_tmp[FM175XX_NTAG213_TOTAL_SIZE:] = [0] * (FM175XX_NTAG215_TOTAL_SIZE - FM175XX_NTAG213_TOTAL_SIZE)
++                    logging.info("NTAG ends at page %d, keeping pages 0-%d",
++                                 page_no, FM175XX_NTAG213_TOTAL_PAGES - 1)
++                    break
+                 ret.err_code = FM175XX_CARD_READ_ERR
+                 return ret
+ 
