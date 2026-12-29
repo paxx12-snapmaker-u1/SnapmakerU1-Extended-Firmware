@@ -3,9 +3,9 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
 
 PKG_LABEL="OctoEverywhere"
-PKG_VERSION=5.4.1
+PKG_VERSION=5.5.2
 PKG_URL="https://github.com/QuinnDamerell/OctoPrint-OctoEverywhere/archive/refs/tags/${PKG_VERSION}.zip"
-PKG_SHA256=35094badc87045d8cec9de81a788dce9523f6a2329289c609244e3f4a40fd15b
+PKG_SHA256=e9a7250d63ec4c22ad59c2624919b04cd6f221d5a275a052b5a12da60115ddcb
 # GitHub archives unpack to `OctoPrint-OctoEverywhere-<tag>`.
 PKG_PREFIX="OctoPrint-OctoEverywhere"
 
