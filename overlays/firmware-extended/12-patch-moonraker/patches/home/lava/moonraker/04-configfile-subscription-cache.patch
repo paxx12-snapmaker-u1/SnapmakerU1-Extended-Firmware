@@ -1,0 +1,19 @@
+--- a/moonraker/components/klippy_connection.py
++++ b/moonraker/components/klippy_connection.py
+@@ -745,7 +745,15 @@
+                 if obj not in self.subscription_cache:
+                     missing_cache = True
+                     break
+-            if covered and not missing_cache:
++            # configfile's "config" and "settings" are excluded from the
++            # subscription cache (CACHE_EXCLUSIONS above), so a cache-served
++            # configfile is missing exactly the fields clients need:
++            # Mainsail reads heater max_temp/min_temp from
++            # configfile.settings, and with settings absent it falls back
++            # to max_temp 0, rejecting every typed temperature as too high
++            # (Panels.TemperaturePanel.TempTooHigh). Always re-query Klippy
++            # when a new subscription asks for configfile.
++            if covered and not missing_cache and "configfile" not in requested_sub:
+                 # No new objects or fields need to be subscribed on Klippy's
+                 # side.  Build the response directly from the cached status.
+                 pruned_status: Dict[str, Dict[str, Any]] = {}
