@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @intensivecarebear80
+
+settings:
+  web:
+    items:
+      camera-mods:
+        label: Fluidd Camera Mods
+        description: "Zoom: scroll to zoom the camera, drag to pan, double-click to reset. Zoom + Overlay: also shows print status, time left and ETA, temperatures, tools, a light switch and a stop button on the camera. Reload Fluidd after changing."
+        help_url: http://snapmakeru1-extended-firmware.pages.dev/camera_support#fluidd-camera-mods
+        get_cmd: [/usr/local/bin/extended-config.py, get, /home/lava/printer_data/config/extended/extended2.cfg, web, camera_mods, "off"]
+        options:
+          "off":
+            label: "Off"
+            cmd: [/usr/local/bin/extended-config.py, add, /home/lava/printer_data/config/extended/extended2.cfg, web, camera_mods, "off"]
+          zoom:
+            label: Zoom
+            cmd: [/usr/local/bin/extended-config.py, add, /home/lava/printer_data/config/extended/extended2.cfg, web, camera_mods, zoom]
+          overlay:
+            label: Zoom + Overlay
+            cmd: [/usr/local/bin/extended-config.py, add, /home/lava/printer_data/config/extended/extended2.cfg, web, camera_mods, overlay]
+        default: "off"

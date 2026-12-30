@@ -189,6 +189,28 @@ RTSP streams will be available at:
 - Internal camera: `rtsp://<printer-ip>:8554/stream`
 - USB camera: `rtsp://<printer-ip>:8555/stream`
 
+### Fluidd Camera Mods
+
+Optional additions to Fluidd's camera views, off by default:
+- **Zoom** - scroll to zoom the camera up to 8x, drag to pan, double-click to reset
+- **Zoom + Overlay** - zoom, plus a status panel on the camera: print state, file, progress, time left and ETA (slicer estimate blended with progress), nozzle/bed/chamber temperatures, the tools with their filament colours and the active one marked, a light switch, the FPS and a stop button
+
+They're Fluidd only; Mainsail is unchanged.
+
+#### Using firmware-config Web UI (preferred)
+
+Navigate to the [firmware-config](firmware_config.md) web interface, go to the Web section, and select **Fluidd Camera Mods**. Reload Fluidd (Ctrl+F5) to apply.
+
+#### Manual Setup (advanced)
+
+Edit `/home/lava/printer_data/config/extended/extended2.cfg`:
+```ini
+[web]
+camera_mods: overlay
+```
+
+Options: `off` (default), `zoom`, `overlay`. Reload Fluidd to apply.
+
 ### Camera Logging
 
 **Step 1:** Edit `/home/lava/printer_data/config/extended/extended2.cfg` to enable logging:
