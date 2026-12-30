@@ -19,6 +19,8 @@ User documentation: the [Push Notifications guide](https://github.com/noon92/pus
 | `root/usr/local/share/pushraker/moonraker.cfg` | `[pushraker]` with the U1 specifics (`name: U1`, the Snapmaker error-code index URL) |
 | `root/etc/nginx/fluidd.d/pushraker.conf` | `/notifications/` serves the package's settings page |
 | `root/usr/local/share/firmware-config/functions/62_links_notifications.yaml` | The Push Notifications link |
+| `root/usr/local/share/printer-ai-assistant/plugins.d/pushraker.py` | Ask AI: `get_notifications`, `set_notifications` (confirmed) and `test_notification` through `/server/pushraker/`; tokens are never read back |
+| `root/usr/local/share/printer-ai-assistant/llms.d/notifications.md` | Ask AI: how to set up and test notifications through those tools |
 
 ## On the printer
 

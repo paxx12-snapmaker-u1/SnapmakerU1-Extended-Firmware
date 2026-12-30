@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
+
+actions:
+  services:
+    items:
+      restart-ai-assistant:
+        label: Restart AI Assistant
+        description: Restart the Ask AI service (stops an answer in progress).
+        if_cmd: test -L /etc/nginx/fluidd.d/ai-assistant-inject.conf
+        confirm: true
+        cmd: [/etc/init.d/S99ai-assistant, restart]
+        message: "Restarting the AI assistant..."
+
+      ai-assistant-wipe:
+        label: Remove AI Assistant data
+        description: Disable Ask AI, sign out, and delete its API keys, chats and images.
+        if_cmd: test -d /home/lava/printer_data/ai-assistant -o -d /oem/apps/opencode -o -d /oem/apps/goose -o -d /oem/apps/codex -o -d /oem/apps/claude-code
+        confirm: "Disable the AI assistant, sign out and delete its API keys, chats and images?"
+        cmd: [/usr/local/share/printer-ai-assistant/setup.sh, wipe]
+        message: "Removing AI Assistant data..."
