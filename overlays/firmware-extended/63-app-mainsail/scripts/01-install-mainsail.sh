@@ -20,9 +20,9 @@ if [[ ! -L "$ROOTFS_DIR/etc/nginx/sites-enabled/fluidd" ]]; then
   exit 1
 fi
 
-VERSION=v2.19.0
+VERSION=v2.20.0
 URL=https://github.com/mainsail-crew/mainsail/releases/download/$VERSION/mainsail.zip
-SHA256=c4d9d96f89851c6ae0709c2f20725447f3fe8c57cf193869b0083441bd93378a
+SHA256=d221290d60ccc4dc7e9de95588c853d9488f5c4534d688e628c4ee41ee1247db
 FILENAME=mainsail-$VERSION.zip
 
 rm -rf "$ROOTFS_DIR/home/lava/mainsail"

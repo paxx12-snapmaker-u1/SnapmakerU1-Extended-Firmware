@@ -84,6 +84,7 @@
         .notice { display: none; background: var(--warning); color: #000; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
         .notice.visible { display: block; }
         .notice a { color: #000; font-weight: 600; }
+        .row.linked { outline: 2px solid var(--accent, #2b5cd6); outline-offset: 2px; border-radius: 6px; transition: outline-color .5s; }
     </style>
 </head>
 <body>
@@ -343,7 +344,7 @@
                                 .map(([optKey, optVal]) => {
                                 return `<option value="${optKey}" data-label="${encodeURIComponent(optVal.label)}" data-confirm="${encodeURIComponent(optVal.confirm || '')}" data-inputs="${encodeURIComponent(JSON.stringify(optVal.inputs || null))}"${optKey === setting.current ? ' selected' : ''}>${optVal.label}</option>`;
                             }).join('');
-                            return `<div class="row"${setting.help_url ? ` onclick="if(!event.target.closest('select'))window.open('${setting.help_url}','_blank')"` : ''}>
+                            return `<div class="row" id="setting-${setting.id}"${setting.help_url ? ` onclick="if(!event.target.closest('select'))window.open('${setting.help_url}','_blank')"` : ''}>
                                 <div class="row-label-wrap">
                                     <span class="row-label">${setting.label}${setting.help_url ? `<a class="row-help" href="${setting.help_url}" target="_blank" onclick="event.stopPropagation()">↗</a>` : ''}</span>
                                     ${setting.description ? `<span class="row-desc">${setting.description}</span>` : ''}
@@ -353,10 +354,22 @@
                         }).join('')}
                     </div>`
                 ).join('');
+                showLinkedSetting();
             } catch (e) {
                 container.innerHTML = `<div class="loading" style="color:var(--error)">Error: ${e.message}</div>`;
             }
         }
+
+        // A link to one setting, such as /firmware-config/#setting-ai_assistant: scroll to it and mark it.
+        function showLinkedSetting() {
+            const m = location.hash.match(/^#(setting-[\w-]+)$/);
+            const row = m && document.getElementById(m[1]);
+            if (!row) return;
+            row.scrollIntoView({ block: 'center' });
+            row.classList.add('linked');
+            setTimeout(() => row.classList.remove('linked'), 4000);
+        }
+        window.addEventListener('hashchange', showLinkedSetting);
 
         // ========================================
         // URL & File Handling
