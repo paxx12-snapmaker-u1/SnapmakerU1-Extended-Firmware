@@ -46,6 +46,11 @@ Dynamic links based on current settings:
 
 ### Settings
 
+After a save, the dialog waits for the updated settings. If the save succeeded
+but the page could not reload them, close the dialog and choose **Refresh**
+instead of repeating the change. Refresh requests time out after 30 seconds.
+Actions become available as each list loads with its confirmation prompts.
+
 Toggle settings directly from the web interface:
 
 | Setting | Options | Description |
