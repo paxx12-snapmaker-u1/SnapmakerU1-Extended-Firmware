@@ -15,9 +15,10 @@ The extended firmware provides two ways to configure firmware behavior:
 ## Firmware Config Web Interface
 
 Access the Firmware Config tool at `http://<printer-ip>/firmware-config/`, or
-with **Firmware Config** in the top bar of Fluidd and Mainsail. The button leads
-to this printer's Firmware Config, so Fluidd hides it while its printer switcher
-shows another printer.
+with **Firmware Config** in the top bar of Fluidd and Mainsail. The button opens
+in a new tab. Fluidd shows it when the selected Moonraker connection uses the
+same hostname as this page, regardless of port, and hides it when another
+hostname is selected.
 
 | Fluidd | Mainsail |
 | --- | --- |
