@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @rando-calrissian
+
+settings:
+  print_preferences:
+    items:
+      print_start_toolhead_check:
+        label: Toolhead Check at Print Start
+        description: Picks up each toolhead that the print uses once before the print starts, about 5 seconds each. Your slicer must call SM_PRINT_CHECK_SWITCH_EXTRUDER.
+        help_url: http://snapmakeru1-extended-firmware.pages.dev/tweaks#print-start-steps
+        get_cmd:
+          - bash
+          - -c
+          - test -f /oem/printer_data/config/extended/klipper/print_start_no_toolhead_check.cfg && echo "disabled" || echo "enabled"
+        options:
+          enabled:
+            label: Enabled
+            cmd:
+              - bash
+              - -xc
+              - |
+                rm -f /oem/printer_data/config/extended/klipper/print_start_no_toolhead_check.cfg &&
+                echo "Toolhead check enabled. Restarting Klipper..." &&
+                /etc/init.d/S60klipper restart
+          disabled:
+            label: Disabled
+            confirm: "Skip the toolhead check? A toolhead that cannot be picked up then shows up at its first use in the print."
+            cmd:
+              - bash
+              - -xc
+              - |
+                mkdir -p /oem/printer_data/config/extended/klipper &&
+                ln -sf /usr/local/share/firmware-config/tweaks/klipper/print_start_no_toolhead_check.cfg /oem/printer_data/config/extended/klipper/print_start_no_toolhead_check.cfg &&
+                echo "Toolhead check disabled. Restarting Klipper..." &&
+                /etc/init.d/S60klipper restart
+        default: enabled
+      print_start_load:
+        label: Load Filament at Print Start
+        description: Loads the filament that is in the feeder but not in the toolhead, for each toolhead that the print uses. Your slicer must call SM_PRINT_AUTO_FEED. Loading a new spool when you resume after a runout is not affected.
+        help_url: http://snapmakeru1-extended-firmware.pages.dev/tweaks#print-start-steps
+        get_cmd:
+          - bash
+          - -c
+          - test -f /oem/printer_data/config/extended/klipper/print_start_no_load.cfg && echo "disabled" || echo "enabled"
+        options:
+          enabled:
+            label: Enabled
+            cmd:
+              - bash
+              - -xc
+              - |
+                rm -f /oem/printer_data/config/extended/klipper/print_start_no_load.cfg &&
+                echo "Loading at print start enabled. Restarting Klipper..." &&
+                /etc/init.d/S60klipper restart
+          disabled:
+            label: Disabled
+            confirm: "Do not load filament at print start? The print then pauses at the first use of a toolhead that is not loaded."
+            cmd:
+              - bash
+              - -xc
+              - |
+                mkdir -p /oem/printer_data/config/extended/klipper &&
+                ln -sf /usr/local/share/firmware-config/tweaks/klipper/print_start_no_load.cfg /oem/printer_data/config/extended/klipper/print_start_no_load.cfg &&
+                echo "Loading at print start disabled. Restarting Klipper..." &&
+                /etc/init.d/S60klipper restart
+        default: enabled
+      print_start_purge:
+        label: Purge at First Use
+        description: Purges 20 mm of filament and wipes the nozzle the first time a print uses a toolhead, about 15 seconds each. When disabled, the nozzle also does not heat up and cool down for it before the print. Your slicer must call SM_PRINT_PREEXTRUDE_FILAMENT.
+        help_url: http://snapmakeru1-extended-firmware.pages.dev/tweaks#print-start-steps
+        get_cmd:
+          - bash
+          - -c
+          - test -f /oem/printer_data/config/extended/klipper/print_start_no_purge.cfg && echo "disabled" || echo "enabled"
+        options:
+          enabled:
+            label: Enabled
+            cmd:
+              - bash
+              - -xc
+              - |
+                rm -f /oem/printer_data/config/extended/klipper/print_start_no_purge.cfg &&
+                echo "Purge at first use enabled. Restarting Klipper..." &&
+                /etc/init.d/S60klipper restart
+          disabled:
+            label: Disabled
+            confirm: "Skip the purge? The first lines of each toolhead can come out thin."
+            cmd:
+              - bash
+              - -xc
+              - |
+                mkdir -p /oem/printer_data/config/extended/klipper &&
+                ln -sf /usr/local/share/firmware-config/tweaks/klipper/print_start_no_purge.cfg /oem/printer_data/config/extended/klipper/print_start_no_purge.cfg &&
+                echo "Purge at first use disabled. Restarting Klipper..." &&
+                /etc/init.d/S60klipper restart
+        default: enabled

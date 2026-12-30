@@ -1,0 +1,36 @@
+--- rootfs.original/home/lava/klipper/klippy/extras/print_task_config.py
++++ rootfs/home/lava/klipper/klippy/extras/print_task_config.py
+@@ -478,6 +478,24 @@
+         except Exception as e:
+             logging.error("[print_task_config] set reprint info failed")
+ 
++    def _extruders_used_in_file(self):
++        # The touchscreen and Snapmaker Orca say which extruders a print uses. A
++        # plain /printer/print/start does not, and the SM_PRINT_* commands then
++        # skip all of them. The slicer lists the filament near the end of the file.
++        used = [False] * PHYSICAL_EXTRUDER_NUM
++        try:
++            path = self.printer.lookup_object('virtual_sdcard').current_file.name
++            with open(path, 'rb') as f:
++                f.seek(max(0, os.path.getsize(path) - 1024 * 1024))
++                for line in f:
++                    if line.startswith(b'; filament used [mm] ='):
++                        for i, length in enumerate(line.split(b'=')[1].split(b',')):
++                            if float(length) > 0:
++                                used[self.print_task_config['extruder_map_table'][i]] = True
++        except Exception:
++            logging.exception("[print_task_config] cannot read the used extruders from the file")
++        return used
++
+     def set_new_print_info(self):
+         if True not in self.print_task_config['extruders_used']:
+             tmp_extruders_used = list(self.print_task_config['extruders_used'])
+@@ -485,6 +503,8 @@
+                 if self.print_task_config_2['filament_used_g'][i] > 0:
+                     tmp_extruders_used[self.print_task_config['extruder_map_table'][i]] = True
+             self.print_task_config['extruders_used'] = tmp_extruders_used
++        if True not in self.print_task_config['extruders_used']:
++            self.print_task_config['extruders_used'] = self._extruders_used_in_file()
+ 
+         self.is_exec_print_end_action = False
+         self.backup_filament_info()
