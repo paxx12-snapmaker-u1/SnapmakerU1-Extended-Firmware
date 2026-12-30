@@ -83,6 +83,10 @@ Heavily expanded firmware with extensive features and customization:
 - [VPN Remote Access](vpn.md) - Secure remote access via Tailscale
 - [Cloud Remote Access](cloud.md) - Cloud-based remote access service for 3D printers
 
+**AI Assistant:**
+
+- [AI Assistant](ai_assistant.md) - "Ask AI" panel in Fluidd, Mainsail and Firmware Config: chat about the current print and the page you are on with a model API you choose (free models via OpenRouter, Gemini, Groq or your own server), or use the printer from an agent on your computer, such as Claude Code or Codex (Experimental)
+
 ## Support
 
 See [Heroes](https://github.com/paxx12/SnapmakerU1/blob/main/HEROES.md) for contributors who made significant contributions to each release.
