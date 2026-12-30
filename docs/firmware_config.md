@@ -71,6 +71,12 @@ Toggle settings directly from the web interface:
 
 Changes are applied immediately and relevant services are restarted.
 
+### Page Language
+
+The firmware config page is available in Polish, Italian and Portuguese. Choose the language with the selector at the top right of the page. The choice is stored in the browser. `Auto` uses the browser languages, then English, and texts without a translation stay in English.
+
+The translations are made by AI and have not been checked by native speakers.
+
 ### RFID Reader Power (Slots 3 and 4)
 
 Keep **Stock** if all your tags read correctly. Slots 3 and 4 share one reader, and
