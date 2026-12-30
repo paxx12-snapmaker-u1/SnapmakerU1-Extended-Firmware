@@ -105,6 +105,12 @@ The endpoint has three modes determined by the filament fields present in `info`
 
 `CARD_UID` and `CARD_TYPE` are both popped before `has_params` is computed, so they never contribute to `OFFICIAL`. `CARD_TYPE` is populated automatically on hardware reads (`NTAG` via `filament_protocol_ndef`, `M1` via `filament_protocol`).
 
+The `channel` normally identifies the destination toolhead. When the optional
+RFID holder mapping is enabled for an external reader, it instead identifies
+the physical holder and is translated to the configured toolhead before the
+filament state is updated. The default external mode keeps existing API clients
+unchanged.
+
 ## openrfid Integration
 
 `openrfid_u1_base.cfg` registers two webhook exporters that drive `filament_detect/set` automatically:

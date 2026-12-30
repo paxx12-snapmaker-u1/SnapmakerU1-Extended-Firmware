@@ -136,6 +136,35 @@ enabled by default. Add the processor to the same file to use them:
 [spoolease_tag_processor]
 ```
 
+## RFID Holder Mapping
+
+Under **Filament Detection**, the four tiles show the physical spool holders as
+viewed from the front (touchscreen side) and their assigned toolheads. Select
+two holders to preview the new assignments,
+then choose **Apply swap**. Each toolhead is assigned to exactly one holder.
+The controls stay disabled until the page reads the map again. If the log
+says the setting was saved but a service failed to restart, refresh the page
+and restart the printer before printing. Repeating the swap would undo it.
+
+The map is stored in `extended2.cfg` and is independent of the selected
+detection provider and multiACE mode.
+
+- **Snapmaker:** a request for a toolhead reads its mapped physical holder, and
+  the result is stored under that toolhead.
+- **OpenRFID:** generated reader-slot settings route the selected physical
+  antenna to the mapped toolhead. They load after `openrfid_user.cfg`, so the
+  Firmware Config mapping takes precedence over custom `slot_0_reader` through
+  `slot_3_reader` sections there. Other OpenRFID options, such as tag-processor
+  keys, are unaffected.
+- **External:** the **External Reader Channels** option is shown only when
+  External detection is selected. External readers normally send the
+  destination toolhead in the API `channel` field, so the default preserves
+  that behavior. Select **Physical holder (apply mapping)** only if the external
+  reader sends the holder index.
+
+Changing a mapping saves it and restarts Klipper; OpenRFID also restarts when it
+is active. Apply changes only while no print is running.
+
 ## RFID Reader Power
 
 Which setting to use: see the [guidance](../firmware_config.md#rfid-reader-power-slots-3-and-4).
@@ -162,8 +191,10 @@ slot34: reduced
 
 Unset or invalid values mean `stock` (a warning is logged). Each time Klipper
 starts, `extended/klipper/rfid_slot34_reduced.cfg` is linked to the stored reduced-power
-config (Snapmaker detection only) or removed; OpenRFID is given its stored
-config at start only when `reduced`.
+config (Snapmaker detection only) or removed. When power is reduced, OpenRFID
+applies the power settings to the toolheads assigned to physical holders 3
+and 4, even after a swap across sides. It loads these settings before
+`openrfid_user.cfg` so custom power values still take precedence.
 
 Since firmware 2.2.0, Klipper's `[fm175xx_reader]` has per-channel `rf_power`
 options (`max`, `high`, `medium`, `low`). `reduced` sets `soc_ch_2_rf_power`
