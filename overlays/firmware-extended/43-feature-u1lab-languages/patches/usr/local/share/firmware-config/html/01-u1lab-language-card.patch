@@ -1,0 +1,9 @@
+--- a/index.html
++++ b/index.html
+@@ -843,5 +843,6 @@
+         if (showHidden) $('hidden-notice').classList.add('visible');
+         refreshAll();
+     </script>
++<script src="u1lab-jezyki.js?v=1061df45f8"></script>
+ </body>
+ </html>
