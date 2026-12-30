@@ -25,9 +25,12 @@ For features that depend on the mainboard, see [Printer Versions](design/printer
 
 ## Prerequisites
 
-- Docker installed on your system
+- Git with submodule support
+- Docker with its daemon running
 
-The `./dev.sh` script automatically sets up a Debian Trixie ARM64 environment with all required dependencies.
+The `./dev.sh` script builds and runs a Debian Trixie container with the native build tools and ARM64 cross-compilers used by the firmware build. It does not run an ARM64 Debian system.
+
+On Windows, use WSL2 with Docker Desktop integration and keep the checkout in the WSL Linux filesystem, such as `~/src`. The `./dev.sh` launcher checks the checkout's filesystem type and stops before starting Docker when WSL is using a Windows-mounted filesystem (`drvfs` or `9p`). Move the repository into the WSL Linux filesystem and rerun the command. Git checks out text files with LF line endings, including extensionless scripts. Before creating the squashfs image, the builder stops if a staged script has a CRLF shebang or if it cannot finish scanning the filesystem.
 
 ## Source Repository
 
@@ -55,6 +58,8 @@ Build tools and download firmware:
 ./dev.sh make firmware
 ```
 
+The build verifies downloads against pinned SHA256 values. It replaces a cached download only after the replacement passes verification.
+
 Build extended firmware:
 
 ```bash
@@ -70,6 +75,24 @@ Open a shell in the development environment:
 ```bash
 ./dev.sh bash
 ```
+
+## Tests
+
+Run the download and cache tests without downloading stock firmware:
+
+```bash
+./dev.sh make test-downloads
+```
+
+Run the full test suite:
+
+```bash
+./dev.sh make test
+```
+
+The full target runs the download/cache and build-guard regression tests, builds the firmware tools, and verifies that the pinned stock image survives unpack and repack byte-for-byte. It downloads the stock image if it is not already cached. The build-guard tests cover WSL filesystem rejection, staged CRLF shebang detection, and the camera hook's fallback paths.
+
+Pull-request CI runs this suite before building the current rolling profiles. A newer run for the same pull request cancels its superseded run; separate pull requests run independently.
 
 ## Mods
 
