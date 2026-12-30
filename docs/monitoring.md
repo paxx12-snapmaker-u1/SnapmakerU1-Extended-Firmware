@@ -14,7 +14,7 @@ Expose printer metrics for integration with monitoring systems like Grafana, Hom
 Always enabled on all printers running Moonraker. This is a core feature required by client applications:
 - Fluidd, Mainsail
 - Orca, Snapmaker Orca
-- Mobileraker, Octoapp, OctoPrint
+- Mobileraker, Octoapp, OctoPrint, AllMyPrinters
 - Home Assistant Moonraker integration
 
 You can create custom metrics collection using the Moonraker API.
@@ -48,6 +48,17 @@ klipper_exporter: :9101
 3. Add Moonraker integration and connect to your Snapmaker U1
 
 Once configured, you can view metrics in Home Assistant or forward them to other systems like [DataDog](https://github.com/kamaradclimber/datadog-integration-ha).
+
+## Monitoring with AllMyPrinters
+
+[AllMyPrinters](https://allmyprinters.com) is an app for Android, iOS and the browser, with an optional self-hosted agent (Docker, Home Assistant add-on, Windows, macOS). It connects to the U1 through the Moonraker API and shows print progress, temperatures, the camera and the spools in each toolhead.
+
+With the Extended Firmware it also uses:
+- the [camera stack](camera_support.md), including switching to a USB camera
+- [Spoolman](spoolman.md) spools, including tags stored in `card_uids`
+- the [remote screen](remote_screen.md), to see and tap the U1 display (agent only)
+
+The app and the agent are free to use. Some agent features need a paid plan.
 
 ## Collecting Metrics with OpenMetrics/Prometheus
 
