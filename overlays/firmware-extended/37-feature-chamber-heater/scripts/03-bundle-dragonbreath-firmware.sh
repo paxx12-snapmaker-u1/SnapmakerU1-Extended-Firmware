@@ -5,10 +5,10 @@
 #
 # Bundle the pinned DragonBreath device firmware at build time.
 
-VERSION=v1.1.21
+VERSION=v1.1.22
 FILENAME="dragonbreath-${VERSION}.bin"
 URL="https://github.com/plastikman/DragonBreath/releases/download/${VERSION}/dragonbreath-${VERSION}.bin"
-BIN_SHA256=e27180c3b4f3b2663028f7c34c1573323ff4e05fb21b4810cd2bea2b50f7f0fb
+BIN_SHA256=eb51e2e8c0534ad61e835b5ee8cbcf9673af5f3632cfe0c11e4d0772a181e75f
 
 if [[ -z "$CREATE_FIRMWARE" ]]; then
   echo "Error: This script should be run within the create_firmware.sh environment."
