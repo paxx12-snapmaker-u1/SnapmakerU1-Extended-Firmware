@@ -1,0 +1,79 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
+
+EXTENDED_CFG="/home/lava/printer_data/config/extended/extended2.cfg"
+MODE=$(/usr/local/bin/extended-config.py get "$EXTENDED_CFG" backup_toolhead mode none)
+
+NAME="backup-toolhead"
+DAEMON="/usr/local/bin/backup-toolhead.py"
+PIDFILE="/var/run/$NAME.pid"
+LOGFILE="/tmp/$NAME.log"
+
+running() {
+    [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null
+}
+
+start() {
+    case "$MODE" in
+        auto|screen) ;;
+        *)
+            echo "$NAME is disabled in extended2.cfg, not starting."
+            return
+            ;;
+    esac
+
+    echo "Starting $NAME: "
+    if running; then
+        echo "already running"
+        return 1
+    fi
+
+    . /usr/local/sbin/limits-helper.sh
+    limits_enter "$NAME" 64M
+
+    nice -n 10 python3 "$DAEMON" "$MODE" >"$LOGFILE" 2>&1 </dev/null &
+    echo $! >"$PIDFILE"
+    echo "OK"
+}
+
+stop() {
+    echo "Stopping $NAME: "
+    if running; then
+        PID=$(cat "$PIDFILE")
+        kill "$PID"
+        # A running toolhead switch is finished first
+        for _ in $(seq 1 150); do
+            kill -0 "$PID" 2>/dev/null || break
+            sleep 1
+        done
+        echo "OK"
+    else
+        echo "not running"
+    fi
+    rm -f "$PIDFILE"
+}
+
+case "$1" in
+    start)
+        start
+        ;;
+    stop)
+        stop
+        ;;
+    restart|reload)
+        stop
+        start
+        ;;
+    test)
+        # Treat the printing toolhead as stuck
+        running && kill -USR1 "$(cat "$PIDFILE")"
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart|test}"
+        exit 1
+        ;;
+esac
+
+exit $?
