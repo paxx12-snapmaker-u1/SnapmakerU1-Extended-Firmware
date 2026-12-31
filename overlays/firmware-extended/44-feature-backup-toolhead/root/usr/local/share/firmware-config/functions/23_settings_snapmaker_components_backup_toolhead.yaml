@@ -20,7 +20,7 @@ settings:
                 /usr/local/bin/extended-config.py add /home/lava/printer_data/config/extended/extended2.cfg backup_toolhead mode none &&
                 /etc/init.d/S99backup-toolhead restart
           auto:
-            label: Automatic (matching filament)
+            label: Automatic
             confirm: "When a spool gets stuck or runs out, the toolheads start moving on their own after the pause. Keep your hands out of the printer."
             cmd:
               - bash
@@ -29,7 +29,7 @@ settings:
                 /usr/local/bin/extended-config.py add /home/lava/printer_data/config/extended/extended2.cfg backup_toolhead mode auto &&
                 /etc/init.d/S99backup-toolhead restart
           screen:
-            label: Choose on the touchscreen
+            label: Touchscreen
             confirm: "When a spool gets stuck or runs out, the toolheads start moving on their own after the pause. Keep your hands out of the printer."
             cmd:
               - bash

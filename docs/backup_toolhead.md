@@ -20,11 +20,13 @@ It is disabled by default.
 3. In Firmware Config, open **Snapmaker Components → Backup Toolhead** and select
    a mode
 
+![Backup Toolhead in the Firmware Config settings](images/backup_toolhead_setting.png)
+
 | Mode | What it does |
 |---|---|
 | Disabled | Stock behaviour |
-| Automatic (matching filament) | Switches to a toolhead with the same brand, type and subtype. The same colour is preferred. Another colour is used only if the stock auto-refill setting allows it |
-| Choose on the touchscreen | As above, and asks on the touchscreen for a backup when there is no identical spool |
+| Automatic | Switches to a toolhead with the same brand, type and subtype. The same colour is preferred. Another colour is used only if the stock auto-refill setting allows it |
+| Touchscreen | As above, and asks on the touchscreen for a backup when there is no identical spool |
 
 ## Choosing on the touchscreen
 
