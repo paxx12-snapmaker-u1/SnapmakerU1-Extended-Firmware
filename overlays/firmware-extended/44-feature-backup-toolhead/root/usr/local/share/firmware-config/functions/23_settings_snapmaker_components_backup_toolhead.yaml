@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-PackageHomePage: https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware
+# SPDX-FileCopyrightText: Copyright (c) 2026 @paxx12
+
+settings:
+  snapmaker_components:
+    items:
+      backup_toolhead:
+        label: Backup Toolhead
+        description: Continue the print on another toolhead when a spool gets stuck or runs out. Needs Auto-Refill to be on.
+        help_url: http://snapmakeru1-extended-firmware.pages.dev/backup_toolhead
+        get_cmd: ["/usr/local/bin/extended-config.py", "get", "/home/lava/printer_data/config/extended/extended2.cfg", "backup_toolhead", "mode", "none"]
+        options:
+          none:
+            label: Disabled
+            cmd:
+              - bash
+              - -xc
+              - |
+                /usr/local/bin/extended-config.py add /home/lava/printer_data/config/extended/extended2.cfg backup_toolhead mode none &&
+                /etc/init.d/S99backup-toolhead restart
+          auto:
+            label: Automatic (matching filament)
+            confirm: "When a spool gets stuck or runs out, the toolheads start moving on their own after the pause. Keep your hands out of the printer."
+            cmd:
+              - bash
+              - -xc
+              - |
+                /usr/local/bin/extended-config.py add /home/lava/printer_data/config/extended/extended2.cfg backup_toolhead mode auto &&
+                /etc/init.d/S99backup-toolhead restart
+          screen:
+            label: Choose on the touchscreen
+            confirm: "When a spool gets stuck or runs out, the toolheads start moving on their own after the pause. Keep your hands out of the printer."
+            cmd:
+              - bash
+              - -xc
+              - |
+                /usr/local/bin/extended-config.py add /home/lava/printer_data/config/extended/extended2.cfg backup_toolhead mode screen &&
+                /etc/init.d/S99backup-toolhead restart
+        default: none
