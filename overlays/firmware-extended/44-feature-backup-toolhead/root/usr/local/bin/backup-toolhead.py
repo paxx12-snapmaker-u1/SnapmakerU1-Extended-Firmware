@@ -32,6 +32,7 @@ SAME_KEYS = ("filament_vendor", "filament_type", "filament_sub_type")
 INFO_KEYS = SAME_KEYS + ("filament_soft", "filament_color_rgba", "filament_color_multi")
 FILAMENT_ERROR = 523
 RUNOUT, TANGLED = 0, 38
+BY_HAND = "changed by hand"
 RUNOUT_GRACE = 6  # seconds the stock auto-refill gets to act first
 PAUSE_PICK_TIME = 20
 
@@ -174,6 +175,33 @@ class BackupToolhead:
             return None
         return json.loads(output)
 
+    def show_switch(self, status, tool, target, by_hand):
+        """Show the change on the screen while it runs. The switch does not depend on it."""
+        if not self.use_screen:
+            return
+        colors = [c["colors"][0][:6] for c in status["print_task_config"]["filament_color_multi"]]
+        rows = [{"tool": tool, "options": [target], "selected": None}]
+        request = {"mode": "manual" if by_hand else "switch", "colors": colors, "rows": rows, "seconds": 180}
+        try:
+            self.picker = subprocess.Popen([sys.executable, PICKER], stdin=subprocess.PIPE,
+                                           stdout=subprocess.DEVNULL, text=True)
+            json.dump(request, self.picker.stdin)
+            self.picker.stdin.close()
+        except OSError as e:
+            logging.info("the switch is not shown: %s", e)
+
+    def hide_switch(self):
+        picker, self.picker = self.picker, None
+        if picker is None:
+            return
+        picker.terminate()
+        try:
+            picker.wait(10)
+        except subprocess.TimeoutExpired:
+            picker.kill()
+            picker.wait()
+        subprocess.run(["killall", "-CONT", "gui"], stderr=subprocess.DEVNULL)
+
     def pick_one(self, mode, status, tool, seconds):
         options = [t for t in TOOLS if t not in self.failed and can_replace(status, tool, t)]
         if not self.use_screen or not options:
@@ -255,7 +283,7 @@ class BackupToolhead:
         if (self.quit or target not in TOOLS or not pause_done(status) or exception(status).get("id")
                 or active_tool(status) != tool or not can_replace(status, tool, target)):
             return
-        if self.switch(status, tool, target, "changed by hand"):
+        if self.switch(status, tool, target, BY_HAND):
             backup = self.backups[tool]
             if self.backups[target] is None and backup != target:
                 self.backups[target] = backup  # the new toolhead inherits the backup
@@ -277,6 +305,7 @@ class BackupToolhead:
                 json.dump({"tool": tool, "commands": undo}, f)
                 f.flush()
                 os.fsync(f.fileno())
+            self.show_switch(status, tool, target, reason == BY_HAND)
             for command in commands:
                 gcode(command, 60)
             set_sensor(tool, 0)  # otherwise the firmware resumes on the same toolhead
@@ -284,6 +313,7 @@ class BackupToolhead:
         except Exception as e:
             logging.error("switch failed: %s", e)
         finally:
+            self.hide_switch()
             for _ in range(5):
                 try:
                     restore()

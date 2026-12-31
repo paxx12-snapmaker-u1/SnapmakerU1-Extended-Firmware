@@ -29,12 +29,14 @@ It is disabled by default.
 ## Choosing on the touchscreen
 
 The number in a circle is the toolhead number, and the colour is the filament
-loaded in it.
+loaded in it. The text is in the language selected on the touchscreen.
 
 ![Two toolheads are printing, a backup is selected for each](images/backup_toolhead_start.png)
 
 - **When a print starts**, each row shows a toolhead that prints and the ones that
-  can take over from it. Tap one. The print does not wait for the answer, and the
+  can take over from it. If one is already marked, it is the one that takes over
+  without a tap: the stock auto-refill would pick it. Tap to confirm it or to
+  choose another. The print does not wait for the answer, and the
   question closes after a minute. It is not asked for a toolhead that has an
   identical spool loaded as its backup
 - **When you pause a print**, the other toolheads are offered for 20 seconds. Tap
@@ -45,6 +47,9 @@ loaded in it.
 
 - **When a spool stops and no backup is known**, the print is paused and the
   question stays open for 10 minutes
+- **During a switch**, the screen shows which toolhead takes over. Tap to close it
+
+  ![Toolhead 2 stopped, switching to toolhead 4](images/backup_toolhead_switch.png)
 
 The backup needs the same filament type (for example PLA and PLA) and the same
 nozzle. The choice applies to the current print only.

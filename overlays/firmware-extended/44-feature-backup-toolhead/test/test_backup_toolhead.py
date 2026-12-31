@@ -17,6 +17,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import unquote
 
+TEXTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../root/usr/local/share/backup-toolhead/texts.json")
 DAEMON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../root/usr/local/bin/backup-toolhead.py")
 YELLOW, WHITE, RED, BLACK = "F4C032", "E2DEDB", "D32F2F", "080A0D"
 
@@ -77,6 +78,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if "INNER_AUTO_REPLENISH_FILAMENT" in body["script"]:
+            time.sleep(0.8)  # the switch takes a while
         self.server.printer.gcode(unquote(body["script"]))
         self.reply("ok")
 
@@ -100,8 +103,13 @@ class BackupToolheadTest(unittest.TestCase):
             f.writelines(json.dumps(p) + "\n" for p in picks)
         picker = os.path.join(self.dir.name, "picker.py")
         with open(picker, "w") as f:
-            f.write("lines = open(%r).readlines()\nopen(%r, 'w').writelines(lines[1:])\nprint(lines[0])\n"
-                    % (self.picks, self.picks))
+            f.write("import json, sys, time\nrequest = json.load(sys.stdin)\n"
+                    "if request['mode'] in ('switch', 'manual'):\n"
+                    "    row = request['rows'][0]\n"
+                    "    print(request['mode'], row['tool'], row['options'][0], file=open(%r, 'a'), flush=True)\n"
+                    "    time.sleep(60)\n"
+                    "lines = open(%r).readlines()\nopen(%r, 'w').writelines(lines[1:])\nprint(lines[0])\n"
+                    % (self.picks + ".shown", self.picks, self.picks))
         self.restore = os.path.join(self.dir.name, "restore.json")
         env = dict(os.environ, MOONRAKER_URL="http://127.0.0.1:%d" % server.server_port, BACKUP_TOOLHEAD_POLL="0.05",
                    BACKUP_TOOLHEAD_PICKER=picker, BACKUP_TOOLHEAD_RESTORE=self.restore)
@@ -128,6 +136,14 @@ class BackupToolheadTest(unittest.TestCase):
         self.assertEqual((self.printer.tool, self.printer.state), (tool, state))
         self.assertTrue(all(self.printer.sensor))
         self.assertFalse(os.path.exists(self.restore))
+
+    def shown(self):
+        """The changes shown on the screen: mode, old and new toolhead."""
+        try:
+            with open(self.picks + ".shown") as f:
+                return f.read().split("\n")[:-1]
+        except FileNotFoundError:
+            return []
 
     def picks_left(self):
         with open(self.picks) as f:
@@ -165,6 +181,24 @@ class BackupToolheadTest(unittest.TestCase):
         self.stop_spool()
         self.check(0)
         self.assertEqual((self.printer.colors, self.picks_left()), (colors, 0))
+        self.assertEqual(self.shown(), ["manual 3 1", "switch 1 0"])
+
+    def test_auto_shows_nothing(self):
+        self.start(Printer([YELLOW, BLACK, RED, BLACK]))
+        self.stop_spool()
+        self.check(1)
+        self.assertEqual(self.shown(), [])
+
+    def test_texts_are_complete(self):
+        with open(TEXTS, encoding="utf-8") as f:
+            texts = json.load(f)
+        for language, text in texts.items():
+            with self.subTest(language):
+                self.assertEqual(text.keys(), texts["en"].keys())
+                for key, value in text.items():
+                    self.assertEqual({n for n in "ab" if "{%s}" % n in value},
+                                     {n for n in "ab" if "{%s}" % n in texts["en"][key]}, key)
+                    value.format(a=1, b=2)
 
     def test_pause_without_a_tap_stays_paused(self):
         self.start(Printer([YELLOW, WHITE, RED, BLACK]), "screen", [[None, None, None, 0], [None] * 4])
