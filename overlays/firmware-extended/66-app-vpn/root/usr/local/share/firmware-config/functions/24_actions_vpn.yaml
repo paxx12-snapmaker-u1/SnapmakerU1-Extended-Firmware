@@ -8,7 +8,7 @@ quick_actions:
       tailscale-upgrade:
         label: Upgrade Tailscale
         description: Download and install the latest pinned Tailscale version.
-        if_cmd: /usr/local/bin/extended-pkg tailscale needs_upgrade
+        if: /usr/local/bin/extended-pkg tailscale needs_upgrade
         confirm: "Upgrade Tailscale and restart the VPN service?"
         cmd:
           - bash

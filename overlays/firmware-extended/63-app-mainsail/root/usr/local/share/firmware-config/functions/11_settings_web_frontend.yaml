@@ -7,7 +7,6 @@ links:
     url: /
     icon: "🌐"
     label: Web Interface
-    condition: null
 
 settings:
   web:

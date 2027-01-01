@@ -8,7 +8,7 @@ quick_actions:
       octoeverywhere-upgrade:
         label: Upgrade OctoEverywhere
         description: Download and install the latest pinned OctoEverywhere version.
-        if_cmd: /usr/local/bin/extended-pkg octoeverywhere needs_upgrade
+        if: /usr/local/bin/extended-pkg octoeverywhere needs_upgrade
         confirm: "Upgrade OctoEverywhere and restart the cloud service?"
         cmd:
           - bash

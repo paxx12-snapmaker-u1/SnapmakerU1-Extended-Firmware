@@ -7,6 +7,4 @@ links:
     url: /multiace/
     icon: "🎛️"
     label: multiACE
-    condition:
-      setting: ace
-      value: multiace
+    if: {config: [components, ace], default: none, is: multiace}

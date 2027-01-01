@@ -9,9 +9,9 @@ quick_actions:
       firmware-upgrade-check:
         label: Check for Firmware Upgrade
         description: Check the configured channel for an available firmware upgrade and show its release notes.
-        if_cmd: >-
-          [ -e /etc/FIRMWARE_UPGRADE_URL ] &&
-          [ "$(/usr/local/bin/extended-config.py get /home/lava/printer_data/config/extended/extended2.cfg components upgrade none)" != "none" ]
+        if:
+          - {config: [components, upgrade], default: none, not: none}
+          - test -e /etc/FIRMWARE_UPGRADE_URL
         cmd:
           - python3
           - -c
@@ -108,7 +108,7 @@ quick_actions:
       firmware-upgrade-install:
         label: Install Firmware Upgrade
         description: Download the checked firmware upgrade, verify its checksum, and install it.
-        if_cmd: >-
+        if: >-
           [ -s /tmp/.firmware-upgrade-latest.json ] && [ -s /tmp/.firmware-upgrade-latest-desc.json ]
         confirm: "Download and install the firmware upgrade now? The printer will reboot when finished."
         cmd:

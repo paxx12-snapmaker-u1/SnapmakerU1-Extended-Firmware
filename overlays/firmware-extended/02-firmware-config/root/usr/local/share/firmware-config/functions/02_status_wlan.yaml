@@ -5,7 +5,7 @@
 status:
   wlan:
     title: WLAN Network
-    if_cmd: test -d /sys/class/net/wlan0
+    if: test -d /sys/class/net/wlan0
     items:
       - label: SSID
         cmd: iwconfig wlan0 2>/dev/null | awk -F'"' '/ESSID/{print $2}'

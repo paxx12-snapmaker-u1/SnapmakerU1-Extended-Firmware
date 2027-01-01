@@ -32,16 +32,17 @@ to the table above.
 
 ## Marking a Feature
 
-Set `if_cmd` in the `firmware-config` function to show it only on one version:
+Set `if` in the `firmware-config` function to show it only on one version:
 
 ```yaml
-if_cmd: test -e /var/run/printer-v1
+if: test -e /var/run/printer-v1
 ```
 
 Use `printer-v2` for features of the `gd32h757` mainboard. Always test for the flag that must exist, not for the
-absence of the other one. Combine it with other conditions using `&&`.
+absence of the other one. Combine it with other conditions in a list, or with `any`/`all` (see
+[firmware config functions](../development.md#firmware-config-functions)).
 
-`if_cmd` only hides the setting. It doesn't remove files that the setting already created.
+`if` only hides the setting. It doesn't remove files that the setting already created.
 
 ## Changing the Klipper Config
 

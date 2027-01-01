@@ -7,4 +7,3 @@ links:
     url: /notifications/
     icon: "🔔"
     label: Push Notifications
-    condition: null

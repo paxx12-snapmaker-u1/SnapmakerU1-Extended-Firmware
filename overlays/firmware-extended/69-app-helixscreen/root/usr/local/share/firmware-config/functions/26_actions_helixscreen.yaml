@@ -4,7 +4,7 @@ quick_actions:
       helixscreen-upgrade:
         label: Upgrade HelixScreen
         description: Download and install the latest pinned HelixScreen version.
-        if_cmd: /usr/local/bin/extended-pkg helixscreen needs_upgrade
+        if: /usr/local/bin/extended-pkg helixscreen needs_upgrade
         confirm: "Upgrade HelixScreen? The printer reboots afterwards to run the new version."
         cmd:
           - bash
